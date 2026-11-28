@@ -24,9 +24,13 @@ Three kinds of emulator can own a ROM folder, and `Library.romSystems()` lists t
 | Rosalie's Mupen GUI | N64 | `n64` | `com.github.Rosalie241.RMG` | `--nogui -q` |
 | simple64 | N64 | `n64` | `io.github.simple64.simple64` | `--nogui` |
 | xemu | Xbox | `xbox` | `app.xemu.xemu` | `-dvd_path` |
+| RPCS3 | PS3 | `ps3` | `net.rpcs3.RPCS3` | `--no-gui` |
 
 The arguments are the ones ES-DE's Linux system list uses, and Ryujinx's `--fullscreen` is from its
-`CommandLineState`. The file types are that list's, without archives and launcher files.
+`CommandLineState`. The file types are that list's, without archives and launcher files. RPCS3's profile has the id
+`rpcs3-app` (`EmulatorProfiles.RPCS3`), since `rpcs3` is DroidDeck's own AppImage package, which stays first for `ps3`
+until the user picks the other; it gets `--no-gui` like the package does, and its folder games (`PS3_GAME`) and their
+icons are found the same way. `droiddeck-pad-defaults` does not tune a Linux-store RPCS3 yet (no `vfs.yml`, no Player 1).
 
 `EmulatorLinks.refresh` matches `UserApps.list` (imported AppImages and every installed Flatpak) against the
 table by Flatpak id or app name, on the library scan and whenever the list of installed apps changes. A match
@@ -121,7 +125,8 @@ the game counts, the RomM server's platforms and the links and picks. It returns
 `NEEDS_FILES` covers a RetroArch BIOS (`RetroArchCores.firmware`) and what a profile lists in `needs`. Ryujinx
 needs `prod.keys` in its `system` folder and installed firmware. Keys found in `ROMs/switch/bios` (where
 **Get BIOS files** puts what the user's RomM server holds) are copied with one button. Firmware has to be
-installed from inside Ryujinx, so that row opens Ryujinx.
+installed from inside Ryujinx, so that row opens Ryujinx. A linked RPCS3 needs its firmware, found by
+`dev_flash/vsh/etc/version.txt` (what RPCS3's `utils::get_firmware_version` reads), installed from inside RPCS3 too.
 
 A system nothing plays offers **Get <emulator>**, which opens that emulator's page in the Linux store. Nothing
 is installed without the user doing it there.
@@ -175,7 +180,7 @@ names a pad by SDL's GUID, which holds a CRC-16 of the device name, so the id is
 
 ## Limits
 
-- RomM save sync covers Ryujinx among the linked emulators (see the RomM store doc), not the others.
+- RomM save sync covers Ryujinx and RPCS3 among the linked emulators (see the RomM store doc), not the others.
 - Launching a linked emulator, the Flatpak permission and the Ryujinx pad id are covered by unit tests of the
   arguments and files written, and have not been run on a device.
 - An app assigned by hand gets no arguments but the game's path.

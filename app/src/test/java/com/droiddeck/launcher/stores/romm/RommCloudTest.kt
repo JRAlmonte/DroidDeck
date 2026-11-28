@@ -24,6 +24,7 @@ class RommCloudTest {
         class Held(val id: Int, val kind: String, val name: String, var data: ByteArray, val emulator: String, var updated: String, val hashed: Boolean = true) {
             var slot: String? = null
             var picture: String? = null
+            var size: Long? = null
         }
         val held = ArrayList<Held>()
         var refuse = 0
@@ -34,7 +35,7 @@ class RommCloudTest {
 
         private fun json(h: Held) = JSONObject().put("id", h.id).put("file_name", h.name).put("emulator", h.emulator).put("updated_at", h.updated)
             .put("content_hash", if (h.hashed && h.kind == "saves") hash(h.data) else JSONObject.NULL)
-            .put("file_size_bytes", h.data.size).put("slot", h.slot ?: JSONObject.NULL)
+            .put("file_size_bytes", h.size ?: h.data.size.toLong()).put("slot", h.slot ?: JSONObject.NULL)
             .put("screenshot", h.picture?.let { JSONObject().put("id", 90 + h.id).put("download_path", it) } ?: JSONObject.NULL)
 
         // RomM hashes a zipped save by what is in it, and any other save as it is.
@@ -490,6 +491,98 @@ class RommCloudTest {
             RommPack.unstage(fresh.packed!!, before)
             assertEquals("ok", up.result); assertEquals(0, up.files)
             assertEquals(1, shelf.held.size)
+        }
+    }
+
+    private val ps3Game = com.droiddeck.launcher.stores.CatalogItem(Store.ROMM, "9", "Game", null, extra = mapOf(RommCatalog.TITLE_ID to "BLUS30443"))
+
+    private fun bundledRpcs3(): RommSaves.Layout {
+        val rootfs = File(app.filesDir, "rootfs-${System.nanoTime()}")
+        File(rootfs, Rpcs3Saves.BUNDLED).mkdirs()
+        return RommSaves.layout(rootfs, null, RommInstalls.Entry("9", "ps3/Game.iso", "rpcs3", item = ps3Game))!!
+    }
+
+    /** Flathub's RPCS3 with another active user and dev_hdd0 moved out of its settings folder. */
+    private fun flatpakRpcs3(): Pair<RommSaves.Layout, File> {
+        val rootfs = File(app.filesDir, "rootfs-${System.nanoTime()}")
+        val config = File(rootfs, "root/.var/app/net.rpcs3.RPCS3/config/rpcs3").apply { mkdirs() }
+        File(config, "GuiConfigs").mkdirs()
+        File(config, Rpcs3Saves.PERSISTENT).writeText("[Users]\nactive_user=00000003\n")
+        File(config, Rpcs3Saves.VFS).writeText("/dev_hdd0/: /root/ps3-hdd/\n")
+        val link = com.droiddeck.launcher.frontend.EmulatorLinks.Link(
+            com.droiddeck.launcher.frontend.EmulatorProfiles.RPCS3, "RPCS3", "PS3", listOf("ps3"), setOf("iso"), "flatpak:net.rpcs3.RPCS3", "run",
+            emptyList(), listOf("--no-gui"), null, config = "rpcs3",
+        )
+        com.droiddeck.launcher.frontend.EmulatorLinks.replace(listOf(link))
+        val entry = RommInstalls.Entry("9", "ps3/Game.iso", com.droiddeck.launcher.frontend.EmulatorProfiles.RPCS3, item = ps3Game)
+        return RommSaves.layout(rootfs, null, entry) { config }!! to config
+    }
+
+    private fun sync(layout: RommSaves.Layout, server: RommFakeServer, id: String, up: Boolean): Pair<CloudSaves.Result, List<String>> {
+        val before = RommPack.stage(layout.packed!!)
+        val result = if (up) CloudSaves.upWith(app, Store.ROMM, id, layout.root, cloud(server, layout = layout), force = false)
+            else CloudSaves.downWith(app, Store.ROMM, id, layout.root, cloud(server, layout = layout), force = false)
+        return result to RommPack.unstage(layout.packed!!, before)
+    }
+
+    @Test fun aPs3GamesSavesAndStatesGoUpFromTheBundledRpcs3AndComeDownIntoAFlatpakWithAnotherUserAndDrive() {
+        val shelf = Shelf()
+        RommFakeServer(shelf::answer).use { server ->
+            val first = bundledRpcs3()
+            val saves = first.packed!!.source
+            File(saves, "BLUS30443-AUTOSAVE").mkdirs()
+            File(saves, "BLUS30443-AUTOSAVE/PARAM.SFO").writeText("sfo")
+            File(saves, "BLUS30443-AUTOSAVE/USR-DATA").writeText("chapter one")
+            File(saves, "BLES00229-AUTOSAVE").mkdirs()
+            File(saves, "BLES00229-AUTOSAVE/USR-DATA").writeText("another game")
+            val states = File(first.root, "savestates/BLUS30443").apply { mkdirs() }
+            File(states, "BLUS30443_1_0.SAVESTAT.zst").writeText("state")
+            File(states, "used_BLUS30443_1_1.SAVESTAT.zst").writeText("loaded once")
+            val here = "a${System.nanoTime()}"
+            sync(first, server, here, up = false)
+            val (up, _) = sync(first, server, here, up = true)
+            assertEquals("ok", up.result); assertEquals(2, up.files)
+            assertEquals(setOf("saves BLUS30443-AUTOSAVE.zip rpcs3", "states BLUS30443_1_0.SAVESTAT.zst rpcs3"), shelf.held.map { "${it.kind} ${it.name} ${it.emulator}" }.toSet())
+
+            val (second, config) = flatpakRpcs3()
+            val there = "b${System.nanoTime()}"
+            val (down, put) = sync(second, server, there, up = false)
+            assertEquals("ok", down.result); assertEquals(2, down.files)
+            assertEquals(listOf("BLUS30443-AUTOSAVE"), put)
+            val moved = File(config.path.substringBefore("/.var/"), "ps3-hdd/home/00000003/savedata")
+            assertEquals(moved, second.packed!!.source)
+            assertEquals("chapter one", File(moved, "BLUS30443-AUTOSAVE/USR-DATA").readText())
+            assertEquals("sfo", File(moved, "BLUS30443-AUTOSAVE/PARAM.SFO").readText())
+            assertEquals("state", File(config, "savestates/BLUS30443/BLUS30443_1_0.SAVESTAT.zst").readText())
+            assertFalse(File(moved, "BLES00229-AUTOSAVE").exists())
+
+            File(moved, "BLUS30443-AUTOSAVE/USR-DATA").writeText("chapter two")
+            val (sent, _) = sync(second, server, there, up = true)
+            assertEquals("ok", sent.result); assertEquals(1, sent.files)
+            val (back, unpacked) = sync(first, server, here, up = false)
+            assertEquals("ok", back.result)
+            assertEquals(listOf("BLUS30443-AUTOSAVE"), unpacked)
+            assertEquals("chapter two", File(saves, "BLUS30443-AUTOSAVE/USR-DATA").readText())
+            assertEquals("another game", File(saves, "BLES00229-AUTOSAVE/USR-DATA").readText())
+        }
+    }
+
+    @Test fun aStateTooLargeToComeBackFromRommStaysWhereItIsOnBothSides() {
+        val shelf = Shelf()
+        shelf.add("states", "BLUS30443_1_1.SAVESTAT.zst", "huge", emulator = "rpcs3").size = RommApi.MOST_SAVE + 1L
+        RommFakeServer(shelf::answer).use { server ->
+            val game = bundledRpcs3()
+            val states = File(game.root, "savestates/BLUS30443").apply { mkdirs() }
+            java.io.RandomAccessFile(File(states, "BLUS30443_1_0.SAVESTAT.zst"), "rw").use { it.setLength(RommApi.MOST_SAVE + 1L) }
+            File(states, "BLUS30443_1_2.SAVESTAT.zst").writeText("small")
+            val id = "c${System.nanoTime()}"
+            val (down, _) = sync(game, server, id, up = false)
+            assertEquals("ok", down.result); assertEquals(0, down.files)
+            assertFalse(File(states, "BLUS30443_1_1.SAVESTAT.zst").exists())
+            val (up, _) = sync(game, server, id, up = true)
+            assertEquals("ok", up.result); assertEquals(1, up.files)
+            assertEquals(listOf("BLUS30443_1_1.SAVESTAT.zst", "BLUS30443_1_2.SAVESTAT.zst"), shelf.held.map { it.name })
+            assertTrue(server.paths().none { it.contains("/content") })
         }
     }
 }

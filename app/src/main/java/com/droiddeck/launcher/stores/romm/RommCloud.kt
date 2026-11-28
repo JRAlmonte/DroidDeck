@@ -2,6 +2,7 @@ package com.droiddeck.launcher.stores.romm
 
 import com.droiddeck.launcher.stores.CloudChanged
 import com.droiddeck.launcher.stores.CloudFile
+import com.droiddeck.launcher.stores.CloudPut
 import com.droiddeck.launcher.stores.CloudTransport
 import com.droiddeck.launcher.stores.isoDate
 import java.io.IOException
@@ -28,7 +29,10 @@ internal class RommCloud(
 
     override val folders: List<String>? get() = layout.folders
 
-    override fun wants(name: String): Boolean = layout.kind(name) != null
+    /** A file larger than RomM's saves may come back as is left on the device, here and on the server. */
+    override fun wants(name: String): Boolean = layout.kind(name) != null && java.io.File(layout.root, name).length() <= RommApi.MOST_SAVE
+
+    override val putsOneByOne: Boolean get() = true
 
     override fun committed(name: String): CloudFile? = sent[name]
 
@@ -55,7 +59,7 @@ internal class RommCloud(
                 val o = items.optJSONObject(i) ?: continue
                 if (o.optString("emulator") != layout.emulator) continue
                 val name = layout.local(kind, o.optString("file_name"))
-                if (layout.kind(name) != kind) continue
+                if (layout.kind(name) != kind || !wants(name) || o.optLong("file_size_bytes") > RommApi.MOST_SAVE) continue
                 val next = file(name, o)
                 if (found[name]?.let { it.modifiedMs >= next.modifiedMs } == true) continue
                 found[name] = next
@@ -78,28 +82,55 @@ internal class RommCloud(
         return data to file.modifiedMs
     }
 
+    override fun fetch(file: CloudFile, into: java.io.File): Long {
+        val kind = layout.kind(file.name) ?: throw IOException("RomM get ${file.name} is not a save")
+        val id = ids[file.name] ?: run { list(); ids[file.name] } ?: throw IOException("RomM get ${file.name} is gone")
+        val code = RommApi.save(server, "/api/$kind/$id/content${device(kind, first = true)}", token, RommApi.MOST_SAVE.toLong(), into)
+        if (code !in 200..299) throw failure("get", file.name, code)
+        return file.modifiedMs
+    }
+
+    /** Sends one file: what the server stored, or null when it refused the file as changed there. */
+    private fun send(name: String, upload: (path: String, method: String, field: String) -> RommAnswer): CloudFile? {
+        val kind = layout.kind(name) ?: return null
+        val field = if (kind == RommSaves.SAVES) "saveFile" else "stateFile"
+        val id = ids[name]
+        val answer =
+            if (id != null) upload("/api/$kind/$id${device(kind, first = true)}", "PUT", field)
+            else upload("/api/$kind?rom_id=${RommApi.encode(romId)}&emulator=${RommApi.encode(layout.emulator)}${device(kind, first = false)}", "POST", field)
+        if (answer.code == 409) return null
+        val o = answer.takeIf { it.ok }?.json ?: throw failure("put", name, answer.code)
+        val stored = file(name, o)
+        sent[name] = stored
+        if (o.has("id")) ids[name] = o.optLong("id").toString()
+        gone.remove(name)?.let { (was, file) -> dead -= name; onSent(was, file) }
+        return stored
+    }
+
     override fun put(files: Map<String, ByteArray>, modifiedMs: Map<String, Long>): Map<String, Long> {
         val done = LinkedHashMap<String, Long>()
         val refused = ArrayList<String>()
         for ((name, data) in files) {
-            val kind = layout.kind(name) ?: continue
-            val field = if (kind == RommSaves.SAVES) "saveFile" else "stateFile"
-            val id = ids[name]
-            val answer =
-                if (id != null) RommApi.upload(server, "/api/$kind/$id${device(kind, first = true)}", token, "PUT", field, name.substringAfterLast('/'), data)
-                else RommApi.upload(
-                    server, "/api/$kind?rom_id=${RommApi.encode(romId)}&emulator=${RommApi.encode(layout.emulator)}${device(kind, first = false)}",
-                    token, "POST", field, name.substringAfterLast('/'), data,
-                )
-            if (answer.code == 409) { refused += name; continue }
-            val o = answer.takeIf { it.ok }?.json ?: throw failure("put", name, answer.code)
-            val stored = file(name, o)
-            sent[name] = stored
-            if (o.has("id")) ids[name] = o.optLong("id").toString()
-            done[name] = stored.modifiedMs
-            gone.remove(name)?.let { (was, file) -> dead -= name; onSent(was, file) }
+            if (layout.kind(name) == null) continue
+            val stored = send(name) { path, method, field -> RommApi.upload(server, path, token, method, field, name.substringAfterLast('/'), data) }
+            if (stored == null) refused += name else done[name] = stored.modifiedMs
         }
         if (refused.isNotEmpty()) throw CloudChanged(done, refused)
+        return done
+    }
+
+    override fun putFiles(files: Map<String, java.io.File>, modifiedMs: Map<String, Long>): Map<String, CloudPut> {
+        val done = LinkedHashMap<String, CloudPut>()
+        val refused = ArrayList<String>()
+        for ((name, local) in files) {
+            if (layout.kind(name) == null) continue
+            var md5: String? = null
+            val stored = send(name) { path, method, field ->
+                RommApi.upload(server, path, token, method, field, name.substringAfterLast('/'), local).let { (answer, digest) -> md5 = digest; answer }
+            }
+            if (stored == null) refused += name else done[name] = CloudPut(stored.modifiedMs, md5)
+        }
+        if (refused.isNotEmpty()) throw CloudChanged(done.mapValues { it.value.modifiedMs }, refused)
         return done
     }
 }

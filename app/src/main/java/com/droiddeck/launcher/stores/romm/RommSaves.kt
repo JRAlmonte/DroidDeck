@@ -60,6 +60,7 @@ internal object RommSaves {
     fun lacksTitleId(entry: RommInstalls.Entry): Boolean = when (entry.runner) {
         "ppsspp" -> titleId(entry).isEmpty()
         "ryujinx" -> !RyujinxSaves.validTitleId(titleId(entry))
+        "rpcs3", EmulatorProfiles.RPCS3 -> !Rpcs3Saves.validTitleId(titleId(entry))
         else -> false
     }
 
@@ -127,6 +128,12 @@ internal object RommSaves {
                     "ryujinx", user, listOf(PACKED_DIR), id, mapOf(SAVES to PACKED_DIR), ryujinx,
                     RommPacked(File(user, "save"), File(user, PACKED_DIR), id) { RyujinxSaves.folders(home, id) },
                 )
+            }
+            "rpcs3", EmulatorProfiles.RPCS3 -> {
+                val id = titleId(entry)
+                if (!Rpcs3Saves.validTitleId(id)) return null
+                val home = if (entry.runner == "rpcs3") File(rootfs, Rpcs3Saves.BUNDLED) else config(entry.runner) ?: return null
+                Rpcs3Saves.layout(rootfs, home, saveName(entry), id)
             }
             "melonds" -> {
                 val dir = romsRoot?.let { File(it, entry.path).parentFile } ?: return null

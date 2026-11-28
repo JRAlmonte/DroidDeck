@@ -37,6 +37,17 @@ interface CloudTransport {
     fun list(): List<CloudFile>
     fun details(file: CloudFile) {}
     fun get(file: CloudFile): Pair<ByteArray, Long>
+
+    /** Writes [file] to [into] and returns its time; a transport that can stream overrides this so no save is held in memory. */
+    fun fetch(file: CloudFile, into: File): Long {
+        val (data, modified) = get(file)
+        into.writeBytes(data)
+        return modified
+    }
+
+    /** True when every upload should go through [putFiles] one file at a time, so no more than one save is in flight. */
+    val putsOneByOne: Boolean get() = false
+
     fun put(files: Map<String, ByteArray>, modifiedMs: Map<String, Long> = emptyMap()): Map<String, Long>
 
     /** Uploads from files so a transport can stream instead of holding every save in memory. */

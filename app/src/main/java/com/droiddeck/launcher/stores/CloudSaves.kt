@@ -474,7 +474,18 @@ object CloudSaves {
         return found
     }
 
-    internal fun md5(f: File): String = md5(f.readBytes())
+    internal fun md5(f: File): String {
+        val digest = MessageDigest.getInstance("MD5")
+        f.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
 
     internal fun md5(data: ByteArray): String = MessageDigest.getInstance("MD5").digest(data).joinToString("") { "%02x".format(it) }
 
@@ -505,26 +516,32 @@ object CloudSaves {
         val written = HashSet<String>()
         val changed = ArrayList<String>()
         val blocked = ArrayList<String>()
-        val fetched = LinkedHashMap<String, Pair<CloudFile, Pair<ByteArray, Long>>>()
-        for (name in take) {
-            val f = remote[name] ?: continue
-            if (!File(dir, name).canonicalPath.startsWith(dir.canonicalPath + File.separator)) { blocked += name; continue }
-            fetched[name] = f to cloud.get(f)
-        }
-        if (fetched.isNotEmpty() && !claim()) return Result("skipped", 0, 0, "launch-moved-on")
-        val replaced = fetched.keys.mapNotNull { name -> files[name] ?: File(dir, name).takeIf { it.isFile } }
-        if (!backupReplaced(context, store, id, dir, replaced)) return Result("failed", 0, 0, "backup-failed")
-        for ((name, got) in fetched) {
-            val (f, content) = got
-            val (data, modified) = content
-            val dest = File(dir, name)
-            if ((if (dest.isFile) md5(dest) else null) != local[name]?.md5) { changed += name; continue }
-            dest.parentFile?.mkdirs()
-            dest.writeBytes(data)
-            if (modified > 0) dest.setLastModified(modified)
-            bytes += data.size
-            written += name
-            next[name] = CloudPlan.Entry(md5(data), f.md5, if (modified > 0) modified else f.modifiedMs)
+        val fetched = LinkedHashMap<String, Pair<CloudFile, Pair<File, Long>>>()
+        val spool = File(context.cacheDir, "cloud-down-${System.nanoTime()}")
+        try {
+            for (name in take) {
+                val f = remote[name] ?: continue
+                if (!File(dir, name).canonicalPath.startsWith(dir.canonicalPath + File.separator)) { blocked += name; continue }
+                val into = File(spool, fetched.size.toString()).also { spool.mkdirs() }
+                fetched[name] = f to (into to cloud.fetch(f, into))
+            }
+            if (fetched.isNotEmpty() && !claim()) return Result("skipped", 0, 0, "launch-moved-on")
+            val replaced = fetched.keys.mapNotNull { name -> files[name] ?: File(dir, name).takeIf { it.isFile } }
+            if (!backupReplaced(context, store, id, dir, replaced)) return Result("failed", 0, 0, "backup-failed")
+            for ((name, got) in fetched) {
+                val (f, content) = got
+                val (data, modified) = content
+                val dest = File(dir, name)
+                if ((if (dest.isFile) md5(dest) else null) != local[name]?.md5) { changed += name; continue }
+                dest.parentFile?.mkdirs()
+                data.copyTo(dest, overwrite = true)
+                if (modified > 0) dest.setLastModified(modified)
+                bytes += data.length()
+                written += name
+                next[name] = CloudPlan.Entry(md5(data), f.md5, if (modified > 0) modified else f.modifiedMs)
+            }
+        } finally {
+            spool.deleteRecursively()
         }
         for (name in plan.same) remote[name]?.let { r -> next[name] = CloudPlan.Entry(local.getValue(name).md5, r.md5, r.modifiedMs) }
         saveBaseline(context, store, key, next)
@@ -580,10 +597,13 @@ object CloudSaves {
                     result.md5?.let { sentMd5[name] = it }
                 }
             } else {
-                val data = send.associateWith { files.getValue(it).readBytes() }
-                for ((name, bytes) in data) sentMd5[name] = md5(bytes)
                 stamped += try {
-                    cloud.put(data, send.associateWith { files.getValue(it).lastModified() })
+                    if (cloud.putsOneByOne) putOneByOne(cloud, send, files, sentMd5)
+                    else {
+                        val data = send.associateWith { files.getValue(it).readBytes() }
+                        for ((name, bytes) in data) sentMd5[name] = md5(bytes)
+                        cloud.put(data, send.associateWith { files.getValue(it).lastModified() })
+                    }
                 } catch (e: CloudChanged) {
                     raced = e.unsent
                     e.sent
@@ -618,6 +638,25 @@ object CloudSaves {
             if (raced.isEmpty()) "" else raced.joinToString(prefix = "changed in the cloud: "))
     }
 
+
+    /** Sends [send] one file at a time; a file the service refused as changed is reported with the rest at the end. */
+    private fun putOneByOne(cloud: CloudTransport, send: List<String>, files: Map<String, File>, sentMd5: MutableMap<String, String>): Map<String, Long> {
+        val done = LinkedHashMap<String, Long>()
+        val refused = ArrayList<String>()
+        for (name in send) {
+            val file = files.getValue(name)
+            try {
+                for ((sent, put) in cloud.putFiles(mapOf(name to file), mapOf(name to file.lastModified()))) {
+                    sentMd5[sent] = put.md5 ?: md5(file)
+                    done[sent] = put.modifiedMs
+                }
+            } catch (e: CloudChanged) {
+                refused += e.unsent
+            }
+        }
+        if (refused.isNotEmpty()) throw CloudChanged(done, refused)
+        return done
+    }
 
     private fun marks(context: Context) = context.applicationContext.getSharedPreferences("stores.cloud", Context.MODE_PRIVATE)
 

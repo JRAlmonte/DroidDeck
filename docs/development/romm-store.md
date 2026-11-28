@@ -607,6 +607,7 @@ without its extension:
 | melonDS | `<name>.sav` beside the game | `<name>.ml1` to `.ml8` beside the game |
 | PPSSPP | each `PSP/SAVEDATA/<id>…` folder, as one zip | `PSP/PPSSPP_STATE/<id>_….ppst` |
 | Ryujinx | the game's account save for the last profile and its device save, each as one zip | none: Ryujinx has no states |
+| RPCS3 | each `dev_hdd0/home/<user>/savedata/<serial>…` folder, as one zip | `savestates/<serial>/<serial>_….SAVESTAT`, `.zst`, `.gz` |
 
 `droiddeck-pad-defaults` writes RetroArch's save and state folders, with sorting into sub-folders off, into a config that
 does not name them yet, and never changes one that does; a RetroArch whose saves were moved or sorted elsewhere is not
@@ -639,7 +640,33 @@ Sync tab says so; the next sync after Ryujinx made the folder puts RomM's save i
 sent. One profile is synced. Until the installed apps are read after the app starts, a game installed for a linked
 emulator is not synced and keeps its unsent mark (`links-unread`), so the upload at app start does not drop it. This is tested against a stand-in server and not yet with Ryujinx on a device.
 
-Dolphin, ARMSX2, Cemu, RPCS3 and the other linked emulators are not synced: they keep saves on a card shared by every
+RPCS3 (`Rpcs3Saves`) is synced both as DroidDeck's own AppImage (settings folder `~/.config/rpcs3`) and as a linked
+one from the Linux store (`EmulatorProfiles.RPCS3`, the link's `configPath`: `~/.var/app/net.rpcs3.RPCS3/config/rpcs3` for
+Flathub's, `~/.config/rpcs3` for an AppImage). Both put their files on the server as emulator `rpcs3`, so they meet. From
+RPCS3's source (`vfs_config.h`, `Utilities/File.cpp`, `System.cpp`, `savestate_utils.cpp`, `rpcs3qt/persistent_settings`):
+`dev_hdd0` is `vfs.yml`'s `/dev_hdd0/` in the settings folder, `$(EmulatorDir)dev_hdd0/` when unset, with `$(EmulatorDir)`
+the settings folder when that entry is empty; a value that is no absolute path is not synced. The user is
+`GuiConfigs/persistent_settings.dat` `[Users] active_user` (eight digits, else `00000001`, as RPCS3 itself falls back;
+`--no-gui` starts as that user too), and only that user's saves are synced. A game's saves are the folders under
+`home/<user>/savedata` that start with its serial (`BLUS30443-AUTOSAVE`, `BLUS30443GAMEDATA`), each zipped into
+`home/<user>/.droiddeck-saves` like PPSSPP's, outside `savedata`, which RPCS3 lists as saves. States are kept in the
+settings folder whatever `vfs.yml` says, as `savestates/<serial>/<serial>_<n>_<n>.SAVESTAT` (`.zst` or `.gz` when
+compressed); a state RPCS3 hid after loading it (`used_…`) is not synced.
+
+The serial is RomM's `title_id`. RomM 5.4.1 reads it with sigil (in the Docker image) or rom-converto: `TITLE_ID` from
+`PARAM.SFO`, which sigil finds in an `.iso` (`PS3_GAME/PARAM.SFO`, else at the root) or among a folder game's files, and
+`save_target` is the same with layout `folder-prefix`. It reads nothing in a `.zip`, `.7z` or `.rar`, nor a `.pkg`, nor
+when `filesystem.skip_title_id_extraction` is set; such a game, or one whose id is not four letters and five digits once
+a dash is dropped, says on its Sync tab that RomM has not read its title id, and nothing of it is synced.
+
+RPCS3 keeps up to four states per game and 4 GiB in all by default, so RomM files are no longer held whole in memory:
+a download is written to a file as it comes (`CloudTransport.fetch`, spooled in the cache folder until the launch claims
+it) and RomM uploads go one file at a time from disk (`putsOneByOne`), with the MD5 taken as the file is read. A file larger
+than the 256 MB a save may be when it comes back (`RommApi.MOST_SAVE`) is left where it is: one on the device is not
+sent, and one on the server (by its `file_size_bytes`) is not listed. This is tested against a stand-in server and not
+yet with RPCS3 on a device.
+
+Dolphin, ARMSX2, Cemu and the other linked emulators are not synced: they keep saves on a card shared by every
 game or in folders this does not map yet.
 
 `Library.launchRom` calls `RommSync.beforeLaunch`, which fetches the server's files and starts the game when that is done or
@@ -828,7 +855,7 @@ kept as a folder, folders named by the emulator's own numbers, and a save that w
 emulator's BIOS goes, which files are missing, a download kept only when it matches, one that drops carried on with
 `Range`, a failed one carried on by the next, a part of another file dropped, a file with no hash never carried over, and
 a refusal leaving nothing behind). `RommSavesTest` (which files
-are a game's), `RyujinxSavesTest` (Ryujinx's save index read, the last profile's save chosen, and an index that is not whole listing nothing), `RommCloudTest` (listing, sending, a newer server copy, a refused token, a full down and up run, what the server holds listed with slot, size and picture, a list the server refuses noted and not asked for again, and a save deleted on the server staying on the device and not sent back until it changes, and a Switch save between two Ryujinx installs that number it differently) and
+are a game's), `RommSavesTest`'s RPCS3 cases (each install's folders, `vfs.yml` and the active user, and the serial RomM must have read), `RyujinxSavesTest` (Ryujinx's save index read, the last profile's save chosen, and an index that is not whole listing nothing), `RommCloudTest` (listing, sending, a newer server copy, a refused token, a full down and up run, what the server holds listed with slot, size and picture, a list the server refuses noted and not asked for again, and a save deleted on the server staying on the device and not sent back until it changes, a Switch save between two Ryujinx installs that number it differently, a PS3 game's saves and states between the bundled RPCS3 and a Flatpak with another user and a moved `dev_hdd0`, and a state too large to come back left alone on both sides) and
 `RommActivityTest` (play time, favourites and status, a note made public or private and deleted, a collection change the sign-in may not make noted as refused and one to another account's collection not, the server's version read again and a server before 5.0 not told what is played, the favourites that wait sent in one request each way, the queue kept while offline, and what a sign-in to another server
 forgets). `RomScopeTest` (the names a game's
 choices are kept under), `RomControlsTest` (a game's choice before its system's) and the scoped cases of

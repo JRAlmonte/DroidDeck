@@ -176,6 +176,80 @@ class RommSavesTest {
         assertFalse(RommSaves.linkUnknown(switchEntry(emptyMap())))
     }
 
+    private fun rpcs3Link(appKey: String) = com.droiddeck.launcher.frontend.EmulatorLinks.Link(
+        com.droiddeck.launcher.frontend.EmulatorProfiles.RPCS3, "RPCS3", "PS3", listOf("ps3"), setOf("iso"), appKey, "/usr/local/bin/droiddeck-flatpak-run",
+        emptyList(), listOf("--no-gui"), null, config = "rpcs3",
+    )
+
+    private fun ps3Entry(runner: String, extra: Map<String, String> = mapOf(RommCatalog.TITLE_ID to "BLUS30443")) =
+        RommInstalls.Entry("1", "ps3/Game.iso", runner, item = com.droiddeck.launcher.stores.CatalogItem(com.droiddeck.launcher.stores.Store.ROMM, "1", "Game", null, extra = extra))
+
+    private fun ps3(rootfs: File, runner: String, extra: Map<String, String> = mapOf(RommCatalog.TITLE_ID to "BLUS30443")) =
+        RommSaves.layout(rootfs, File("/roms"), ps3Entry(runner, extra)) { RommSaves.configFolder(rootfs, it) }
+
+    @Test fun rpcs3SyncsTheGamesSaveFoldersAsZipsAndItsStatesInTheFolderEachInstallUses() {
+        val rootfs = tmp.newFolder()
+        val bundled = File(rootfs, "root/.config/rpcs3")
+        val game = ps3(rootfs, "rpcs3")!!
+        assertEquals("rpcs3", game.emulator)
+        assertEquals(bundled, game.root)
+        assertEquals(listOf("dev_hdd0/home/00000001/.droiddeck-saves", "savestates/BLUS30443"), game.folders)
+        assertEquals(listOf("saves", "states"), game.kinds)
+        assertEquals(File(bundled, "dev_hdd0/home/00000001/savedata"), game.packed!!.source)
+        assertEquals("BLUS30443", game.packed!!.prefix)
+        for (name in listOf("BLUS30443-AUTOSAVE.zip", "BLUS30443GAMEDATA.zip", "BLUS30443_SAVE01.zip")) assertEquals(name, "saves", game.kind("dev_hdd0/home/00000001/.droiddeck-saves/$name"))
+        for (name in listOf("BLUS30443_1_0.SAVESTAT", "BLUS30443_1_3.SAVESTAT.zst", "BLUS30443_2_12.SAVESTAT.gz")) assertEquals(name, "states", game.kind("savestates/BLUS30443/$name"))
+        for (name in listOf(
+            "dev_hdd0/home/00000001/.droiddeck-saves/BLES00229-AUTOSAVE.zip", "dev_hdd0/home/00000001/savedata/BLUS30443-AUTOSAVE/PARAM.SFO",
+            "savestates/BLUS30443/used_BLUS30443_1_0.SAVESTAT", "savestates/BLUS30443/BLUS30443_1_0.SAVESTAT.png", "savestates/BLES00229/BLES00229_1_0.SAVESTAT",
+        )) assertNull(name, game.kind(name))
+
+        assertEquals("with no link the bundled RPCS3 plays the game", bundled, ps3(rootfs, com.droiddeck.launcher.frontend.EmulatorProfiles.RPCS3)!!.root)
+        com.droiddeck.launcher.frontend.EmulatorLinks.replace(listOf(rpcs3Link("flatpak:net.rpcs3.RPCS3")))
+        val flatpak = File(rootfs, "root/.var/app/net.rpcs3.RPCS3/config/rpcs3")
+        val linked = ps3(rootfs, com.droiddeck.launcher.frontend.EmulatorProfiles.RPCS3)!!
+        assertEquals("rpcs3", linked.emulator)
+        assertEquals(flatpak, linked.root)
+        assertEquals(File(flatpak, "dev_hdd0/home/00000001/savedata"), linked.packed!!.source)
+        com.droiddeck.launcher.frontend.EmulatorLinks.replace(listOf(rpcs3Link("appimage:rpcs3")))
+        assertEquals(bundled, ps3(rootfs, com.droiddeck.launcher.frontend.EmulatorProfiles.RPCS3)!!.root)
+    }
+
+    @Test fun rpcs3SavesAreTheActiveUsersWhereverVfsPutsDevHdd0() {
+        val rootfs = tmp.newFolder()
+        val config = File(rootfs, "root/.config/rpcs3").apply { mkdirs() }
+        File(config, "GuiConfigs").mkdirs()
+        File(config, "GuiConfigs/persistent_settings.dat").writeText("[SaveData]\nnotes=@Variant(x)\n\n[Users]\nactive_user=00000002\n")
+        assertEquals(listOf("dev_hdd0/home/00000002/.droiddeck-saves", "savestates/BLUS30443"), ps3(rootfs, "rpcs3")!!.folders)
+
+        File(config, "vfs.yml").writeText("\$(EmulatorDir): \"\"\n/dev_hdd0/: /root/ps3/\n/games/: /root/ROMs/ps3/\n/dev_usb***:\n  /dev_usb000:\n    Path: \"\"\n")
+        val moved = ps3(rootfs, "rpcs3")!!
+        assertEquals(File(rootfs, "root"), moved.root)
+        assertEquals(listOf("ps3/home/00000002/.droiddeck-saves", ".config/rpcs3/savestates/BLUS30443"), moved.folders)
+        assertEquals(File(rootfs, "root/ps3/home/00000002/savedata"), moved.packed!!.source)
+
+        File(config, "vfs.yml").writeText("\$(EmulatorDir): /root/emu/\n/dev_hdd0/: \$(EmulatorDir)dev_hdd0/\n")
+        assertEquals(File(rootfs, "root/emu/dev_hdd0/home/00000002/savedata"), ps3(rootfs, "rpcs3")!!.packed!!.source)
+        File(config, "vfs.yml").writeText("/dev_hdd0/: hdd0/\n")
+        assertNull("a path RPCS3 reads from where it was started is not synced", ps3(rootfs, "rpcs3"))
+
+        File(config, "vfs.yml").delete()
+        for (user in listOf("2", "0000000A", "00000000", "")) {
+            File(config, "GuiConfigs/persistent_settings.dat").writeText("[Users]\nactive_user=$user\n")
+            assertEquals(user, File(config, "dev_hdd0/home/00000001/savedata"), ps3(rootfs, "rpcs3")!!.packed!!.source)
+        }
+    }
+
+    @Test fun rpcs3NeedsTheSerialRommReadFromTheGame() {
+        val rootfs = tmp.newFolder()
+        for (extra in listOf(emptyMap(), mapOf(RommCatalog.TITLE_ID to "BLUS3044"), mapOf(RommCatalog.TITLE_ID to "0100F2C0115B6000"))) {
+            assertNull(extra.toString(), ps3(rootfs, "rpcs3", extra))
+            assertTrue(extra.toString(), RommSaves.lacksTitleId(ps3Entry("rpcs3", extra)))
+        }
+        assertEquals("the server's serial with a dash is the same id", "BLUS30443", ps3(rootfs, "rpcs3", mapOf(RommCatalog.TITLE_ID to "blus-30443"))!!.packed!!.prefix)
+        assertFalse(RommSaves.lacksTitleId(ps3Entry("rpcs3")))
+    }
+
     @Test fun otherEmulatorsAreNotSynced() {
         for (emulator in listOf("dolphin", "armsx2", "ppsspp", "cemu", "rpcs3")) assertNull(emulator, layout("x/Game.iso", emulator))
     }

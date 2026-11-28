@@ -92,7 +92,7 @@ object CoverArt {
                 continue
             }
             val target = coverFile(context, rom)
-            if (rom.emulatorId == "rpcs3" && try { copyPs3Icon(rom.hostPath, target) } catch (e: Exception) { false }) {
+            if ((rom.emulatorId == "rpcs3" || rom.emulatorId == EmulatorProfiles.RPCS3) && try { copyPs3Icon(rom.hostPath, target) } catch (e: Exception) { false }) {
                 Log.i(TAG, "${rom.name}: ICON0.PNG from the disc")
                 missFile(context, rom).delete()
                 found = true

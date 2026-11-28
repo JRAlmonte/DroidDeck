@@ -159,6 +159,39 @@ internal object RommApi {
         }
     }
 
+    /** Writes the answer at [path] to [into] and returns the HTTP code; 413 when it is more than [most] bytes, 0 when not reached. */
+    fun save(server: String, path: String, token: String, most: Long, into: java.io.File): Int {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = connect(server + path, bearer(token)).apply { connectTimeout = API_CONNECT_MS }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                runCatching { conn.errorStream?.use { atMost(it, 64 * 1024) } }
+                return code
+            }
+            var left = most
+            val fits = conn.inputStream.use { input ->
+                into.outputStream().use { out ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        left -= n
+                        if (left < 0) break
+                        out.write(buffer, 0, n)
+                    }
+                }
+                left >= 0
+            }
+            if (fits) code else { into.delete(); 413 }
+        } catch (e: Exception) {
+            into.delete()
+            0
+        } finally {
+            runCatching { conn?.disconnect() }
+        }
+    }
+
     /** A picture at [url], with the HTTP code, or 0 when the server was not reached. Covers are served without a sign-in. */
     fun picture(url: String, most: Int = MOST_PICTURE): Pair<Int, ByteArray?> = bytes(url, "", "", most)
 
@@ -175,7 +208,29 @@ internal object RommApi {
     }
 
     /** Sends one file as a multipart form, the way RomM takes saves and states. */
-    fun upload(server: String, path: String, token: String, method: String, field: String, fileName: String, data: ByteArray): RommAnswer {
+    fun upload(server: String, path: String, token: String, method: String, field: String, fileName: String, data: ByteArray): RommAnswer =
+        upload(server, path, token, method, field, fileName, data.size.toLong()) { it.write(data) }
+
+    /** Sends [file] as it is read, and gives its MD5 with the answer. */
+    fun upload(server: String, path: String, token: String, method: String, field: String, fileName: String, file: java.io.File): Pair<RommAnswer, String> {
+        val digest = java.security.MessageDigest.getInstance("MD5")
+        val answer = upload(server, path, token, method, field, fileName, file.length()) { out ->
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    digest.update(buffer, 0, n)
+                    out.write(buffer, 0, n)
+                }
+            }
+        }
+        return answer to digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun upload(
+        server: String, path: String, token: String, method: String, field: String, fileName: String, size: Long, body: (java.io.OutputStream) -> Unit,
+    ): RommAnswer {
         val boundary = "DroidDeck" + java.util.UUID.randomUUID().toString().replace("-", "")
         val safeName = fileName.replace("\\", "\\\\").replace("\"", "\\\"")
         val head = "--$boundary\r\nContent-Disposition: form-data; name=\"$field\"; filename=\"$safeName\"\r\nContent-Type: application/octet-stream\r\n\r\n".toByteArray(Charsets.UTF_8)
@@ -187,9 +242,9 @@ internal object RommApi {
                 doOutput = true
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-                setFixedLengthStreamingMode(head.size.toLong() + data.size + tail.size)
+                setFixedLengthStreamingMode(head.size.toLong() + size + tail.size)
             }
-            conn.outputStream.use { it.write(head); it.write(data); it.write(tail) }
+            conn.outputStream.use { it.write(head); body(it); it.write(tail) }
             answer(conn)
         } catch (e: Exception) {
             RommAnswer(0, "")

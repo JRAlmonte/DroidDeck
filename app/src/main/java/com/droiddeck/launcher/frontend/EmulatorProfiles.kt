@@ -18,6 +18,9 @@ object EmulatorProfiles {
 
     private val SWITCH = setOf("nsp", "xci", "nca", "nro", "nso")
 
+    /** RPCS3 from the Linux store; `rpcs3` is DroidDeck's own AppImage package. */
+    const val RPCS3 = "rpcs3-app"
+
     val all = listOf(
         Profile("ryujinx", "Ryujinx", "Switch", listOf("switch"), SWITCH, "io.github.ryubing.Ryujinx",
             Regex("(?i)ryujinx|ryubing"), listOf("--fullscreen"), "Ryujinx",
@@ -32,6 +35,8 @@ object EmulatorProfiles {
             "com.github.Rosalie241.RMG", Regex("(?i)\\bRMG\\b|rosalie"), listOf("--nogui", "-q")),
         Profile("simple64", "simple64", "N64", listOf("n64"), setOf("z64", "n64", "v64"),
             "io.github.simple64.simple64", Regex("(?i)simple64"), listOf("--nogui")),
+        Profile(RPCS3, "RPCS3", "PS3", listOf("ps3"), setOf("iso"), "net.rpcs3.RPCS3", Regex("(?i)rpcs3"), listOf("--no-gui"), "rpcs3",
+            listOf(Need("firmware", "dev_flash/vsh/etc", listOf("version.txt"), inApp = true))),
         Profile("xemu", "xemu", "Xbox", listOf("xbox"), setOf("iso", "xiso"), "app.xemu.xemu", Regex("(?i)xemu"), listOf("-dvd_path")),
     )
 

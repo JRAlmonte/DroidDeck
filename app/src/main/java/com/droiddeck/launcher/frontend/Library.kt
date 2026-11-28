@@ -412,7 +412,7 @@ object Library {
     private fun scan(romsRoot: File, emulatorId: String, dirs: Map<File, Set<String>>): List<Rom> {
         val games = ArrayList<Rom>()
         for ((dir, exts) in dirs) {
-            if (emulatorId == "rpcs3" && File(dir, "PS3_GAME").isDirectory) {
+            if ((emulatorId == "rpcs3" || emulatorId == EmulatorProfiles.RPCS3) && File(dir, "PS3_GAME").isDirectory) {
                 val rel = dir.relativeTo(romsRoot).path
                 games.add(Rom(displayTitle(dir.name), dir, "/root/ROMs/$rel", emulatorId,
                     art = File(dir, "PS3_GAME/ICON0.PNG").takeIf { it.isFile }))
