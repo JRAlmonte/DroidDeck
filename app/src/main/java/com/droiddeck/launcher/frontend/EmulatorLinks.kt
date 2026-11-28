@@ -11,13 +11,18 @@ object EmulatorLinks {
     class Link(
         val id: String, val name: String, val system: String, val folders: List<String>, val exts: Set<String>,
         val appKey: String, val program: String, val baseArgs: List<String>, val romArgs: List<String>, val icon: Any?,
-        val config: String? = null, val needs: List<EmulatorProfiles.Need> = emptyList(),
+        val config: String? = null, val needs: List<EmulatorProfiles.Need> = emptyList(), val data: String? = null,
     ) {
         fun launchArgs(guestPath: String): List<String> = baseArgs + romArgs + guestPath
 
         /** Where the emulator keeps its settings, as a path inside the runtime: a Flatpak has a folder of its own. */
         val configPath: String? get() = config?.let {
             if (appKey.startsWith(FLATPAK)) "root/.var/app/${appKey.removePrefix(FLATPAK)}/config/$it" else "root/.config/$it"
+        }
+
+        /** Where the emulator keeps its data, such as saves, as a path inside the runtime. */
+        val dataPath: String? get() = data?.let {
+            if (appKey.startsWith(FLATPAK)) "root/.var/app/${appKey.removePrefix(FLATPAK)}/data/$it" else "root/.local/share/$it"
         }
     }
 
@@ -64,8 +69,9 @@ object EmulatorLinks {
         val candidates = apps.filter { it.kind != UserApps.Kind.SCRIPT }.sortedBy { it.key }
         val known = EmulatorProfiles.all.filter { it.id !in off }.mapNotNull { profile ->
             candidates.firstOrNull { it.key !in assigned && profile.matches(it.key.substringAfter(':'), it.name) }?.let { app ->
+                val own = EmulatorProfiles.folderName(profile, app.key.substringAfter(':'), app.name)
                 Link(profile.id, app.name, profile.system, profile.folders, profile.exts, app.key, app.program, app.args, profile.romArgs, app.icon,
-                    profile.config, profile.needs)
+                    own ?: profile.config, profile.needs, own ?: profile.data)
             }
         }
         val own = assigned.toSortedMap().mapNotNull { (appKey, folder) ->

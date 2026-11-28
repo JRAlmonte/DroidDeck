@@ -165,7 +165,7 @@ internal object RommInstalls {
     // named the folder it went to and the emulator that plays it.
     private val AS_INSTALLED = setOf(RommCatalog.PLATFORM, RommCatalog.FILE, RommCatalog.SINGLE, RommCatalog.SHA1, RommCatalog.DISCS, RommCatalog.EXTRAS, RommCatalog.LEFT)
     // Save sync names a game's files by these, so one that is known is never replaced.
-    private val FILLED_ONCE = listOf(RommCatalog.TITLE_ID, RommCatalog.SAVE_TARGET, RommCatalog.SAVE_LAYOUT)
+    private val FILLED_ONCE = listOf(RommCatalog.TITLE_ID, RommCatalog.SAVE_TARGET, RommCatalog.SAVE_LAYOUT, RommCatalog.MD5)
 
     internal fun renewed(was: CatalogItem, now: CatalogItem): CatalogItem = now.copy(
         sizeBytes = was.sizeBytes,

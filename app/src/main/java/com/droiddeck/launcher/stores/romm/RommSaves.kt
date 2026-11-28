@@ -71,7 +71,8 @@ internal object RommSaves {
         "dolphin" -> DolphinSaves.gameCode(titleId(entry)) == null
         "armsx2" -> discSerial(entry) == null
         "cemu" -> CemuSaves.low(titleId(entry)) == null
-        "ryujinx" -> !RyujinxSaves.validTitleId(titleId(entry))
+        "ryujinx", "eden" -> !RyujinxSaves.validTitleId(titleId(entry))
+        "azahar" -> !AzaharSaves.validTitleId(titleId(entry))
         "rpcs3", EmulatorProfiles.RPCS3 -> !Rpcs3Saves.validTitleId(titleId(entry))
         else -> false
     }
@@ -109,8 +110,10 @@ internal object RommSaves {
         return true
     }
 
-    /** [config] is the settings folder of a linked emulator, by its id. */
-    fun layout(rootfs: File, romsRoot: File?, entry: RommInstalls.Entry, config: (String) -> File? = { null }): Layout? {
+    /** [config] and [data] are the settings and data folders of a linked emulator, by its id. */
+    fun layout(
+        rootfs: File, romsRoot: File?, entry: RommInstalls.Entry, config: (String) -> File? = { null }, data: (String) -> File? = { null },
+    ): Layout? {
         val base = base(entry) ?: return null
         return when (entry.runner) {
             EMULATOR -> File(rootfs, "root/.config/retroarch").takeIf { retroArchInPlace(File(it, "retroarch.cfg")) }
@@ -146,6 +149,10 @@ internal object RommSaves {
                     RommPacked(File(user, "save"), File(user, PACKED_DIR), id) { RyujinxSaves.folders(home, id) },
                 )
             }
+            "eden" -> EdenSaves.layout(config(entry.runner), data(entry.runner) ?: return null, titleId(entry))
+            "azahar" -> AzaharSaves.layout(data(entry.runner) ?: return null, titleId(entry))
+            "rmg", "simple64" -> Mupen64Saves.layout(rootfs, entry.runner, config(entry.runner), data(entry.runner) ?: return null, Mupen64Saves.hash(entry) ?: return null)
+            "flycast" -> FlycastSaves.layout(config(entry.runner), data(entry.runner) ?: return null, base, entry.item?.extra?.get(RommCatalog.TITLE_ID))
             "rpcs3", EmulatorProfiles.RPCS3 -> {
                 val id = titleId(entry)
                 if (!Rpcs3Saves.validTitleId(id)) return null
@@ -170,11 +177,14 @@ internal object RommSaves {
 
     fun layout(context: Context, entry: RommInstalls.Entry): Layout? {
         val rootfs = LinuxRuntime.rootDir(context)
-        return layout(rootfs, RommInstalls.romsRoot(context), entry) { configFolder(rootfs, it) }
+        return layout(rootfs, RommInstalls.romsRoot(context), entry, { configFolder(rootfs, it) }, { dataFolder(rootfs, it) })
     }
 
     /** A linked emulator's settings folder, where its link says: a Flatpak keeps its own. */
     fun configFolder(rootfs: File, id: String): File? = EmulatorLinks.link(id)?.configPath?.let { File(rootfs, it) }
+
+    /** A linked emulator's data folder, where its link says. */
+    fun dataFolder(rootfs: File, id: String): File? = EmulatorLinks.link(id)?.dataPath?.let { File(rootfs, it) }
 
     /** Whether the game was installed for a linked emulator while the installed apps are not read yet, so what runs it is not known. */
     fun linkUnknown(entry: RommInstalls.Entry): Boolean = !EmulatorLinks.loaded && EmulatorProfiles.of(entry.emulatorId) != null

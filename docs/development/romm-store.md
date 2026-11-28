@@ -612,6 +612,10 @@ without its extension:
 | Dolphin (Wii) | `Wii/title/<high>/<low>/data`, as one zip | `StateSaves/<game id>.s01` to `.s10` |
 | ARMSX2 | each `<save target>…` folder of a folder memory card in slot 1, as one zip | `sstates/<serial> (<CRC>).<slot>.p2s`, `.resume`, `.autosave` |
 | Cemu | `usr/save/00050000/<low half of the title id>` of its MLC, as one zip | none: Cemu has no states |
+| Eden, yuzu, Citron, Sudachi, Suyu | the account save of the current profile and the device save, each as one zip, under Ryujinx's names | none |
+| Azahar | `sdmc/Nintendo 3DS/<0…>/<0…>/title/<high>/<low>/data`, as one zip | `states/<title id>.00.cst` to `.10.cst` |
+| Flycast | `<product number>_vmu_save_A1.bin` in its data folder | `<name>.state`, `<name>_<n>.state` in its data folder |
+| Rosalie's Mupen GUI, simple64 | `<good name>-<MD5>.eep`, `.sra`, `.fla`, `.mpk` | `<good name>-<MD5>.st0` to `.st9` |
 
 `droiddeck-pad-defaults` writes RetroArch's save and state folders, with sorting into sub-folders off, into a config that
 does not name them yet, and never changes one that does; a RetroArch whose saves were moved or sorted elsewhere is not
@@ -707,9 +711,46 @@ save, the shared one and `meta` in it. That folder is zipped whole as `<low>.zip
 a save from RomM is put in place whether or not the game was started. RomM sends the low half of the title id
 (`10143500`, from a `.wua`), and a whole one (`0005000010143500`) is read the same.
 
-The other linked emulators (Eden and its family, Azahar, Flycast, Rosalie's Mupen GUI, simple64, xemu) are not
-synced yet. Dolphin, ARMSX2 and Cemu are checked with unit tests of where their files are and how they are named, read
-from each emulator's source, and not yet with the emulators on a device.
+A linked emulator's data folder is its link's `dataPath` (`EmulatorProfiles.Profile.data`): `~/.var/app/<id>/data/<name>`
+for a Flatpak, `~/.local/share/<name>` otherwise, as `configPath` is for its settings.
+
+Eden (`EdenSaves`) and the emulators matched with it (yuzu, Citron, Sudachi, Suyu, each under its own folder name, from
+the app that matched) keep saves in the NAND folder of their data folder. From Eden's source
+(`file_sys/savedata_factory.cpp` `GetFullPath`, `hle/service/acc/profile_manager.cpp`): an account save is
+`nand/user/save/0000000000000000/<user>/<title id>`, the user being the profile's 16 uuid bytes reversed, in capitals, and
+a device save the same with 32 zeros; the newer `user/save/account/<uuid>/<title id>/0` and `user/save/device/<title id>/0`
+are used instead once the emulator made them. The profiles are `nand/system/save/8000000000000010/su/avators/profiles.dat`
+(a 0x10-byte header, then eight 0xC8-byte entries that start with the uuid), and `[System] current_user` of
+`qt-config.ini` is the index of the one it opens, the first when that is out of range. The two saves are zipped as
+`<title id>-account.zip` and `-device.zip` and go to the server as emulator `ryujinx`, so a game played in Ryujinx on one
+device continues in Eden on another; both keep a save as the files of its folder. An account save that comes before Eden
+made a profile waits as Ryujinx's does.
+
+Azahar (`AzaharSaves`) keeps a game's save in `sdmc/Nintendo 3DS/<32 zeros>/<32 zeros>/title/<high>/<low>/data` of its
+data folder (`archive_source_sd_savedata.cpp`; the two ids are fixed zeros), the save `00000001` and its format
+`00000001.metadata`, zipped as `<title id>.zip`, and states as `states/<title id>.<NN>.cst` (`savestate.cpp`). RomM reads
+the 16-hex title id for platform `3ds` only; extra data is not synced.
+
+Flycast (`FlycastSaves`) keeps the game's own VMU and its states in its data folder unless `emu.cfg` names other folders
+(`oslib.cpp` `getVmuPath`, `getSavestatePath`). With `PerGameVmu` on, its default, port A1's VMU is
+`<product number>_vmu_save_A1.bin`, the product number from the disc's IP.BIN with ` /\:*?|<>"` as `_`, which is what sigil
+reads as the title id; states are named after the game's file, so they sync without one. A VMU shared by every game,
+or one in a folder of its own, is not synced; states in a folder of their own are not either.
+
+Rosalie's Mupen GUI and simple64 (`Mupen64Saves`) name saves and states `<good name>-<first 8 of the MD5>` by default
+(mupen64plus `main.c` `get_save_filename`, `SaveFilenameFormat` 1), the MD5 being of the ROM in the N64's own byte order
+(`rom.c` `open_rom`), in capitals. That is the order of a `.z64` file, so a game installed as one `.z64` file that the server
+also holds as one (`single`, `file`) is matched by RomM's `md5_hash`, kept with the install record like the title id, and the
+name before it is left to the emulator. A `.n64` or `.v64` file, or one from a zip, is not synced. The folders are
+`mupen64plus.cfg` `[Core]` `SaveSRAMPath` and `SaveStatePath` when set to a whole path, else `Save/Game` and `Save/State`
+in RMG's data folder and `save` in mupen64plus's for simple64 (simple64's upstream is gone and its Flathub build is
+end-of-life; this follows the mupen64plus core it runs).
+
+xemu is not synced: a game's saves are in the `UDATA`/`TDATA` folders of the FATX disk inside its `xbox_hdd.qcow2`, and
+its states are snapshots in the same image, so there is no file per game to send.
+
+Dolphin, ARMSX2, Cemu, Eden, Azahar, Flycast and the N64 emulators are checked with unit tests of where their files are
+and how they are named, read from each emulator's source, and not yet with the emulators on a device.
 
 `Library.launchRom` calls `RommSync.beforeLaunch`, which fetches the server's files and starts the game when that is done or
 after eight seconds, whichever is first. `SessionService.finishSessionStop` uploads what changed; an upload that was missed is

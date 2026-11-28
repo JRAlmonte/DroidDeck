@@ -34,6 +34,18 @@ class EmulatorLinksTest {
         )
     }
 
+    @Test fun aLinkKnowsItsSettingsAndDataFoldersAndEachEdenForkKeepsItsOwnName() {
+        val eden = EmulatorLinks.match(listOf(flatpak("dev.eden_emu.eden", "Eden"))).single()
+        assertEquals("root/.var/app/dev.eden_emu.eden/config/eden", eden.configPath)
+        assertEquals("root/.var/app/dev.eden_emu.eden/data/eden", eden.dataPath)
+        val yuzu = EmulatorLinks.match(listOf(appImage("yuzu-ea-4176", "yuzu"))).single()
+        assertEquals("eden", yuzu.id)
+        assertEquals("root/.config/yuzu", yuzu.configPath)
+        assertEquals("root/.local/share/yuzu", yuzu.dataPath)
+        assertEquals("root/.var/app/org.azahar_emu.Azahar/data/azahar-emu", EmulatorLinks.match(listOf(flatpak("org.azahar_emu.Azahar", "Azahar"))).single().dataPath)
+        assertNull(EmulatorLinks.match(listOf(flatpak("app.xemu.xemu", "xemu"))).single().dataPath)
+    }
+
     @Test fun anImportedAppImageIsKnownByItsName() {
         val link = EmulatorLinks.match(listOf(appImage("eden-v0-0-3", "Eden"))).single()
         assertEquals("eden", link.id)

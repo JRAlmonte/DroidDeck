@@ -160,6 +160,7 @@ internal object RommCatalog {
     const val TITLE_ID = "titleId"
     const val SAVE_TARGET = "saveTarget"
     const val SAVE_LAYOUT = "saveLayout"
+    const val MD5 = "md5"
     const val UNAVAILABLE = "unavailable"
     const val MISSING = "missing"
     const val PHYSICAL = "physical"
@@ -246,6 +247,7 @@ internal object RommCatalog {
             CRC to text(rom, "crc_hash"),
             SAVE_TARGET to text(rom, "save_target"),
             SAVE_LAYOUT to text(rom, "save_target_layout"),
+            MD5 to text(rom, "md5_hash"),
         ).filterValues { it.isNotEmpty() }
         return CatalogItem(
             store = Store.ROMM,

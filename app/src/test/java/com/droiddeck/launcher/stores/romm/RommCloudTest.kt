@@ -420,7 +420,7 @@ class RommCloudTest {
             "ryujinx", "Ryujinx", "Switch", listOf("switch"), setOf("xci"), "flatpak:io.github.ryubing.Ryujinx", "run", emptyList(), emptyList(), null, config = "Ryujinx",
         )))
         val entry = RommInstalls.Entry("8", "switch/Game.xci", "ryujinx", item = com.droiddeck.launcher.stores.CatalogItem(Store.ROMM, "8", "Game", null, extra = mapOf(RommCatalog.TITLE_ID to "0100F2C0115B6000")))
-        return RommSaves.layout(rootfs, null, entry) { config }!! to config
+        return RommSaves.layout(rootfs, null, entry, config = { config })!! to config
     }
 
     @org.junit.After fun unlink() = com.droiddeck.launcher.frontend.EmulatorLinks.replace(emptyList())
@@ -515,7 +515,7 @@ class RommCloudTest {
         )
         com.droiddeck.launcher.frontend.EmulatorLinks.replace(listOf(link))
         val entry = RommInstalls.Entry("9", "ps3/Game.iso", com.droiddeck.launcher.frontend.EmulatorProfiles.RPCS3, item = ps3Game)
-        return RommSaves.layout(rootfs, null, entry) { config }!! to config
+        return RommSaves.layout(rootfs, null, entry, config = { config })!! to config
     }
 
     private fun sync(layout: RommSaves.Layout, server: RommFakeServer, id: String, up: Boolean): Pair<CloudSaves.Result, List<String>> {
