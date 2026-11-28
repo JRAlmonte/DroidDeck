@@ -10,7 +10,7 @@ import com.droiddeck.launcher.runtime.LinuxRuntime
 import com.droiddeck.launcher.stores.StoresState
 
 internal object RommFirmwareState {
-    class Status(val held: Int, val missing: Int)
+    class Status(val held: Int, val missing: Int, val listed: Int = held)
 
     val status = mutableStateMapOf<String, Status>()
     var working by mutableStateOf<String?>(null)
@@ -22,11 +22,17 @@ internal object RommFirmwareState {
     fun problemOf(platformId: String): String? = problems[platformId]
 
     private val checking = HashSet<String>()
+    private val looked: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val writing = Any()
 
     fun reset() {
         status.clear()
         problems.clear()
+        looked.clear()
     }
+
+    /** Whether [ensure] has read the platform's files in this run of the app. */
+    fun looked(platformId: String): Boolean = platformId in looked
 
     private fun read(app: Context, slug: String, platformId: String): Pair<List<Pair<RommFirmwareFile, java.io.File>>, Status>? {
         val (server, token) = RommAuth.both(app)
@@ -39,7 +45,54 @@ internal object RommFirmwareState {
         val rootfs = LinuxRuntime.rootDir(app)
         val placed = files.filter { RommFirmware.directory(root, rootfs, slug) != null }
         val missing = RommFirmware.missing(placed, root, rootfs, slug)
-        return missing to Status(placed.size, missing.size)
+        return missing to Status(placed.size, missing.size, files.size)
+    }
+
+    private fun take(app: Context, server: String, token: String, wanted: List<Pair<RommFirmwareFile, java.io.File>>): String? {
+        var failure: String? = null
+        synchronized(writing) {
+            for ((file, to) in wanted) {
+                if (to.startsWith(LinuxRuntime.rootDir(app)) && !LinuxRuntime.isInstalled(app)) { failure = app.getString(R.string.stores_romm_bios_runtime); continue }
+                when (RommFirmware.fetch(server, token, file, to)) {
+                    null -> StoresState.logLine("RomM BIOS: ${file.name} placed in ${to.parentFile?.name}")
+                    RommFirmware.Problem.WRITE -> failure = app.getString(R.string.stores_romm_no_write)
+                    RommFirmware.Problem.MISMATCH -> failure = app.getString(R.string.stores_romm_bios_mismatch, file.name)
+                    RommFirmware.Problem.DOWNLOAD -> failure = app.getString(R.string.stores_romm_bios_failed, file.name)
+                }
+            }
+        }
+        return failure
+    }
+
+    /**
+     * Fetches the files of the platform that are not on the device, unasked, for a game being installed or started. The
+     * server is read once per platform in a run of the app, and again while nothing here could place its files.
+     * Not for the main thread.
+     */
+    fun ensure(context: Context, slug: String, platformId: String) {
+        if (platformId.isEmpty() || !looked.add(platformId)) return
+        val app = context.applicationContext
+        val (server, token) = RommAuth.both(app)
+        val found = read(app, slug, platformId)
+        if (found == null || (found.second.held == 0 && found.second.listed > 0) || RommInstalls.romsRoot(app) == null) {
+            looked.remove(platformId)
+            return
+        }
+        val failure = if (found.first.isEmpty()) null else take(app, server, token, found.first)
+        if (failure != null) looked.remove(platformId)
+        val after = if (found.first.isEmpty()) found.second else read(app, slug, platformId)?.second
+        StoresState.logLine("RomM BIOS: platform $platformId had ${found.first.size} missing, ${after?.missing ?: "?"} still missing")
+        StoresState.post {
+            if (after != null) status[platformId] = after
+            if (found.first.isNotEmpty()) done++
+        }
+    }
+
+    /** [ensure] on a thread of its own. */
+    fun ensureLater(context: Context, slug: String, platformId: String) {
+        if (platformId.isEmpty() || platformId in looked) return
+        val app = context.applicationContext
+        Thread({ runCatching { ensure(app, slug, platformId) } }, "romm-bios-auto").start()
     }
 
     fun check(context: Context, slug: String, platformId: String) {
@@ -61,20 +114,11 @@ internal object RommFirmwareState {
         problems.remove(platformId)
         Thread({
             val (server, token) = RommAuth.both(app)
-            var failure: String? = null
             val wanted = read(app, slug, platformId)?.first
-            when {
-                wanted == null -> failure = app.getString(R.string.romm_status_unreachable)
-                RommInstalls.romsRoot(app) == null -> failure = app.getString(R.string.content_choose_roms)
-                else -> for ((file, to) in wanted) {
-                    if (to.startsWith(LinuxRuntime.rootDir(app)) && !LinuxRuntime.isInstalled(app)) { failure = app.getString(R.string.stores_romm_bios_runtime); continue }
-                    when (RommFirmware.fetch(server, token, file, to)) {
-                        null -> StoresState.logLine("RomM BIOS: ${file.name} placed in ${to.parentFile?.name}")
-                        RommFirmware.Problem.WRITE -> failure = app.getString(R.string.stores_romm_no_write)
-                        RommFirmware.Problem.MISMATCH -> failure = app.getString(R.string.stores_romm_bios_mismatch, file.name)
-                        RommFirmware.Problem.DOWNLOAD -> failure = app.getString(R.string.stores_romm_bios_failed, file.name)
-                    }
-                }
+            val failure = when {
+                wanted == null -> app.getString(R.string.romm_status_unreachable)
+                RommInstalls.romsRoot(app) == null -> app.getString(R.string.content_choose_roms)
+                else -> take(app, server, token, wanted)
             }
             val after = read(app, slug, platformId)?.second
             StoresState.post {

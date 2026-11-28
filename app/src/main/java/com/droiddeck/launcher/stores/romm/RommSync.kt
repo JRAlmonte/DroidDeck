@@ -162,27 +162,39 @@ internal object RommSync {
     private const val LAUNCH_WAIT_MS = 8_000L
 
     /**
-     * Opens the play session and, for a game whose emulator's saves are synced, takes newer saves from the server before [start] runs.
-     * The game starts after [LAUNCH_WAIT_MS] whatever the server does; saves that arrive later are left for the next launch.
+     * Opens the play session and, before [start] runs, fetches the BIOS files of the game's platform that are not on the
+     * device and, for a game whose emulator's saves are synced, takes newer saves from the server. The game starts after
+     * [LAUNCH_WAIT_MS] whatever the server does; BIOS files still coming arrive meanwhile, and saves are left for the next launch.
      */
     fun beforeLaunch(context: Context, emulatorId: String, guestPath: String, start: () -> Unit) {
         val app = context.applicationContext
-        val entry = RommInstalls.byGuestPath(app, guestPath)
         val session = com.droiddeck.launcher.session.SessionState
         val takes = !session.running && session.phase in setOf(com.droiddeck.launcher.session.SessionPhase.IDLE, com.droiddeck.launcher.session.SessionPhase.FAILED)
+        val entry = RommInstalls.byGuestPath(app, guestPath)
         if (entry == null || !takes) { start(); return }
         RommActivity.started(app, entry.id)
         RommActivity.beat(app, entry.id)
-        if (emulatorId != entry.runner || RommSaves.layout(app, entry) == null || !enabled(app, entry.id)) { start(); return }
-        com.droiddeck.launcher.stores.CloudSaves.markDirty(app, Store.ROMM, entry.id)
+        val slug = entry.item?.extra?.get(RommCatalog.PLATFORM).orEmpty()
+        val platform = entry.item?.extra?.get(RommCatalog.PLATFORM_ID).orEmpty().takeIf { it.isNotEmpty() && !RommFirmwareState.looked(it) }
+        val saves = emulatorId == entry.runner && RommSaves.layout(app, entry) != null && enabled(app, entry.id)
+        val jobs = ArrayList<(() -> Boolean) -> Unit>()
+        if (platform != null) jobs += { _ -> RommFirmwareState.ensure(app, slug, platform) }
+        if (saves) {
+            com.droiddeck.launcher.stores.CloudSaves.markDirty(app, Store.ROMM, entry.id)
+            jobs += { waiting -> com.droiddeck.launcher.stores.CloudSaves.download(app, Store.ROMM, entry.id, claim = waiting) }
+        }
+        if (jobs.isEmpty()) { start(); return }
         val started = java.util.concurrent.atomic.AtomicBoolean(false)
         val main = android.os.Handler(android.os.Looper.getMainLooper())
         val go = Runnable { if (started.compareAndSet(false, true)) start() }
         main.postDelayed(go, LAUNCH_WAIT_MS)
-        Thread({
-            runCatching { com.droiddeck.launcher.stores.CloudSaves.download(app, Store.ROMM, entry.id, claim = { !started.get() }) }
-            main.post(go)
-        }, "romm-cloud-down").start()
+        val left = java.util.concurrent.atomic.AtomicInteger(jobs.size)
+        jobs.forEach { job ->
+            Thread({
+                runCatching { job { !started.get() } }
+                if (left.decrementAndGet() == 0) main.post(go)
+            }, "romm-before-launch").start()
+        }
     }
 
     fun cloud(context: Context, id: String, layout: RommSaves.Layout): RommCloud {

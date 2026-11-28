@@ -566,6 +566,13 @@ holds; it never looks for them anywhere else. With one platform chosen, the brow
 files that are not on the device yet, and a game whose system needs a BIOS (`RetroArchCores.firmwareFor`) offers the same on
 its page in place of "Needs your own …" when the server has files for its platform.
 
+The files also come without a button (`RommFirmwareState.ensure`): when a game finishes installing (on a thread of its
+own, so the install is done meanwhile) and when one starts (`RommSync.beforeLaunch`, inside the same 8-second wait as its
+saves, which runs beside it; what is still coming then arrives while the game runs). The server is read once per
+platform in a run of the app, again after a failure, and again while nothing here could place the platform's files (no
+emulator for it yet, no ROMs folder), so installing the emulator later is enough. Each run logs one
+`RomM BIOS: platform <id> had N missing, M still missing` line in the stores log.
+
 `RommFirmware.directory` decides where a file goes. A standalone emulator's go to `ROMs/<system>/bios` (or a `BIOS` or
 `firmware` folder already there), where `droiddeck-pad-defaults` points DuckStation, ARMSX2 and melonDS. RetroArch's go to
 its system folder in the runtime, `~/.config/retroarch/system`, which the same script pins as `system_directory`; that needs
@@ -937,7 +944,8 @@ refused, the time forgotten with the account, an answer that comes after that, a
 kept as a folder, folders named by the emulator's own numbers, and a save that waits for its folder). `RommCollectionsTest` (a collection made, renamed without its games being sent, and deleted, a refusal noted and one about another account's collection not, which collections are the account's own to change, an empty one of its own listed, and the menu read again after a change and kept for the next start). `RommFirmwareTest` (where each
 emulator's BIOS goes, which files are missing, a download kept only when it matches, one that drops carried on with
 `Range`, a failed one carried on by the next, a part of another file dropped, a file with no hash never carried over, and
-a refusal leaving nothing behind). `RommSavesTest` (which files
+a refusal leaving nothing behind, what a platform lacks fetched unasked once per run, a platform nothing here could place asked
+again, and a game started once its platform's BIOS has come). `RommSavesTest` (which files
 are a game's), `RommSavesTest`'s RPCS3 cases (each install's folders, `vfs.yml` and the active user, and the serial RomM must have read), `RyujinxSavesTest` (Ryujinx's save index read, the last profile's save chosen, and an index that is not whole listing nothing), `RommCloudTest` (listing, sending, a newer server copy, a refused token, a full down and up run, what the server holds listed with slot, size and picture, a list the server refuses noted and not asked for again, and a save deleted on the server staying on the device and not sent back until it changes, a Switch save between two Ryujinx installs that number it differently, a PS3 game's saves and states between the bundled RPCS3 and a Flatpak with another user and a moved `dev_hdd0`, and a state too large to come back left alone on both sides) and
 `RommActivityTest` (play time, favourites and status, a note made public or private and deleted, a collection change the sign-in may not make noted as refused and one to another account's collection not, the server's version read again and a server before 5.0 not told what is played, the favourites that wait sent in one request each way, the queue kept while offline, and what a sign-in to another server
 forgets). `RomScopeTest` (the names a game's

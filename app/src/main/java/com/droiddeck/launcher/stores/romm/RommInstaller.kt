@@ -86,6 +86,7 @@ internal class RommInstaller(private val app: Context, private val item: Catalog
         RommInstalls.record(app, RommInstalls.Entry(item.id, relative(main), target.emulatorId, relative(kept), asInstalled), written.map(::relative).takeIf { kept.isDirectory })
         StoresState.notifyLibraryChanged(app)
         RommDetails.keepRead(app, item.id)
+        if (!target.held) RommFirmwareState.ensureLater(app, slug, item.extra[RommCatalog.PLATFORM_ID].orEmpty())
         return main.path
     }
 

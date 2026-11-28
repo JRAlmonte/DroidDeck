@@ -5,6 +5,13 @@ import java.io.File
 import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
+import com.droiddeck.launcher.session.SessionPrefs
+import com.droiddeck.launcher.stores.CatalogItem
+import com.droiddeck.launcher.stores.CredentialCipher
+import com.droiddeck.launcher.stores.Store
+import com.droiddeck.launcher.stores.StoreAccounts
+import javax.crypto.spec.SecretKeySpec
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,9 +35,37 @@ class RommFirmwareTest {
     private lateinit var roms: File
     private lateinit var rootfs: File
 
+    private val app get() = org.robolectric.RuntimeEnvironment.getApplication()
+
     @Before fun setUp() {
         roms = tmp.newFolder("ROMs")
         rootfs = tmp.newFolder("linuxfs")
+    }
+
+    @After fun tearDown() {
+        RommFirmwareState.reset()
+        if (StoreAccounts.keys !== CredentialCipher.Keystore) {
+            StoreAccounts.clear(app, Store.ROMM)
+            StoreAccounts.keys = CredentialCipher.Keystore
+            StoreAccounts.keystoreFailed = false
+        }
+        SessionPrefs.setRomsDir(app, "")
+    }
+
+    private fun signIn(server: String) {
+        StoreAccounts.keys = CredentialCipher.KeyProvider { SecretKeySpec(ByteArray(32) { it.toByte() }, "AES") }
+        StoreAccounts.keystoreFailed = false
+        StoreAccounts.write(app, Store.ROMM, JSONObject().put("server", server).put("access_token", token).put("version", "5.4.1"))
+        SessionPrefs.setRomsDir(app, roms.path)
+    }
+
+    /** A server that holds [bios] as `scph5501.bin` for platform 20. */
+    private fun psxServer() = RommFakeServer { request ->
+        when {
+            request.path == "/api/firmware?platform_id=20" -> 200 to JSONArray().put(entry(7, "scph5501.bin", bios.size, md5(bios))).toString()
+            request.path.startsWith("/api/firmware/7/content/") -> 200 to String(bios, Charsets.ISO_8859_1)
+            else -> 404 to "{}"
+        }
     }
 
     private fun md5(data: ByteArray) = MessageDigest.getInstance("MD5").digest(data).joinToString("") { "%02x".format(it) }
@@ -197,6 +232,52 @@ class RommFirmwareTest {
             assertEquals(RommFirmware.Problem.DOWNLOAD, RommFirmware.fetch(server.address, token, RommFirmwareFile("7", "scph5501.bin", 5000, md5(bios)), to))
             assertEquals(2, server.seen.size)
             assertTrue(File(roms, "psx/bios").list()!!.isEmpty())
+        }
+    }
+
+    @Test fun whatAPlatformLacksIsFetchedUnaskedOncePerRun() {
+        psxServer().use { server ->
+            signIn(server.address)
+            RommFirmwareState.ensure(app, "psx", "20")
+            assertArrayEquals(bios, File(roms, "psx/bios/scph5501.bin").readBytes())
+            assertEquals(listOf("GET /api/firmware?platform_id=20", "GET /api/firmware/7/content/scph5501.bin", "GET /api/firmware?platform_id=20"), server.paths())
+            assertTrue(RommFirmwareState.looked("20"))
+
+            RommFirmwareState.ensure(app, "psx", "20")
+            assertEquals(3, server.seen.size)
+            RommFirmwareState.reset()
+            RommFirmwareState.ensure(app, "psx", "20")
+            assertEquals(4, server.seen.size)
+        }
+    }
+
+    @Test fun aPlatformIsAskedAgainWhileNothingHereCouldPlaceItsFiles() {
+        psxServer().use { server ->
+            signIn(server.address)
+            RommFirmwareState.ensure(app, "3do", "20")
+            assertFalse(RommFirmwareState.looked("20"))
+            SessionPrefs.setRomsDir(app, "")
+            RommFirmwareState.ensure(app, "psx", "20")
+            assertFalse(RommFirmwareState.looked("20"))
+            assertTrue(File(roms, "psx/bios").list().isNullOrEmpty())
+        }
+    }
+
+    @Test fun aGameStartsOnceItsPlatformsBiosHasCome() {
+        psxServer().use { server ->
+            signIn(server.address)
+            val item = CatalogItem(Store.ROMM, "7", "Game", null, extra = mapOf(RommCatalog.PLATFORM to "psx", RommCatalog.PLATFORM_ID to "20"))
+            RommInstalls.record(app, RommInstalls.Entry("7", "psx/Game.chd", "duckstation", item = item))
+            try {
+                var started = false
+                RommSync.beforeLaunch(app, "duckstation", "/root/ROMs/psx/Game.chd") { started = File(roms, "psx/bios/scph5501.bin").isFile }
+                repeat(100) { if (!started) { Thread.sleep(50); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() } }
+                assertTrue(started)
+                assertEquals("GET /api/firmware/7/content/scph5501.bin", server.paths()[1])
+            } finally {
+                RommActivity.rest(app)
+                RommInstalls.clear(app)
+            }
         }
     }
 }
