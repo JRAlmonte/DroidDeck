@@ -164,7 +164,7 @@ class RommSavesTest {
         RommInstalls.Entry("1", "switch/Game.xci", "ryujinx", item = com.droiddeck.launcher.stores.CatalogItem(com.droiddeck.launcher.stores.Store.ROMM, "1", "Game", null, extra = extra))
 
     private fun switch(rootfs: File, extra: Map<String, String>) =
-        RommSaves.layout(rootfs, File("/roms"), switchEntry(extra)) { RommSaves.configFolder(rootfs, it) }
+        RommSaves.layout(rootfs, File("/roms"), switchEntry(extra), config = { RommSaves.configFolder(rootfs, it) })
 
     @Test fun ryujinxSyncsAZipPerSaveNamedByTheGamesTitleIdInTheFolderItsInstallUses() {
         val rootfs = tmp.newFolder()
@@ -195,7 +195,7 @@ class RommSavesTest {
             assertTrue(extra.toString(), RommSaves.lacksTitleId(switchEntry(extra)))
         }
         assertFalse(RommSaves.lacksTitleId(switchEntry(mapOf(RommCatalog.TITLE_ID to "0100F2C0115B6000"))))
-        assertFalse(RommSaves.lacksTitleId(RommInstalls.Entry("1", "x/Game.iso", "dolphin")))
+        assertFalse(RommSaves.lacksTitleId(RommInstalls.Entry("1", "nds/Game.nds", "melonds")))
     }
 
     @Test fun aGameForALinkedEmulatorWaitsUntilTheInstalledAppsAreRead() {
@@ -215,7 +215,7 @@ class RommSavesTest {
         RommInstalls.Entry("1", "ps3/Game.iso", runner, item = com.droiddeck.launcher.stores.CatalogItem(com.droiddeck.launcher.stores.Store.ROMM, "1", "Game", null, extra = extra))
 
     private fun ps3(rootfs: File, runner: String, extra: Map<String, String> = mapOf(RommCatalog.TITLE_ID to "BLUS30443")) =
-        RommSaves.layout(rootfs, File("/roms"), ps3Entry(runner, extra)) { RommSaves.configFolder(rootfs, it) }
+        RommSaves.layout(rootfs, File("/roms"), ps3Entry(runner, extra), config = { RommSaves.configFolder(rootfs, it) })
 
     @Test fun rpcs3SyncsTheGamesSaveFoldersAsZipsAndItsStatesInTheFolderEachInstallUses() {
         val rootfs = tmp.newFolder()

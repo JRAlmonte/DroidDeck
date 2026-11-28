@@ -37,6 +37,33 @@ class PadDefaultsSavesTest(unittest.TestCase):
         self.assertEqual("true", keys["savefiles_in_content_dir"])
         self.assertEqual("~/.config/retroarch/states", keys["savestate_directory"])
 
+    def armsx2(self, home, ini=None):
+        root = Path(home) / ".config/ARMSX2"
+        if ini is not None:
+            (root / "inis").mkdir(parents=True)
+            (root / "inis/PCSX2.ini").write_text("[UI]\nSettingsVersion = 1\n\n" + ini)
+        self.run_script(home)
+        return root / "memcards/Mcd001.ps2"
+
+    def test_a_new_armsx2_gets_a_folder_memory_card(self):
+        with tempfile.TemporaryDirectory() as home:
+            card = self.armsx2(home)
+            self.assertTrue(card.is_dir())
+            self.assertEqual(b"", (card / "_pcsx2_superblock").read_bytes())
+
+    def test_an_armsx2_card_already_there_is_kept(self):
+        with tempfile.TemporaryDirectory() as home:
+            card = Path(home) / ".config/ARMSX2/memcards/Mcd001.ps2"
+            card.parent.mkdir(parents=True)
+            card.write_bytes(b"card")
+            self.armsx2(home, "")
+            self.assertEqual(b"card", card.read_bytes())
+
+    def test_an_armsx2_with_cards_set_elsewhere_gets_no_folder_card(self):
+        for ini in ("[Folders]\nMemoryCards = /root/ROMs/ps2/cards\n", "[MemoryCards]\nSlot1_Filename = Mine.ps2\n"):
+            with tempfile.TemporaryDirectory() as home:
+                self.assertFalse(self.armsx2(home, ini).exists(), ini)
+
     def duckstation(self, home, cards):
         ini = Path(home) / ".config/duckstation/settings.ini"
         ini.parent.mkdir(parents=True)

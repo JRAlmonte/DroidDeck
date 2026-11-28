@@ -43,11 +43,15 @@ internal object RommSaves {
 
     private val retroArch = mapOf(SAVES to Regex("\\.[^.]+"), STATES to Regex("\\.state(\\d+|\\.auto)?"))
     private val duckStation = mapOf(SAVES to Regex("_[12]\\.mcd"), STATES to Regex("_([1-9]|10|resume)\\.sav"))
-    private val PSX_SERIAL = Regex("[A-Z]{4}-[0-9]{5}")
+    private val DISC_SERIAL = Regex("[A-Z]{4}-[0-9]{5}")
+    private val PS2_SAVE_TARGET = Regex("B[AEI][A-Z]{4}-[0-9]{5}")
 
-    /** The disc's serial as DuckStation names a game's states by it (`SCUS-94163`), from RomM's title id; null when it read none. */
-    fun psxSerial(entry: RommInstalls.Entry): String? =
-        entry.item?.extra?.get(RommCatalog.TITLE_ID)?.trim()?.uppercase()?.takeIf { PSX_SERIAL.matches(it) }
+    /** A PlayStation disc's serial as DuckStation and ARMSX2 name a game's files by it (`SCUS-94163`), from RomM's title id. */
+    fun discSerial(entry: RommInstalls.Entry): String? =
+        entry.item?.extra?.get(RommCatalog.TITLE_ID)?.trim()?.uppercase()?.takeIf { DISC_SERIAL.matches(it) }
+
+    private fun slug(entry: RommInstalls.Entry): String =
+        (entry.item?.extra?.get(RommCatalog.PLATFORM)?.takeIf { it.isNotEmpty() } ?: entry.path.substringBefore('/')).lowercase()
     private val melonDs = mapOf(SAVES to Regex("\\.sav"), STATES to Regex("\\.ml[1-8]"))
     private val ppsspp = mapOf(SAVES to Regex("[A-Za-z0-9_-]*\\.zip"), STATES to Regex("_[^/]*\\.ppst"))
     private val ryujinx = mapOf(SAVES to Regex("-(account|device)\\.zip"))
@@ -64,6 +68,9 @@ internal object RommSaves {
     /** Whether the game's emulator finds its saves by a title id that RomM did not read. */
     fun lacksTitleId(entry: RommInstalls.Entry): Boolean = when (entry.runner) {
         "ppsspp" -> titleId(entry).isEmpty()
+        "dolphin" -> DolphinSaves.gameCode(titleId(entry)) == null
+        "armsx2" -> discSerial(entry) == null
+        "cemu" -> CemuSaves.low(titleId(entry)) == null
         "ryujinx" -> !RyujinxSaves.validTitleId(titleId(entry))
         "rpcs3", EmulatorProfiles.RPCS3 -> !Rpcs3Saves.validTitleId(titleId(entry))
         else -> false
@@ -111,7 +118,7 @@ internal object RommSaves {
             "duckstation" -> {
                 val home = listOf("root/.config/duckstation", "root/.local/share/duckstation").map { File(rootfs, it) }
                     .firstOrNull { File(it, "settings.ini").isFile } ?: return null
-                val serial = psxSerial(entry)
+                val serial = discSerial(entry)
                 val dirs = buildMap {
                     if (cardPerFile(File(home, "settings.ini"))) put(SAVES, "memcards")
                     if (serial != null) put(STATES, "savestates")
@@ -145,6 +152,14 @@ internal object RommSaves {
                 val home = if (entry.runner == "rpcs3") File(rootfs, Rpcs3Saves.BUNDLED) else config(entry.runner) ?: return null
                 Rpcs3Saves.layout(rootfs, home, saveName(entry), id)
             }
+            "dolphin" -> DolphinSaves.layout(rootfs, titleId(entry), slug(entry) == "wii")
+            "armsx2" -> {
+                val serial = discSerial(entry) ?: return null
+                val target = entry.item?.extra?.get(RommCatalog.SAVE_TARGET)?.trim()?.uppercase()
+                    ?.takeIf { PS2_SAVE_TARGET.matches(it) && entry.item.extra[RommCatalog.SAVE_LAYOUT] in FOLDER_LAYOUTS }
+                Armsx2Saves.layout(rootfs, serial, target ?: Armsx2Saves.savePrefix(serial))
+            }
+            "cemu" -> CemuSaves.layout(rootfs, titleId(entry))
             "melonds" -> {
                 val dir = romsRoot?.let { File(it, entry.path).parentFile } ?: return null
                 Layout("melonds", dir, null, base, mapOf(SAVES to "", STATES to ""), melonDs)

@@ -435,6 +435,7 @@ def armsx2():
                   "[Hotkeys]\nOpenPauseMenu = Keyboard/Escape\nOpenPauseMenu = SDL-0/Guide\n\n"
                   "[Pad1]\n" + ARMSX2_PAD1, "ARMSX2", "first-time setup, BIOS from " + bios)
         armsx2_bios(ini)
+        armsx2_folder_card(root, ini)
         return
     patch_ini_section(ini, "Pad1", ARMSX2_PAD1, "ARMSX2", require="SettingsVersion")
     with open(ini, encoding="utf-8", errors="replace") as f:
@@ -452,6 +453,22 @@ def armsx2():
         ini_set(ini, "UI", "SetupWizardIncomplete", "false")
         print("droiddeck-pad-defaults: ARMSX2: first-time setup already done here")
     armsx2_bios(ini)
+    armsx2_folder_card(root, ini)
+
+
+def armsx2_folder_card(root, ini):
+    """Slot 1 becomes a folder memory card while it has no card yet, as PCSX2 makes one (a folder with an empty
+    superblock the game formats). Each game's saves are then folders of their own, which RomM save sync can send."""
+    if ini_get(ini, "Folders", "MemoryCards") not in (None, "", "memcards"):
+        return
+    if ini_get(ini, "MemoryCards", "Slot1_Filename") not in (None, "", "Mcd001.ps2"):
+        return
+    card = os.path.join(root, "memcards/Mcd001.ps2")
+    if os.path.lexists(card):
+        return
+    os.makedirs(card)
+    open(os.path.join(card, "_pcsx2_superblock"), "wb").close()
+    print(f"droiddeck-pad-defaults: ARMSX2: slot 1 is a folder memory card, one folder per game's save ({card})")
 
 
 def armsx2_bios(ini):

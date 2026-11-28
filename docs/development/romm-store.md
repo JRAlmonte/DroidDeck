@@ -608,6 +608,10 @@ without its extension:
 | PPSSPP | each `PSP/SAVEDATA/<id>…` folder, as one zip | `PSP/PPSSPP_STATE/<id>_….ppst` |
 | Ryujinx | the game's account save for the last profile and its device save, each as one zip | none: Ryujinx has no states |
 | RPCS3 | each `dev_hdd0/home/<user>/savedata/<serial>…` folder, as one zip | `savestates/<serial>/<serial>_….SAVESTAT`, `.zst`, `.gz` |
+| Dolphin (GameCube) | `GC/<region>/Card A/<maker>-<game code>-….gci` | `StateSaves/<game id>.s01` to `.s10` |
+| Dolphin (Wii) | `Wii/title/<high>/<low>/data`, as one zip | `StateSaves/<game id>.s01` to `.s10` |
+| ARMSX2 | each `<save target>…` folder of a folder memory card in slot 1, as one zip | `sstates/<serial> (<CRC>).<slot>.p2s`, `.resume`, `.autosave` |
+| Cemu | `usr/save/00050000/<low half of the title id>` of its MLC, as one zip | none: Cemu has no states |
 
 `droiddeck-pad-defaults` writes RetroArch's save and state folders, with sorting into sub-folders off, into a config that
 does not name them yet, and never changes one that does; a RetroArch whose saves were moved or sorted elsewhere is not
@@ -670,8 +674,42 @@ than the 256 MB a save may be when it comes back (`RommApi.MOST_SAVE`) is left w
 sent, and one on the server (by its `file_size_bytes`) is not listed. This is tested against a stand-in server and not
 yet with RPCS3 on a device.
 
-Dolphin, ARMSX2, Cemu and the other linked emulators are not synced: they keep saves on a card shared by every
-game or in folders this does not map yet.
+Dolphin (`DolphinSaves`, DroidDeck's AppImage) keeps everything in its user folder, `~/.local/share/dolphin-emu`, or
+`~/.dolphin-emu` while that is there (Dolphin's `UICommon::SetUserDirectory`). RomM's title id for a GameCube or Wii disc
+is the game code's ASCII in hex (`475A4C45` for GZLE, as sigil and rom-converto both give it), and for a WiiWare `.wad` the
+16-hex title id whose low half is the code. Slot A is a GCI folder by default (`MAIN_SLOT_A` is `MemoryCardFolder`), and
+each save on it is a file named `<maker>-<game code>-<name>.gci` (`GCMemcardUtils::GenerateFilename`) in
+`GC/<USA|EUR|JAP>/Card A` (`GetGCIFolderPath`, the legacy region names), so a GameCube game's saves are the files with
+its code, in the folder its code's country letter gives (E is USA; J, K, Q, T and W are JAP; the rest EUR). They are
+synced only while `Dolphin.ini` `[Core]` leaves `SlotA` unset or 8 and sets no `GCIFolderAPath`; otherwise its states
+alone are. A Wii game's save is its folder on the emulated NAND (`Wii/title/00010000/<low>/data` for a disc,
+`<high>/<low>/data` for a `.wad`, `NandPaths::GetTitleDataPath`), zipped as `<title id>.zip` in `.droiddeck-saves`
+of the user folder, and put in place whether or not the game was started before. States are
+`StateSaves/<game id>.sNN` (`State::MakeStateFilename`), the six-letter game id being the code and the maker.
+
+ARMSX2 (`Armsx2Saves`, DroidDeck's AppImage, PCSX2's layout in `~/.config/ARMSX2`) keeps a game's saves on the memory
+card in slot 1, `memcards/Mcd001.ps2` unless `inis/PCSX2.ini` says otherwise. A card that is one file is shared by every
+game and is not synced. A card that is a folder (PCSX2 makes it one when a folder is there, `FileMcd` `MemoryCardType::Folder`)
+keeps each save as a folder, and PCSX2 shows the game the folders whose name holds its serial
+(`FolderMemoryCard::AddFolder`, filtered by `sioSetGameSerial`). The folders synced are the ones that start with RomM's
+`save_target` (sigil gives `BASLUS-20675`, layout `folder-prefix`), else `B`, the region's `A`, `E` or `I` and the
+serial, as the PS2 names them; each is zipped into `.droiddeck-saves` of the settings folder. `droiddeck-pad-defaults`
+makes slot 1 a folder card while ARMSX2 has no card yet and its card settings are the default ones, as PCSX2's own
+"new folder card" does (the folder and an empty `_pcsx2_superblock`, which the game formats); a card already there is
+never changed. States are `sstates/<serial> (<CRC>).<NN>.p2s`, `.resume.p2s` and ARMSX2's `.autosave.p2s`
+(`VMManager::GetSaveStateFileName`); the CRC is not known here, so any CRC of the serial counts. The serial is RomM's
+`title_id` (`SLUS-20675`); a game without one says so on its Sync tab. Card and state folders set outside the settings
+folder are not synced.
+
+Cemu (`CemuSaves`, DroidDeck's AppImage) keeps a game's save in its MLC (`settings.xml` `<mlc_path>`, else `mlc01` in
+`~/.local/share/Cemu`, `ActiveSettings::GetMlcPath`) at `usr/save/00050000/<low>` (`nn_save`), with every account's
+save, the shared one and `meta` in it. That folder is zipped whole as `<low>.zip` in `.droiddeck-saves` of the MLC, so
+a save from RomM is put in place whether or not the game was started. RomM sends the low half of the title id
+(`10143500`, from a `.wua`), and a whole one (`0005000010143500`) is read the same.
+
+The other linked emulators (Eden and its family, Azahar, Flycast, Rosalie's Mupen GUI, simple64, xemu) are not
+synced yet. Dolphin, ARMSX2 and Cemu are checked with unit tests of where their files are and how they are named, read
+from each emulator's source, and not yet with the emulators on a device.
 
 `Library.launchRom` calls `RommSync.beforeLaunch`, which fetches the server's files and starts the game when that is done or
 after eight seconds, whichever is first. `SessionService.finishSessionStop` uploads what changed; an upload that was missed is
