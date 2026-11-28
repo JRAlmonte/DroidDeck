@@ -603,7 +603,7 @@ without its extension:
 | Emulator | Saves | States |
 |---|---|---|
 | RetroArch | `~/.config/retroarch/saves/<name>.<ext>` | `~/.config/retroarch/states/<name>.state`, `.stateN`, `.state.auto` |
-| DuckStation | `memcards/<name>_1.mcd` and `_2.mcd` in its data folder | not synced: it names them by the disc's serial |
+| DuckStation | `memcards/<name>_1.mcd` and `_2.mcd` in its data folder | `savestates/<serial>_1.sav` to `_10.sav` and `_resume.sav` |
 | melonDS | `<name>.sav` beside the game | `<name>.ml1` to `.ml8` beside the game |
 | PPSSPP | each `PSP/SAVEDATA/<id>…` folder, as one zip | `PSP/PPSSPP_STATE/<id>_….ppst` |
 | Ryujinx | the game's account save for the last profile and its device save, each as one zip | none: Ryujinx has no states |
@@ -613,7 +613,11 @@ without its extension:
 does not name them yet, and never changes one that does; a RetroArch whose saves were moved or sorted elsewhere is not
 synced (`RommSaves.retroArchInPlace`). It sets DuckStation's first card to `PerGameFileTitle`, so a card is named after
 the game's file, when the setting is still the default, no card has been written yet and the card folder was not moved;
-any other install keeps its setting, and a game is synced only while the setting is `PerGameFileTitle`. melonDS is left as it is: beside the game is where it saves unless told otherwise.
+any other install keeps its setting, and a game's cards are synced only while the setting is `PerGameFileTitle`.
+DuckStation names states by the disc's serial (`System::GetGameSaveStatePath`), which is RomM's `title_id` for a PS1
+game (`SCUS-94163`, as sigil reads it); a game without one, or with an id of another form, has its cards synced and
+not its states, and one on a shared card has only its states synced. DuckStation names a state by the disc that is running, and RomM
+keeps the first disc's serial, so in a disc set only the first disc's states are synced. melonDS is left as it is: beside the game is where it saves unless told otherwise.
 The game's own file is never read, only the names beside it.
 
 PPSSPP names a game's save folders and states by the game's id, which the server reads from the game and sends as

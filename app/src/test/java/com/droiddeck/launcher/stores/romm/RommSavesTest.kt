@@ -73,6 +73,36 @@ class RommSavesTest {
         assertEquals(File(legacy, "root/.local/share/duckstation"), layout("psx/Game.chd", "duckstation", legacy)!!.root)
     }
 
+    private fun psx(serial: String?) = RommInstalls.Entry(
+        "1", "psx/Game (USA).chd", "duckstation",
+        item = com.droiddeck.launcher.stores.CatalogItem(com.droiddeck.launcher.stores.Store.ROMM, "1", "Game", null,
+            extra = serial?.let { mapOf(RommCatalog.TITLE_ID to it) }.orEmpty()),
+    )
+
+    @Test fun duckStationStatesAreNamedByTheDiscsSerial() {
+        val rootfs = duckStation("root/.config/duckstation", "PerGameFileTitle")
+        val game = RommSaves.layout(rootfs, File("/roms"), psx("SCUS-94163"))!!
+        assertEquals(listOf("memcards", "savestates"), game.folders)
+        assertEquals(listOf("saves", "states"), game.kinds)
+        assertEquals("saves", game.kind("memcards/Game (USA)_1.mcd"))
+        for (name in listOf("savestates/SCUS-94163_1.sav", "savestates/SCUS-94163_10.sav", "savestates/SCUS-94163_resume.sav")) {
+            assertEquals(name, "states", game.kind(name))
+        }
+        for (name in listOf("savestates/SCUS-94163_11.sav", "savestates/SCUS-94164_1.sav", "savestates/Game (USA)_1.sav", "savestates/resume.sav",
+            "savestates/savestate_1.sav", "memcards/SCUS-94163_1.sav")) assertNull(name, game.kind(name))
+        assertEquals("savestates/SCUS-94163_2.sav", game.local("states", "SCUS-94163_2.sav"))
+        assertEquals(listOf("saves"), RommSaves.layout(rootfs, File("/roms"), psx(null))!!.kinds)
+        assertEquals(listOf("saves"), RommSaves.layout(rootfs, File("/roms"), psx("SCUS94163"))!!.kinds)
+    }
+
+    @Test fun duckStationOnASharedCardStillSyncsItsStates() {
+        val game = RommSaves.layout(duckStation("root/.config/duckstation", "Shared"), File("/roms"), psx("scus-94163"))!!
+        assertEquals(listOf("savestates"), game.folders)
+        assertEquals(listOf("states"), game.kinds)
+        assertNull(game.kind("memcards/shared_card_1.mcd"))
+        assertEquals("states", game.kind("savestates/SCUS-94163_1.sav"))
+    }
+
     @Test fun duckStationOnASharedCardOrNotSetUpYetIsNotSynced() {
         assertNull(layout("psx/Game.chd", "duckstation", duckStation("root/.config/duckstation", "Shared")))
         assertNull(layout("psx/Game.chd", "duckstation", duckStation("root/.config/duckstation", "PerGameTitle")))

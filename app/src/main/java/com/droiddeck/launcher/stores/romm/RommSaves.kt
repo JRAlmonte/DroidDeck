@@ -42,7 +42,12 @@ internal object RommSaves {
     fun base(entry: RommInstalls.Entry): String? = entry.path.substringAfterLast('/').substringBeforeLast('.').ifEmpty { null }
 
     private val retroArch = mapOf(SAVES to Regex("\\.[^.]+"), STATES to Regex("\\.state(\\d+|\\.auto)?"))
-    private val duckStation = mapOf(SAVES to Regex("_[12]\\.mcd"))
+    private val duckStation = mapOf(SAVES to Regex("_[12]\\.mcd"), STATES to Regex("_([1-9]|10|resume)\\.sav"))
+    private val PSX_SERIAL = Regex("[A-Z]{4}-[0-9]{5}")
+
+    /** The disc's serial as DuckStation names a game's states by it (`SCUS-94163`), from RomM's title id; null when it read none. */
+    fun psxSerial(entry: RommInstalls.Entry): String? =
+        entry.item?.extra?.get(RommCatalog.TITLE_ID)?.trim()?.uppercase()?.takeIf { PSX_SERIAL.matches(it) }
     private val melonDs = mapOf(SAVES to Regex("\\.sav"), STATES to Regex("\\.ml[1-8]"))
     private val ppsspp = mapOf(SAVES to Regex("[A-Za-z0-9_-]*\\.zip"), STATES to Regex("_[^/]*\\.ppst"))
     private val ryujinx = mapOf(SAVES to Regex("-(account|device)\\.zip"))
@@ -106,8 +111,13 @@ internal object RommSaves {
             "duckstation" -> {
                 val home = listOf("root/.config/duckstation", "root/.local/share/duckstation").map { File(rootfs, it) }
                     .firstOrNull { File(it, "settings.ini").isFile } ?: return null
-                if (!cardPerFile(File(home, "settings.ini"))) return null
-                Layout("duckstation", home, listOf("memcards"), base, mapOf(SAVES to "memcards"), duckStation)
+                val serial = psxSerial(entry)
+                val dirs = buildMap {
+                    if (cardPerFile(File(home, "settings.ini"))) put(SAVES, "memcards")
+                    if (serial != null) put(STATES, "savestates")
+                }
+                if (dirs.isEmpty()) return null
+                Layout("duckstation", home, dirs.values.toList(), base, dirs, duckStation, bases = serial?.let { mapOf(STATES to it) }.orEmpty())
             }
             "ppsspp" -> {
                 val id = titleId(entry)
