@@ -153,6 +153,20 @@ class EmulatorInventoryTest {
         assertEquals(State.READY, row().state)
     }
 
+    @Test fun edenNeedsItsKeysInItsDataFolder() {
+        val profile = EmulatorProfiles.of("eden")!!
+        val eden = EmulatorLinks.Link("eden", "Eden", profile.system, profile.folders, profile.exts, "flatpak:dev.eden_emu.eden", "/usr/local/bin/droiddeck-flatpak-run",
+            listOf("dev.eden_emu.eden"), profile.romArgs, null, profile.config, profile.needs, profile.data)
+        fun row() = build(links = listOf(eden)).row("switch")
+        assertEquals(State.NEEDS_FILES, row().state)
+        assertEquals("~/.var/app/dev.eden_emu.eden/data/eden/keys", row().needs.first().where)
+        File(roms, "switch/bios").mkdirs()
+        File(roms, "switch/bios/prod.keys").writeText("k")
+        assertEquals(listOf("prod.keys"), row().needs.first().copies.map { it.first.name })
+        EmulatorFiles.place(rootfs, roms, listOf(eden), cemu = false)
+        assertTrue(row().needs.none { it.name == "prod.keys" })
+    }
+
     @Test fun anAppImageKeepsItsSettingsInTheUsualFolder() {
         val row = build(links = listOf(ryujinxWithNeeds("appimage:ryujinx"))).row("switch")
         assertEquals("~/.config/Ryujinx/system", row.needs.first().where)

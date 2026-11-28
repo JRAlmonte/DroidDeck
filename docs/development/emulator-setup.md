@@ -131,9 +131,17 @@ the game counts, the RomM server's platforms and the links and picks. It returns
   `.info` file.
 
 `NEEDS_FILES` covers a RetroArch BIOS (`RetroArchCores.firmware`) and what a profile lists in `needs`. Ryujinx
-needs `prod.keys` in its `system` folder and installed firmware. Keys found in `ROMs/switch/bios` (where
-**Get BIOS files** puts what the user's RomM server holds) are copied with one button. Firmware has to be
-installed from inside Ryujinx, so that row opens Ryujinx. A linked RPCS3 needs its firmware, found by
+needs `prod.keys` in its `system` folder and installed firmware. Eden and its forks need `prod.keys` in `keys`
+of their data folder (`~/.local/share/eden`, the Flatpak's `~/.var/app/dev.eden_emu.eden/data/eden`, or the fork's
+own name), which is where Eden's `GetEdenPath(KeysDir)` points. Firmware has to be installed from inside Ryujinx,
+so that row opens Ryujinx.
+
+`EmulatorFiles.place` puts the keys there by itself: `prod.keys` and `title.keys` from `ROMs/switch/bios` (where
+the user's RomM server's BIOS files go) into Ryujinx and every linked Eden fork, and Cemu's `keys.txt` from
+`ROMs/wiiu/bios` into `~/.local/share/Cemu`, each when it is missing or not the same file (MD5). It runs after
+every BIOS fetch from RomM, by hand or not, and before every game of those emulators starts, from RomM or not
+(`RommSync.beforeLaunch`, inside its wait). `title.keys` alone is not placed. The copy button stays for keys put
+in the BIOS folder by hand while no game has started. A linked RPCS3 needs its firmware, found by
 `dev_flash/vsh/etc/version.txt` (what RPCS3's `utils::get_firmware_version` reads), installed from inside RPCS3 too.
 
 A system nothing plays offers **Get <emulator>**, which opens that emulator's page in the Linux store. Nothing
@@ -198,7 +206,7 @@ names a pad by SDL's GUID, which holds a CRC-16 of the device name, so the id is
 
 ## Tests
 
-`EmulatorLinksTest`, `EmulatorInventoryTest`, `LibraryRomScanTest`, `RetroArchCoresTest`, `RommPlatformsTest`,
+`EmulatorLinksTest`, `EmulatorInventoryTest`, `EmulatorFilesTest` (keys and firmware put where each emulator reads them), `LibraryRomScanTest`, `RetroArchCoresTest`, `RommPlatformsTest`,
 `RomControlsTest`, `ScreenRectsTest`, `InputLibraryTest`, `SettingsMapTest`, `PreviewRenderTest` (`emulator-settings`, `emulator-setup`,
 `emulator-system-ds`, `screen-arrange`),
 `tools/tests/test_pad_defaults_ryujinx.py`, `test_pad_defaults_screen.py` and `test_pad_defaults_tuning.py`.

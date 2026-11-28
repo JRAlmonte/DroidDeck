@@ -3,10 +3,10 @@ package com.droiddeck.launcher.frontend
 /** Emulators that are no package of DroidDeck's own, known when one is installed as a Flatpak or an AppImage. */
 object EmulatorProfiles {
     /**
-     * Something the emulator cannot play without, in [folder] of its settings folder: the first of [files], or anything at all
-     * when there are none. [inApp] marks what only the emulator itself can put there.
+     * Something the emulator cannot play without, in [folder] of its settings folder, or of its data folder when [data] is
+     * set: the first of [files], or anything at all when there are none. [inApp] marks what only the emulator itself can put there.
      */
-    class Need(val name: String, val folder: String, val files: List<String> = emptyList(), val inApp: Boolean = false)
+    class Need(val name: String, val folder: String, val files: List<String> = emptyList(), val inApp: Boolean = false, val data: Boolean = false)
 
     class Profile(
         val id: String, val name: String, val system: String, val folders: List<String>, val exts: Set<String>,
@@ -32,7 +32,8 @@ object EmulatorProfiles {
             Regex("(?i)ryujinx|ryubing"), listOf("--fullscreen"), "Ryujinx",
             listOf(Need("prod.keys", "system", listOf("prod.keys", "title.keys")), Need("firmware", "bis/system/Contents/registered", inApp = true))),
         Profile("eden", "Eden", "Switch", listOf("switch"), SWITCH, "dev.eden_emu.eden",
-            Regex("(?i)\\beden\\b|eden_emu|citron|sudachi|suyu|yuzu"), listOf("-f", "-g"), config = "eden", data = "eden"),
+            Regex("(?i)\\beden\\b|eden_emu|citron|sudachi|suyu|yuzu"), listOf("-f", "-g"), config = "eden", data = "eden",
+            needs = listOf(Need("prod.keys", "keys", listOf("prod.keys", "title.keys"), data = true))),
         Profile("azahar", "Azahar", "3DS", listOf("3ds", "n3ds", "new-nintendo-3ds"),
             setOf("3ds", "3dsx", "app", "axf", "cci", "cxi", "elf", "z3dsx", "zcci", "zcxi"), "org.azahar_emu.Azahar", Regex("(?i)azahar"),
             data = "azahar-emu"),

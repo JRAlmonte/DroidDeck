@@ -73,7 +73,7 @@ object EmulatorInventory {
             val needed = chosen?.core?.let { RetroArchCores.firmware(d.name, it) }.orEmpty()
             val system = input.rootfs?.let { File(it, RetroArchCores.SYSTEM_DIR) }
             val missing = needed.takeIf { names -> system == null || names.none { File(system, it).isFile } }.orEmpty()
-            val needs = input.links.firstOrNull { it.id == chosen?.emulatorId }?.let { needs(it, d.folders, input, loose) }.orEmpty()
+            val needs = input.links.firstOrNull { it.id == chosen?.emulatorId }?.let { needs(it, d.folders, input) }.orEmpty()
             val state = when {
                 chosen == null -> State.NOTHING
                 chosen.packageId != null && chosen.packageId !in input.packages -> State.NOT_INSTALLED
@@ -99,18 +99,15 @@ object EmulatorInventory {
         return Result(systems, cores)
     }
 
-    private fun needs(link: EmulatorLinks.Link, folders: List<String>, input: Input, loose: List<File>): List<Need> {
+    private fun needs(link: EmulatorLinks.Link, folders: List<String>, input: Input): List<Need> {
         val rootfs = input.rootfs ?: return emptyList()
-        val config = link.configPath ?: return emptyList()
-        val held = loose.filter { it.name.lowercase() in folders }
-            .flatMap { dir -> dir.listFiles { f -> f.isDirectory && f.name.lowercase() in skipped }.orEmpty().sortedBy { it.name.lowercase() } }
+        val held = EmulatorFiles.held(input.romsRoot, folders)
         return link.needs.mapNotNull { need ->
-            val target = File(rootfs, "$config/${need.folder}")
+            val path = EmulatorFiles.folder(link, need) ?: return@mapNotNull null
+            val target = File(rootfs, path)
             val there = if (need.files.isEmpty()) !target.list().isNullOrEmpty() else File(target, need.files.first()).isFile
             if (there) return@mapNotNull null
-            val copies = need.files.mapNotNull { name -> held.map { File(it, name) }.firstOrNull { it.isFile }?.let { it to File(target, name) } }
-                .takeIf { found -> found.any { it.second.name == need.files.firstOrNull() } }.orEmpty()
-            Need(need.name, "~/" + "$config/${need.folder}".removePrefix("root/"), copies, need.inApp)
+            Need(need.name, "~/" + path.removePrefix("root/"), EmulatorFiles.copies(need, target, held), need.inApp)
         }
     }
 

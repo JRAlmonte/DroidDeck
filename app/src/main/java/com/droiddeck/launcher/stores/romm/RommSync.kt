@@ -163,23 +163,27 @@ internal object RommSync {
 
     /**
      * Opens the play session and, before [start] runs, fetches the BIOS files of the game's platform that are not on the
-     * device and, for a game whose emulator's saves are synced, takes newer saves from the server. The game starts after
+     * device, puts the files its emulator reads from its own folders there (`EmulatorFiles`, for any game) and, for a game
+     * whose emulator's saves are synced, takes newer saves from the server. The game starts after
      * [LAUNCH_WAIT_MS] whatever the server does; BIOS files still coming arrive meanwhile, and saves are left for the next launch.
      */
     fun beforeLaunch(context: Context, emulatorId: String, guestPath: String, start: () -> Unit) {
         val app = context.applicationContext
         val session = com.droiddeck.launcher.session.SessionState
         val takes = !session.running && session.phase in setOf(com.droiddeck.launcher.session.SessionPhase.IDLE, com.droiddeck.launcher.session.SessionPhase.FAILED)
+        if (!takes) { start(); return }
         val entry = RommInstalls.byGuestPath(app, guestPath)
-        if (entry == null || !takes) { start(); return }
-        RommActivity.started(app, entry.id)
-        RommActivity.beat(app, entry.id)
-        val slug = entry.item?.extra?.get(RommCatalog.PLATFORM).orEmpty()
-        val platform = entry.item?.extra?.get(RommCatalog.PLATFORM_ID).orEmpty().takeIf { it.isNotEmpty() && !RommFirmwareState.looked(it) }
-        val saves = emulatorId == entry.runner && RommSaves.layout(app, entry) != null && enabled(app, entry.id)
+        entry?.let { RommActivity.started(app, it.id); RommActivity.beat(app, it.id) }
+        val slug = entry?.item?.extra?.get(RommCatalog.PLATFORM).orEmpty()
+        val platform = entry?.item?.extra?.get(RommCatalog.PLATFORM_ID).orEmpty().takeIf { it.isNotEmpty() && !RommFirmwareState.looked(it) }
+        val files = com.droiddeck.launcher.frontend.EmulatorFiles.handles(emulatorId)
+        val saves = entry != null && emulatorId == entry.runner && RommSaves.layout(app, entry) != null && enabled(app, entry.id)
         val jobs = ArrayList<(() -> Boolean) -> Unit>()
-        if (platform != null) jobs += { _ -> RommFirmwareState.ensure(app, slug, platform) }
-        if (saves) {
+        if (platform != null || files) jobs += { _ ->
+            if (platform != null) RommFirmwareState.ensure(app, slug, platform)
+            if (files) com.droiddeck.launcher.frontend.EmulatorFiles.place(app, emulatorId).forEach { StoresState.logLine("Emulator files: $it") }
+        }
+        if (saves && entry != null) {
             com.droiddeck.launcher.stores.CloudSaves.markDirty(app, Store.ROMM, entry.id)
             jobs += { waiting -> com.droiddeck.launcher.stores.CloudSaves.download(app, Store.ROMM, entry.id, claim = waiting) }
         }

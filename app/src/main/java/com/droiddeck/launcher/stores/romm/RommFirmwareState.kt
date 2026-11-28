@@ -61,7 +61,13 @@ internal object RommFirmwareState {
                 }
             }
         }
+        placed(app)
         return failure
+    }
+
+    /** Puts what an emulator takes only from its own folders, such as Switch keys, where it reads them. */
+    private fun placed(app: Context) {
+        runCatching { com.droiddeck.launcher.frontend.EmulatorFiles.place(app) }.getOrDefault(emptyList()).forEach { StoresState.logLine("RomM BIOS: $it") }
     }
 
     /**
@@ -78,7 +84,7 @@ internal object RommFirmwareState {
             looked.remove(platformId)
             return
         }
-        val failure = if (found.first.isEmpty()) null else take(app, server, token, found.first)
+        val failure = if (found.first.isEmpty()) null.also { placed(app) } else take(app, server, token, found.first)
         if (failure != null) looked.remove(platformId)
         val after = if (found.first.isEmpty()) found.second else read(app, slug, platformId)?.second
         StoresState.logLine("RomM BIOS: platform $platformId had ${found.first.size} missing, ${after?.missing ?: "?"} still missing")
