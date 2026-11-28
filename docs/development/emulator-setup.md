@@ -133,15 +133,24 @@ the game counts, the RomM server's platforms and the links and picks. It returns
 `NEEDS_FILES` covers a RetroArch BIOS (`RetroArchCores.firmware`) and what a profile lists in `needs`. Ryujinx
 needs `prod.keys` in its `system` folder and installed firmware. Eden and its forks need `prod.keys` in `keys`
 of their data folder (`~/.local/share/eden`, the Flatpak's `~/.var/app/dev.eden_emu.eden/data/eden`, or the fork's
-own name), which is where Eden's `GetEdenPath(KeysDir)` points. Firmware has to be installed from inside Ryujinx,
-so that row opens Ryujinx.
+own name), which is where Eden's `GetEdenPath(KeysDir)` points. Both need firmware: Ryujinx in
+`bis/system/Contents/registered` of its settings folder, Eden in `nand/system/Contents/registered` of its data folder.
+Without a firmware zip in the BIOS folder that row opens the emulator to install it from there.
 
 `EmulatorFiles.place` puts the keys there by itself: `prod.keys` and `title.keys` from `ROMs/switch/bios` (where
 the user's RomM server's BIOS files go) into Ryujinx and every linked Eden fork, and Cemu's `keys.txt` from
 `ROMs/wiiu/bios` into `~/.local/share/Cemu`, each when it is missing or not the same file (MD5). It runs after
 every BIOS fetch from RomM, by hand or not, and before every game of those emulators starts, from RomM or not
 (`RommSync.beforeLaunch`, inside its wait). `title.keys` alone is not placed. The copy button stays for keys put
-in the BIOS folder by hand while no game has started. A linked RPCS3 needs its firmware, found by
+in the BIOS folder by hand while no game has started.
+
+Firmware is unpacked the same way from the first `.zip` in the BIOS folder that holds an NCA (one with "firmware" in
+its name first), only while the emulator's firmware folder is empty or missing, so firmware installed from inside the
+emulator is never replaced. Both emulators' own "install from ZIP" only place files: Ryubing's
+`ContentManager.InstallFromZip` writes each entry named `<id>.nca` or `<id>.nca/00` as `registered/<id>.nca/00`
+(dropping `.cnmt`) and `LoadEntries` reads that folder at start; Eden's `InstallFirmware` copies each `<id>.nca` as it
+is into `registered` and rescans, and its `RegisteredCache` takes both forms. DroidDeck does the same, into a hidden
+folder beside `registered` that takes its place once whole. Entries whose name is not a 32-digit NCA id are skipped. A linked RPCS3 needs its firmware, found by
 `dev_flash/vsh/etc/version.txt` (what RPCS3's `utils::get_firmware_version` reads), installed from inside RPCS3 too.
 
 A system nothing plays offers **Get <emulator>**, which opens that emulator's page in the Linux store. Nothing

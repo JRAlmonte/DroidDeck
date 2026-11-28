@@ -62,10 +62,8 @@ internal object EmulatorSetupState {
 
     fun copy(need: EmulatorInventory.Need, done: () -> Unit) {
         Thread({
-            for ((from, to) in need.copies) runCatching {
-                to.parentFile?.mkdirs()
-                from.copyTo(to, overwrite = true)
-            }
+            com.droiddeck.launcher.frontend.EmulatorFiles.copy(need.copies)
+            need.unpack?.let { com.droiddeck.launcher.frontend.EmulatorFiles.unpack(it) }
             main.post(done)
         }, "emulator-files").start()
     }

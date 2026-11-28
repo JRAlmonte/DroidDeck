@@ -98,7 +98,7 @@ internal fun EmulatorRowAction(row: EmulatorInventory.SystemRow, s: FrontEndStat
         val need = row.needs.firstOrNull()
         val emulator = s.emulators.firstOrNull { it.id == row.chosen?.emulatorId }
         when {
-            need != null && need.copies.isNotEmpty() ->
+            need != null && need.supplied ->
                 SecondaryButton(stringResource(R.string.emu_action_copy, need.name), compact = true, modifier = Modifier.testTag("emulator-copy-${row.key}")) {
                     EmulatorSetupState.copy(need, a.onEmulatorsChanged)
                 }

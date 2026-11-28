@@ -4,6 +4,7 @@ import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -66,6 +67,51 @@ class EmulatorFilesTest {
         assertEquals(emptyList<String>(), EmulatorFiles.place(rootfs, roms, emptyList(), cemu = false))
         assertEquals(listOf("Cemu: keys.txt"), EmulatorFiles.place(rootfs, roms, emptyList(), cemu = true))
         assertEquals("abc # game", File(rootfs, "root/.local/share/Cemu/keys.txt").readText())
+    }
+
+    private val ryujinxFirmware = "root/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx/bis/system/Contents/registered"
+    private val edenFirmware = "root/.var/app/dev.eden_emu.eden/data/eden/nand/system/Contents/registered"
+    private val nca = "0123456789abcdef0123456789abcdef"
+    private val meta = "fedcba9876543210fedcba9876543210"
+
+    private fun zip(file: File, vararg entries: Pair<String, String>) {
+        file.parentFile!!.mkdirs()
+        java.util.zip.ZipOutputStream(file.outputStream()).use { z ->
+            entries.forEach { (name, text) -> z.putNextEntry(java.util.zip.ZipEntry(name)); z.write(text.toByteArray()); z.closeEntry() }
+        }
+    }
+
+    @Test fun firmwareIsUnpackedTheWayEachEmulatorKeepsIt() {
+        bios("switch/bios", "prod.keys", "prod")
+        zip(File(roms, "switch/bios/Switch Firmware.zip"), "$nca.nca" to "a", "$meta.cnmt.nca" to "m", "sub/../evil.nca" to "x", "readme.txt" to "r")
+        File(rootfs, ryujinxFirmware).mkdirs()
+        val done = EmulatorFiles.place(rootfs, roms, listOf(ryujinx, eden), cemu = false)
+        assertEquals(listOf("Ryujinx: prod.keys, firmware (2 NCAs)", "Eden: prod.keys, firmware (2 NCAs)"), done)
+        assertEquals("a", File(rootfs, "$ryujinxFirmware/$nca.nca/00").readText())
+        assertEquals("m", File(rootfs, "$ryujinxFirmware/$meta.nca/00").readText())
+        assertEquals(listOf("$nca.nca", "$meta.cnmt.nca"), File(rootfs, edenFirmware).list()!!.sorted())
+        assertEquals("a", File(rootfs, "$edenFirmware/$nca.nca").readText())
+        assertEquals(listOf("registered"), File(rootfs, "$ryujinxFirmware/..").list()!!.toList())
+    }
+
+    @Test fun firmwareAlreadyInstalledIsLeftAlone() {
+        zip(File(roms, "switch/bios/Switch Firmware.zip"), "$nca.nca" to "a")
+        File(rootfs, "$ryujinxFirmware/old.nca/00").apply { parentFile!!.mkdirs(); writeText("old") }
+        assertEquals(emptyList<String>(), EmulatorFiles.place(rootfs, roms, listOf(ryujinx), cemu = false))
+        assertEquals(listOf("old.nca"), File(rootfs, ryujinxFirmware).list()!!.toList())
+    }
+
+    @Test fun onlyAZipThatHoldsAnNcaIsFirmware() {
+        zip(File(roms, "switch/bios/a.zip"), "readme.txt" to "r")
+        assertNull(EmulatorFiles.firmwareZip(EmulatorFiles.held(roms, listOf("switch"))))
+        zip(File(roms, "switch/bios/b.zip"), "fw/$nca.nca/00" to "a")
+        assertEquals("b.zip", EmulatorFiles.firmwareZip(EmulatorFiles.held(roms, listOf("switch")))?.name)
+        zip(File(roms, "switch/bios/c firmware.zip"), "$nca.nca" to "a")
+        assertEquals("c firmware.zip", EmulatorFiles.firmwareZip(EmulatorFiles.held(roms, listOf("switch")))?.name)
+        assertEquals("$nca.nca", EmulatorFiles.ncaName("fw/$nca.nca/00"))
+        assertEquals("$meta.cnmt.nca", EmulatorFiles.ncaName("$meta.cnmt.nca"))
+        assertNull(EmulatorFiles.ncaName("00"))
+        assertNull(EmulatorFiles.ncaName("../x.nca"))
     }
 
     @Test fun whatReadsItsOwnFoldersIsKnown() {

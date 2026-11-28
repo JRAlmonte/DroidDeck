@@ -8,8 +8,14 @@ object EmulatorInventory {
 
     class Candidate(val key: String, val name: String, val emulatorId: String, val core: String? = null, val packageId: String? = null)
 
-    /** A thing the chosen emulator still lacks: [copies] are the files found in the system's BIOS folder that would supply it. */
-    class Need(val name: String, val where: String, val copies: List<Pair<File, File>>, val inApp: Boolean)
+    /**
+     * A thing the chosen emulator still lacks: [copies] are the files found in the system's BIOS folder that would supply it,
+     * and [unpack] the firmware zip there that would.
+     */
+    class Need(val name: String, val where: String, val copies: List<Pair<File, File>>, val inApp: Boolean, val unpack: EmulatorFiles.Unpack? = null) {
+        /** Whether what the BIOS folder holds supplies it, so it is put in place without the user. */
+        val supplied: Boolean get() = copies.isNotEmpty() || unpack != null
+    }
 
     class SystemRow(
         val name: String, val folders: List<String>, val games: Int, val onServer: Int,
@@ -107,7 +113,8 @@ object EmulatorInventory {
             val target = File(rootfs, path)
             val there = if (need.files.isEmpty()) !target.list().isNullOrEmpty() else File(target, need.files.first()).isFile
             if (there) return@mapNotNull null
-            Need(need.name, "~/" + path.removePrefix("root/"), EmulatorFiles.copies(need, target, held), need.inApp)
+            val unpack = EmulatorFiles.unpack(need, target, held)
+            Need(need.name, "~/" + path.removePrefix("root/"), EmulatorFiles.copies(need, target, held), need.inApp && unpack == null, unpack)
         }
     }
 

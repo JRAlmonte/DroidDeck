@@ -148,6 +148,15 @@ class EmulatorInventoryTest {
         val firmware = row().needs.single()
         assertEquals("firmware", firmware.name)
         assertTrue(firmware.inApp)
+        assertFalse(firmware.supplied)
+        java.util.zip.ZipOutputStream(File(roms, "Switch/bios/Switch Firmware.zip").outputStream()).use { z ->
+            z.putNextEntry(java.util.zip.ZipEntry("0123456789abcdef0123456789abcdef.nca")); z.write(1); z.closeEntry()
+        }
+        val zipped = row().needs.single()
+        assertFalse(zipped.inApp)
+        assertTrue(zipped.supplied)
+        assertEquals("Switch Firmware.zip", zipped.unpack?.zip?.name)
+        File(roms, "Switch/bios/Switch Firmware.zip").delete()
         File(rootfs, "root/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx/bis/system/Contents/registered/a.nca")
             .apply { parentFile!!.mkdirs(); writeText("x") }
         assertEquals(State.READY, row().state)
