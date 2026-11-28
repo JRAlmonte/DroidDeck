@@ -47,6 +47,26 @@ class RommPlatformsTest {
         for (slug in listOf("", ".", "..", "../Download", "psx/../..", "a\\b", "/sdcard", ".hidden", "a".repeat(65))) assertFalse(slug, RommPlatforms.safe(slug))
     }
 
+    @Test fun aGameForAPackageThatIsNotInstalledMovesToAnInstalledLinuxStoreEmulator() {
+        val rpcs3 = com.droiddeck.launcher.frontend.EmulatorLinks.Link(
+            com.droiddeck.launcher.frontend.EmulatorProfiles.RPCS3, "RPCS3", "PS3", listOf("ps3"), setOf("iso"),
+            "flatpak:net.rpcs3.RPCS3", "/usr/local/bin/droiddeck-flatpak-run", listOf("net.rpcs3.RPCS3"), listOf("--no-gui"), null,
+        )
+        com.droiddeck.launcher.frontend.EmulatorLinks.replace(listOf(rpcs3))
+        try {
+            val game = RommInstalls.Entry("1", "ps3/Game.iso", "rpcs3")
+            assertEquals("rpcs3", RommPlatforms.runner(game))
+            Library.packages = setOf("emulators")
+            assertEquals(com.droiddeck.launcher.frontend.EmulatorProfiles.RPCS3, RommPlatforms.runner(game))
+            assertEquals("duckstation", RommPlatforms.runner(RommInstalls.Entry("2", "psx/Game.chd", "duckstation")))
+            Library.packages = setOf("emulators", "rpcs3")
+            assertEquals("rpcs3", RommPlatforms.runner(game))
+        } finally {
+            com.droiddeck.launcher.frontend.EmulatorLinks.replace(emptyList())
+            Library.packages = null
+        }
+    }
+
     @Test fun aGameKeptWhileNothingPlayedItRunsWithWhatPlaysItsFileNow() {
         fun kept(path: String) = RommInstalls.Entry("1", path, "")
         assertEquals("", RommPlatforms.runner(kept("switch/Game.nsp"), systems))

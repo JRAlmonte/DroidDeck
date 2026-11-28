@@ -65,6 +65,15 @@ class EmulatorInventoryTest {
         assertEquals(emptyList<String>(), row.suggestions.map { it.id })
     }
 
+    @Test fun aLinkedEmulatorIsChosenOverAPackageThatIsNotInstalled() {
+        val rpcs3 = EmulatorLinks.Link(EmulatorProfiles.RPCS3, "RPCS3", "PS3", listOf("ps3"), setOf("iso"),
+            "flatpak:net.rpcs3.RPCS3", "/usr/local/bin/droiddeck-flatpak-run", listOf("net.rpcs3.RPCS3"), listOf("--no-gui"), null)
+        assertEquals(EmulatorProfiles.RPCS3, build(links = listOf(rpcs3)).row("ps3").chosen?.key)
+        assertEquals("rpcs3", build(packages = setOf("emulators", "rpcs3"), links = listOf(rpcs3)).row("ps3").chosen?.key)
+        assertEquals("rpcs3", build(links = listOf(rpcs3), choices = mapOf("ps3" to "rpcs3")).row("ps3").chosen?.key)
+        assertEquals("duckstation", build(links = listOf(rpcs3)).row("psx").chosen?.key)
+    }
+
     @Test fun aSecondCoreIsOfferedOnceItIsOnDisk() {
         core("gambatte")
         assertEquals(listOf("retroarch:gambatte"), build().row("gb").candidates.map { it.key })

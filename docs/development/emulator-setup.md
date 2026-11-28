@@ -26,6 +26,12 @@ Three kinds of emulator can own a ROM folder, and `Library.romSystems()` lists t
 | xemu | Xbox | `xbox` | `app.xemu.xemu` | `-dvd_path` |
 | RPCS3 | PS3 | `ps3` | `net.rpcs3.RPCS3` | `--no-gui` |
 
+A linked app comes before a DroidDeck package for the same system that is not installed (`Library.packageInstalled`,
+from the package markers read when `Library.emulators` last listed them; before that every package counts as installed),
+so a Flatpak RPCS3 plays `ps3` while the RPCS3 package is missing, and an installed game recorded for the missing package
+moves to it (`RommPlatforms.runner`). The Set up page chooses the same way. RetroArch cores keep their place: only a
+linked app moves ahead.
+
 The arguments are the ones ES-DE's Linux system list uses, and Ryujinx's `--fullscreen` is from its
 `CommandLineState`. The file types are that list's, without archives and launcher files. RPCS3's profile has the id
 `rpcs3-app` (`EmulatorProfiles.RPCS3`), since `rpcs3` is DroidDeck's own AppImage package, which stays first for `ps3`

@@ -356,7 +356,17 @@ object Library {
 
     fun packageId(emulatorId: String): String? = installedIds[emulatorId]
 
+    /** The DroidDeck packages installed when the emulators were last listed; null until then, when every one counts as installed. */
+    @Volatile var packages: Set<String>? = null
+
+    /** Whether [emulatorId] is no DroidDeck package or one that is installed. */
+    fun packageInstalled(emulatorId: String): Boolean {
+        val known = packages ?: return true
+        return installedIds[emulatorId]?.let { it in known } ?: true
+    }
+
     fun emulators(context: Context, installedPackage: (String) -> Boolean): List<Emulator> {
+        packages = installedIds.values.toSet().filter(installedPackage).toSet()
         val romsRoot = SessionPrefs.romsDir(context).takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isDirectory }
         val links = EmulatorLinks.links
         val systems = romSystems()
@@ -494,11 +504,17 @@ object Library {
     /** [picked] marks the entry a user's pick of an emulator for one folder puts in front; it names that folder alone. */
     class RomSystem(val emulatorId: String, val folders: List<String>, val exts: Set<String>, val picked: Boolean = false)
 
-    /** Every system something plays; where the user picked an emulator for a folder, that one comes first. */
+    /**
+     * Every system something plays; where the user picked an emulator for a folder, that one comes first. A Linux-store emulator
+     * comes before a DroidDeck package for the same system that is not installed.
+     */
     fun romSystems(): List<RomSystem> {
-        val all = specs.filter { it.exts.isNotEmpty() }.map { RomSystem(it.id, it.folders, it.exts) } +
-            RetroArchCores.systems.map { RomSystem("retroarch", it.folders, it.exts) } +
-            EmulatorLinks.links.map { RomSystem(it.id, it.folders, it.exts) }
+        val linked = EmulatorLinks.links.map { RomSystem(it.id, it.folders, it.exts) }
+        val standalone = specs.filter { it.exts.isNotEmpty() }.flatMap { spec ->
+            val own = RomSystem(spec.id, spec.folders, spec.exts)
+            if (packageInstalled(spec.id)) listOf(own) else linked.filter { l -> l.folders.any { it in spec.folders } } + own
+        }
+        val all = (standalone + RetroArchCores.systems.map { RomSystem("retroarch", it.folders, it.exts) } + linked).distinct()
         val picked = EmulatorLinks.choices.mapNotNull { (folder, id) ->
             RetroArchCores.chosen(folder, id)?.let { RomSystem("retroarch", listOf(folder), it.exts, picked = true) }
                 ?: all.firstOrNull { it.emulatorId == id && folder in it.folders }?.let { RomSystem(id, listOf(folder), it.exts, picked = true) }
@@ -512,10 +528,12 @@ object Library {
     /** Everything that can play [folder]'s games, in the order they are tried when nothing is picked. */
     fun runners(folder: String): List<Runner> {
         val name = folder.lowercase()
-        return specs.filter { it.exts.isNotEmpty() && name in it.folders }.map { Runner(it.id, it.id, it.name, it.exts) } +
-            (RetroArchCores.systems + RetroArchCores.alternatives).filter { name in it.folders }
-                .map { Runner(RetroArchCores.CHOICE + it.core, "retroarch", "RetroArch · ${it.core}", it.exts, it.core) } +
-            EmulatorLinks.links.filter { name in it.folders }.map { Runner(it.id, it.id, it.name, it.exts) }
+        val (ready, absent) = specs.filter { it.exts.isNotEmpty() && name in it.folders }.map { Runner(it.id, it.id, it.name, it.exts) }
+            .partition { packageInstalled(it.emulatorId) }
+        val linked = EmulatorLinks.links.filter { name in it.folders }.map { Runner(it.id, it.id, it.name, it.exts) }
+        val ahead = if (absent.isEmpty()) emptyList() else linked
+        return ready + ahead + absent + (RetroArchCores.systems + RetroArchCores.alternatives).filter { name in it.folders }
+            .map { Runner(RetroArchCores.CHOICE + it.core, "retroarch", "RetroArch · ${it.core}", it.exts, it.core) } + (linked - ahead.toSet())
     }
 
     /** What plays the folder of the game at [path] (below the ROMs folder) when the game has no pick of its own. */

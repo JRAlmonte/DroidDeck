@@ -18,7 +18,10 @@ class EmulatorLinksTest {
     private fun appImage(id: String, name: String) =
         UserApps.App("appimage:$id", UserApps.Kind.APPIMAGE, name, null, null, AppImageManager.LAUNCHER, listOf("${AppImageManager.GUEST_DIR}/$id"))
 
-    @After fun clear() = EmulatorLinks.replace(emptyList())
+    @After fun clear() {
+        EmulatorLinks.replace(emptyList())
+        Library.packages = null
+    }
 
     @Test fun anEmulatorFromTheLinuxStoreIsLinkedToItsSystem() {
         val links = EmulatorLinks.match(listOf(flatpak("org.mozilla.firefox", "Firefox"), flatpak("io.github.ryubing.Ryujinx", "Ryujinx")))
@@ -77,6 +80,19 @@ class EmulatorLinksTest {
             Library.launchArgs("ryujinx", "/root/ROMs/switch/Game.nsp"),
         )
         assertNull(Library.packageId("ryujinx"))
+    }
+
+    @Test fun aLinuxStoreEmulatorPlaysASystemWhosePackageIsNotInstalled() {
+        EmulatorLinks.replace(EmulatorLinks.match(listOf(flatpak("net.rpcs3.RPCS3", "RPCS3"))))
+        fun ps3() = Library.romSystems().first { "ps3" in it.folders }.emulatorId
+        assertEquals("rpcs3", ps3())
+        Library.packages = setOf("emulators")
+        assertEquals(EmulatorProfiles.RPCS3, ps3())
+        assertEquals(listOf(EmulatorProfiles.RPCS3, "rpcs3"), Library.runners("ps3").map { it.emulatorId })
+        assertEquals("duckstation", Library.romSystems().first { "psx" in it.folders }.emulatorId)
+        Library.packages = setOf("emulators", "rpcs3")
+        assertEquals("rpcs3", ps3())
+        assertEquals(listOf("rpcs3", EmulatorProfiles.RPCS3), Library.runners("ps3").map { it.emulatorId })
     }
 
     @Test fun theEmulatorTheUserPickedComesFirstForItsFolder() {

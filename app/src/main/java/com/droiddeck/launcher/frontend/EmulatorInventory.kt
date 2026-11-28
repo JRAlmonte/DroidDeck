@@ -66,7 +66,10 @@ object EmulatorInventory {
 
         val systems = defs.map { d ->
             val chosenKey = d.folders.firstNotNullOfOrNull { input.choices[it] }
-            val chosen = d.candidates.firstOrNull { it.key == chosenKey } ?: d.candidates.firstOrNull()
+            val first = d.candidates.firstOrNull()
+            val linked = d.candidates.firstOrNull { it.packageId == null && it.core == null }
+                ?.takeIf { first?.core == null && first?.packageId?.let { id -> id !in input.packages } == true }
+            val chosen = d.candidates.firstOrNull { it.key == chosenKey } ?: linked ?: first
             val needed = chosen?.core?.let { RetroArchCores.firmware(d.name, it) }.orEmpty()
             val system = input.rootfs?.let { File(it, RetroArchCores.SYSTEM_DIR) }
             val missing = needed.takeIf { names -> system == null || names.none { File(system, it).isFile } }.orEmpty()

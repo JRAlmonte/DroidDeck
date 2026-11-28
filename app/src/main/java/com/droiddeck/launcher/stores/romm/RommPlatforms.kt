@@ -36,8 +36,8 @@ internal object RommPlatforms {
 
     /**
      * What runs an installed game: the emulator picked for that game, else the one it was installed for, unless the user picked
-     * another for its folder or that emulator is gone. A game kept while nothing played it takes what plays its file now, and ""
-     * while nothing does.
+     * another for its folder, that emulator is gone, or it is a DroidDeck package that is not installed while something installed
+     * plays the file. A game kept while nothing played it takes what plays its file now, and "" while nothing does.
      */
     fun runner(
         entry: RommInstalls.Entry, systems: List<Library.RomSystem> = Library.romSystems(),
@@ -47,7 +47,8 @@ internal object RommPlatforms {
         val slug = entry.item?.extra?.get(RommCatalog.PLATFORM)?.takeIf { it.isNotEmpty() } ?: entry.path.substringBefore('/')
         val now = target(slug, systems)?.takeIf { extension(entry.path.substringAfterLast('/')) in it.exts }?.emulatorId.orEmpty()
         val kept = entry.emulatorId
-        return if (kept.isEmpty() || !Library.runs(kept) || (folder(slug) in choices && now.isNotEmpty())) now else kept
+        val replaced = now.isNotEmpty() && !Library.packageInstalled(kept) && Library.packageInstalled(now)
+        return if (kept.isEmpty() || !Library.runs(kept) || replaced || (folder(slug) in choices && now.isNotEmpty())) now else kept
     }
 
     fun extension(fileName: String): String = fileName.substringAfterLast('.', "").lowercase()
