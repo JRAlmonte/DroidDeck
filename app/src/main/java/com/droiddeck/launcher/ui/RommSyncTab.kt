@@ -188,6 +188,7 @@ private fun RommSaveRows(id: String) {
         st == null || busy -> pending
         blocked != null -> null
         conflict -> stringResource(R.string.cloud_conflict_files, st.conflicts.size)
+        st.waiting -> stringResource(R.string.romm_sync_start_once)
         st.lastSync > 0 -> stringResource(R.string.cloud_last_sync, android.text.format.DateUtils.getRelativeTimeSpanString(st.lastSync).toString())
         else -> stringResource(R.string.cloud_never)
     }

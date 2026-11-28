@@ -94,4 +94,48 @@ class RommPackTest {
         assertTrue(RommPack.unstage(p, before).isEmpty())
         assertFalse(File(p.source, "ULES00151DATA00").exists())
     }
+
+    private fun picked(found: MutableMap<String, File>): RommPacked {
+        val user = tmp.newFolder()
+        return RommPacked(File(user, "save"), File(user, ".droiddeck-saves"), "0100F2C0115B6000") { found.toMap() }
+    }
+
+    @Test fun pickedFoldersAreZippedUnderTheNameTheyAreGivenAndPutBackWhereverTheyAreHere() {
+        val found = HashMap<String, File>()
+        val p = picked(found)
+        val first = File(p.source, "0000000000000001/0").apply { mkdirs() }
+        File(first, "progress.bin").writeText("chapter one")
+        found["0100F2C0115B6000-account"] = first
+        found["0100000000010000-account"] = File(p.source, "0000000000000002/0").apply { mkdirs(); File(this, "x").writeText("not this game") }
+        val staged = RommPack.stage(p)
+        assertEquals(setOf("0100F2C0115B6000-account.zip"), staged.keys)
+        val zip = File(p.staged, "0100F2C0115B6000-account.zip")
+        assertEquals(listOf("0100F2C0115B6000-account/progress.bin"), ZipFile(zip).use { z -> z.entries().asSequence().map { it.name }.toList() })
+        assertEquals(RommPack.folderHash(first, "0100F2C0115B6000-account"), RommPack.zipHash(zip))
+
+        val elsewhere = File(p.source, "0000000000000009/0").apply { mkdirs(); File(this, "progress.bin").writeText("old") }
+        found.clear(); found["0100F2C0115B6000-account"] = elsewhere
+        val before = mapOf(zip.name to "downloaded since")
+        assertEquals(listOf("0100F2C0115B6000-account"), RommPack.unstage(p, before))
+        assertEquals("chapter one", File(elsewhere, "progress.bin").readText())
+        assertFalse(RommPack.waiting(p))
+    }
+
+    @Test fun aSaveFromRommWhoseFolderTheEmulatorHasNotMadeWaitsAndThenTakesThePlaceOfTheNewOne() {
+        val found = HashMap<String, File>()
+        val p = picked(found)
+        assertTrue(RommPack.stage(p).isEmpty())
+        zip(File(p.staged, "0100F2C0115B6000-account.zip"), "0100F2C0115B6000-account/progress.bin" to "from the server")
+        assertTrue(RommPack.unstage(p, emptyMap()).isEmpty())
+        assertTrue(RommPack.waiting(p))
+
+        val made = File(p.source, "0000000000000004/0").apply { mkdirs(); File(this, "progress.bin").writeText("a new game") }
+        found["0100F2C0115B6000-account"] = made
+        val staged = RommPack.stage(p)
+        assertEquals("from the server", File(made, "progress.bin").readText())
+        assertFalse(RommPack.waiting(p))
+        assertEquals(RommPack.folderHash(made, "0100F2C0115B6000-account"), RommPack.zipHash(File(p.staged, "0100F2C0115B6000-account.zip")))
+        assertEquals(staged, RommPack.stage(p))
+        assertTrue(RommPack.unstage(p, staged).isEmpty())
+    }
 }

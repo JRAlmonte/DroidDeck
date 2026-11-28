@@ -1,6 +1,8 @@
 package com.droiddeck.launcher.stores.romm
 
 import android.content.Context
+import com.droiddeck.launcher.frontend.EmulatorLinks
+import com.droiddeck.launcher.frontend.EmulatorProfiles
 import com.droiddeck.launcher.runtime.LinuxRuntime
 import java.io.File
 
@@ -43,6 +45,7 @@ internal object RommSaves {
     private val duckStation = mapOf(SAVES to Regex("_[12]\\.mcd"))
     private val melonDs = mapOf(SAVES to Regex("\\.sav"), STATES to Regex("\\.ml[1-8]"))
     private val ppsspp = mapOf(SAVES to Regex("[A-Za-z0-9_-]*\\.zip"), STATES to Regex("_[^/]*\\.ppst"))
+    private val ryujinx = mapOf(SAVES to Regex("-(account|device)\\.zip"))
 
     /** Where the zips of PPSSPP's save folders are kept, beside the folders; PPSSPP leaves a folder it does not know alone. */
     const val PACKED_DIR = ".droiddeck-saves"
@@ -52,6 +55,13 @@ internal object RommSaves {
 
     /** The id PPSSPP names a game's states by, as RomM read it from the game; empty when it read none. */
     fun titleId(entry: RommInstalls.Entry): String = code(entry.item?.extra?.get(RommCatalog.TITLE_ID))
+
+    /** Whether the game's emulator finds its saves by a title id that RomM did not read. */
+    fun lacksTitleId(entry: RommInstalls.Entry): Boolean = when (entry.runner) {
+        "ppsspp" -> titleId(entry).isEmpty()
+        "ryujinx" -> !RyujinxSaves.validTitleId(titleId(entry))
+        else -> false
+    }
 
     /** What a game's save folders start with: the name RomM says its saves go by when it knows one, else its title id. */
     private fun saveName(entry: RommInstalls.Entry): String =
@@ -86,7 +96,8 @@ internal object RommSaves {
         return true
     }
 
-    fun layout(rootfs: File, romsRoot: File?, entry: RommInstalls.Entry): Layout? {
+    /** [config] is the settings folder of a linked emulator, by its id. */
+    fun layout(rootfs: File, romsRoot: File?, entry: RommInstalls.Entry, config: (String) -> File? = { null }): Layout? {
         val base = base(entry) ?: return null
         return when (entry.runner) {
             EMULATOR -> File(rootfs, "root/.config/retroarch").takeIf { retroArchInPlace(File(it, "retroarch.cfg")) }
@@ -107,6 +118,16 @@ internal object RommSaves {
                     RommPacked(File(home, "SAVEDATA"), File(home, PACKED_DIR), name), mapOf(STATES to id),
                 )
             }
+            "ryujinx" -> {
+                val id = titleId(entry)
+                if (!RyujinxSaves.validTitleId(id)) return null
+                val home = config(entry.runner) ?: return null
+                val user = File(home, "bis/user")
+                Layout(
+                    "ryujinx", user, listOf(PACKED_DIR), id, mapOf(SAVES to PACKED_DIR), ryujinx,
+                    RommPacked(File(user, "save"), File(user, PACKED_DIR), id) { RyujinxSaves.folders(home, id) },
+                )
+            }
             "melonds" -> {
                 val dir = romsRoot?.let { File(it, entry.path).parentFile } ?: return null
                 Layout("melonds", dir, null, base, mapOf(SAVES to "", STATES to ""), melonDs)
@@ -115,5 +136,14 @@ internal object RommSaves {
         }
     }
 
-    fun layout(context: Context, entry: RommInstalls.Entry): Layout? = layout(LinuxRuntime.rootDir(context), RommInstalls.romsRoot(context), entry)
+    fun layout(context: Context, entry: RommInstalls.Entry): Layout? {
+        val rootfs = LinuxRuntime.rootDir(context)
+        return layout(rootfs, RommInstalls.romsRoot(context), entry) { configFolder(rootfs, it) }
+    }
+
+    /** A linked emulator's settings folder, where its link says: a Flatpak keeps its own. */
+    fun configFolder(rootfs: File, id: String): File? = EmulatorLinks.link(id)?.configPath?.let { File(rootfs, it) }
+
+    /** Whether the game was installed for a linked emulator while the installed apps are not read yet, so what runs it is not known. */
+    fun linkUnknown(entry: RommInstalls.Entry): Boolean = !EmulatorLinks.loaded && EmulatorProfiles.of(entry.emulatorId) != null
 }

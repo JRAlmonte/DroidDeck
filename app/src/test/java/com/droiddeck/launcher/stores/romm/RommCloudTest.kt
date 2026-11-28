@@ -410,4 +410,86 @@ class RommCloudTest {
             assertEquals("another game", File(saves, "ULES00151DATA00/DATA.BIN").readText())
         }
     }
+
+    private fun ryujinx(saveId: Long?): Pair<RommSaves.Layout, File> {
+        val rootfs = File(app.filesDir, "rootfs-${System.nanoTime()}")
+        val config = File(rootfs, "root/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx").apply { mkdirs() }
+        if (saveId != null) addRyujinxSave(config, saveId)
+        com.droiddeck.launcher.frontend.EmulatorLinks.replace(listOf(com.droiddeck.launcher.frontend.EmulatorLinks.Link(
+            "ryujinx", "Ryujinx", "Switch", listOf("switch"), setOf("xci"), "flatpak:io.github.ryubing.Ryujinx", "run", emptyList(), emptyList(), null, config = "Ryujinx",
+        )))
+        val entry = RommInstalls.Entry("8", "switch/Game.xci", "ryujinx", item = com.droiddeck.launcher.stores.CatalogItem(Store.ROMM, "8", "Game", null, extra = mapOf(RommCatalog.TITLE_ID to "0100F2C0115B6000")))
+        return RommSaves.layout(rootfs, null, entry) { config }!! to config
+    }
+
+    @org.junit.After fun unlink() = com.droiddeck.launcher.frontend.EmulatorLinks.replace(emptyList())
+
+    private fun addRyujinxSave(config: File, saveId: Long) {
+        writeRyujinxIndex(config, listOf(RyujinxSaves.Save(0x0100F2C0115B6000L, RyujinxSaves.DEFAULT_USER, RyujinxSaves.ACCOUNT, saveId)))
+        File(config, "bis/user/save/%016x/0".format(saveId)).mkdirs()
+    }
+
+    private fun ryujinxSave(config: File, saveId: Long) = File(config, "bis/user/save/%016x/0/progress.bin".format(saveId))
+
+    @Test fun aSwitchGamesSaveGoesUpFromOneRyujinxAndComesDownIntoAnotherUnderItsOwnNumber() {
+        val shelf = Shelf()
+        RommFakeServer(shelf::answer).use { server ->
+            val (first, firstConfig) = ryujinx(1)
+            ryujinxSave(firstConfig, 1).writeText("chapter one")
+            val here = "a${System.nanoTime()}"
+            var before = RommPack.stage(first.packed!!)
+            CloudSaves.downWith(app, Store.ROMM, here, first.root, cloud(server, layout = first), force = false)
+            val up = CloudSaves.upWith(app, Store.ROMM, here, first.root, cloud(server, layout = first), force = false)
+            RommPack.unstage(first.packed!!, before)
+            assertEquals("ok", up.result); assertEquals(1, up.files)
+            assertEquals(listOf("saves 0100F2C0115B6000-account.zip ryujinx"), shelf.held.map { "${it.kind} ${it.name} ${it.emulator}" })
+
+            val (second, secondConfig) = ryujinx(5)
+            val there = "b${System.nanoTime()}"
+            before = RommPack.stage(second.packed!!)
+            val down = CloudSaves.downWith(app, Store.ROMM, there, second.root, cloud(server, layout = second), force = false)
+            assertEquals(listOf("0100F2C0115B6000-account"), RommPack.unstage(second.packed!!, before))
+            assertEquals("ok", down.result)
+            assertEquals("chapter one", ryujinxSave(secondConfig, 5).readText())
+
+            ryujinxSave(secondConfig, 5).writeText("chapter two")
+            before = RommPack.stage(second.packed!!)
+            assertEquals("ok", CloudSaves.upWith(app, Store.ROMM, there, second.root, cloud(server, layout = second), force = false).result)
+            RommPack.unstage(second.packed!!, before)
+            before = RommPack.stage(first.packed!!)
+            assertEquals("ok", CloudSaves.downWith(app, Store.ROMM, here, first.root, cloud(server, layout = first), force = false).result)
+            RommPack.unstage(first.packed!!, before)
+            assertEquals("chapter two", ryujinxSave(firstConfig, 1).readText())
+        }
+    }
+
+    @Test fun aRyujinxThatNeverStartedTheGameTakesRommsSaveOnceItHasMadeOneOfItsOwn() {
+        val shelf = Shelf()
+        RommFakeServer(shelf::answer).use { server ->
+            val (first, firstConfig) = ryujinx(1)
+            ryujinxSave(firstConfig, 1).writeText("chapter one")
+            val here = "a${System.nanoTime()}"
+            var before = RommPack.stage(first.packed!!)
+            CloudSaves.downWith(app, Store.ROMM, here, first.root, cloud(server, layout = first), force = false)
+            assertEquals("ok", CloudSaves.upWith(app, Store.ROMM, here, first.root, cloud(server, layout = first), force = false).result)
+            RommPack.unstage(first.packed!!, before)
+
+            val (fresh, freshConfig) = ryujinx(null)
+            val there = "c${System.nanoTime()}"
+            before = RommPack.stage(fresh.packed!!)
+            assertEquals("ok", CloudSaves.downWith(app, Store.ROMM, there, fresh.root, cloud(server, layout = fresh), force = false).result)
+            assertTrue(RommPack.unstage(fresh.packed!!, before).isEmpty())
+            assertTrue(RommPack.waiting(fresh.packed!!))
+
+            addRyujinxSave(freshConfig, 3)
+            ryujinxSave(freshConfig, 3).writeText("a new game")
+            before = RommPack.stage(fresh.packed!!)
+            assertEquals("chapter one", ryujinxSave(freshConfig, 3).readText())
+            assertFalse(RommPack.waiting(fresh.packed!!))
+            val up = CloudSaves.upWith(app, Store.ROMM, there, fresh.root, cloud(server, layout = fresh), force = false)
+            RommPack.unstage(fresh.packed!!, before)
+            assertEquals("ok", up.result); assertEquals(0, up.files)
+            assertEquals(1, shelf.held.size)
+        }
+    }
 }

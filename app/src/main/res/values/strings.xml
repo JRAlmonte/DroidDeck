@@ -4426,6 +4426,7 @@
     <string name="romm_sync_not_installed">Install the game to sync its saves</string>
     <string name="romm_sync_other_emulator">This game\'s emulator does not sync its saves yet</string>
     <string name="romm_sync_no_title_id">RomM has not read this game\'s title id, which its saves are named by</string>
+    <string name="romm_sync_start_once">The emulator has no save for this game yet. Start the game once: when it closes, RomM\'s save takes the place of the one it made</string>
     <string name="romm_sync_old_server">The RomM server must be 4.9 or newer to sync</string>
     <string name="romm_sync_no_access">Sign out of RomM and in again to let DroidDeck sync</string>
     <string name="romm_upload">Upload to RomM</string>

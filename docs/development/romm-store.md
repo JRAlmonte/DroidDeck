@@ -606,6 +606,7 @@ without its extension:
 | DuckStation | `memcards/<name>_1.mcd` and `_2.mcd` in its data folder | not synced: it names them by the disc's serial |
 | melonDS | `<name>.sav` beside the game | `<name>.ml1` to `.ml8` beside the game |
 | PPSSPP | each `PSP/SAVEDATA/<id>…` folder, as one zip | `PSP/PPSSPP_STATE/<id>_….ppst` |
+| Ryujinx | the game's account save for the last profile and its device save, each as one zip | none: Ryujinx has no states |
 
 `droiddeck-pad-defaults` writes RetroArch's save and state folders, with sorting into sub-folders off, into a config that
 does not name them yet, and never changes one that does; a RetroArch whose saves were moved or sorted elsewhere is not
@@ -624,8 +625,22 @@ hash RomM gives a zipped save (the MD5 of its sorted `name:md5` lines), and one 
 unpacked, so a save the game wrote meanwhile is not replaced by an older copy. A game the server read no id for says so
 on its Sync tab. This is tested against a stand-in server and not yet with PPSSPP on a device.
 
-Dolphin, ARMSX2, Cemu and RPCS3 are not synced: they keep saves on a card shared by every game or in folders this does
-not map yet.
+Ryujinx (`RyujinxSaves`) keeps each save in a numbered folder, `bis/user/save/<number>/0` in its settings folder (the
+link's `configPath`, which a Flatpak keeps under `~/.var/app`), and says which game, user and
+kind each number is in its save index, `bis/system/save/8000000000000000/0/imkvdb.arc` (LibHac's `IMKV` archive: a
+0x40-byte save attribute as each key, the save's number at the start of each value). RomM reads a Switch game's title id
+and gives the base game's, which is the program id the saves are kept under. Synced are the account save of the profile
+`system/Profiles.json` names as `last_opened` (else Ryujinx's default profile) and the device save. Each is zipped as
+`<title id>-account.zip` or `<title id>-device.zip` in `bis/user/.droiddeck-saves` (`RommPacked.pick`), so the same name
+finds the save under another number on another device. Only `0`, the committed copy, is read and written; Ryujinx copies
+it over its working copy `1` when it opens the save. The index is only read: a save comes from RomM into a folder
+Ryujinx made. When the game was never started on this Ryujinx, a downloaded zip waits beside a `.pending` mark and the
+Sync tab says so; the next sync after Ryujinx made the folder puts RomM's save in place of the new one, before anything is
+sent. One profile is synced. Until the installed apps are read after the app starts, a game installed for a linked
+emulator is not synced and keeps its unsent mark (`links-unread`), so the upload at app start does not drop it. This is tested against a stand-in server and not yet with Ryujinx on a device.
+
+Dolphin, ARMSX2, Cemu, RPCS3 and the other linked emulators are not synced: they keep saves on a card shared by every
+game or in folders this does not map yet.
 
 `Library.launchRom` calls `RommSync.beforeLaunch`, which fetches the server's files and starts the game when that is done or
 after eight seconds, whichever is first. `SessionService.finishSessionStop` uploads what changed; an upload that was missed is
@@ -809,11 +824,11 @@ to another user, ignored when it cannot be read, and a tile's small cover read f
 on the device matched with the server's games), `RommRefreshTest` (installed games' records brought up to date: each game
 read once with no check kept, then only what changed since, page by page, a list too long to read, a check that is
 refused, the time forgotten with the account, an answer that comes after that, and what a record keeps), `RommSentTest` (games sent from RomM's web page, with the updates and DLC the request names, and a game sent again while installed getting the ones it lacks) and `RommPackTest` (a save
-kept as a folder). `RommCollectionsTest` (a collection made, renamed without its games being sent, and deleted, a refusal noted and one about another account's collection not, which collections are the account's own to change, an empty one of its own listed, and the menu read again after a change and kept for the next start). `RommFirmwareTest` (where each
+kept as a folder, folders named by the emulator's own numbers, and a save that waits for its folder). `RommCollectionsTest` (a collection made, renamed without its games being sent, and deleted, a refusal noted and one about another account's collection not, which collections are the account's own to change, an empty one of its own listed, and the menu read again after a change and kept for the next start). `RommFirmwareTest` (where each
 emulator's BIOS goes, which files are missing, a download kept only when it matches, one that drops carried on with
 `Range`, a failed one carried on by the next, a part of another file dropped, a file with no hash never carried over, and
 a refusal leaving nothing behind). `RommSavesTest` (which files
-are a game's), `RommCloudTest` (listing, sending, a newer server copy, a refused token, a full down and up run, what the server holds listed with slot, size and picture, a list the server refuses noted and not asked for again, and a save deleted on the server staying on the device and not sent back until it changes) and
+are a game's), `RyujinxSavesTest` (Ryujinx's save index read, the last profile's save chosen, and an index that is not whole listing nothing), `RommCloudTest` (listing, sending, a newer server copy, a refused token, a full down and up run, what the server holds listed with slot, size and picture, a list the server refuses noted and not asked for again, and a save deleted on the server staying on the device and not sent back until it changes, and a Switch save between two Ryujinx installs that number it differently) and
 `RommActivityTest` (play time, favourites and status, a note made public or private and deleted, a collection change the sign-in may not make noted as refused and one to another account's collection not, the server's version read again and a server before 5.0 not told what is played, the favourites that wait sent in one request each way, the queue kept while offline, and what a sign-in to another server
 forgets). `RomScopeTest` (the names a game's
 choices are kept under), `RomControlsTest` (a game's choice before its system's) and the scoped cases of

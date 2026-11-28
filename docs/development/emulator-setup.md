@@ -175,7 +175,7 @@ names a pad by SDL's GUID, which holds a CRC-16 of the device name, so the id is
 
 ## Limits
 
-- RomM save sync does not cover linked emulators.
+- RomM save sync covers Ryujinx among the linked emulators (see the RomM store doc), not the others.
 - Launching a linked emulator, the Flatpak permission and the Ryujinx pad id are covered by unit tests of the
   arguments and files written, and have not been run on a device.
 - An app assigned by hand gets no arguments but the game's path.

@@ -1,8 +1,11 @@
 package com.droiddeck.launcher.stores.romm
 
 import java.io.File
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -118,6 +121,59 @@ class RommSavesTest {
         assertEquals("NPUH10047", other.packed!!.prefix)
         assertNull(psp(emptyMap()))
         assertNull(psp(mapOf(RommCatalog.TITLE_ID to "12")))
+    }
+
+    private fun ryujinxLink(appKey: String) = com.droiddeck.launcher.frontend.EmulatorLinks.Link(
+        "ryujinx", "Ryujinx", "Switch", listOf("switch"), setOf("nsp", "xci"), appKey, "/usr/local/bin/droiddeck-flatpak-run",
+        emptyList(), listOf("--fullscreen"), null, config = "Ryujinx",
+    )
+
+    @After fun unlink() = com.droiddeck.launcher.frontend.EmulatorLinks.replace(emptyList())
+
+    private fun switchEntry(extra: Map<String, String>) =
+        RommInstalls.Entry("1", "switch/Game.xci", "ryujinx", item = com.droiddeck.launcher.stores.CatalogItem(com.droiddeck.launcher.stores.Store.ROMM, "1", "Game", null, extra = extra))
+
+    private fun switch(rootfs: File, extra: Map<String, String>) =
+        RommSaves.layout(rootfs, File("/roms"), switchEntry(extra)) { RommSaves.configFolder(rootfs, it) }
+
+    @Test fun ryujinxSyncsAZipPerSaveNamedByTheGamesTitleIdInTheFolderItsInstallUses() {
+        val rootfs = tmp.newFolder()
+        val id = mapOf(RommCatalog.TITLE_ID to "0100f2c0115b6000")
+        assertNull(switch(rootfs, id))
+        com.droiddeck.launcher.frontend.EmulatorLinks.replace(listOf(ryujinxLink("flatpak:io.github.ryubing.Ryujinx")))
+        val flatpak = File(rootfs, "root/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx")
+        val game = switch(rootfs, id)!!
+        assertEquals("ryujinx", game.emulator)
+        assertEquals(File(flatpak, "bis/user"), game.root)
+        assertEquals(listOf(".droiddeck-saves"), game.folders)
+        assertEquals(listOf("saves"), game.kinds)
+        assertEquals(File(flatpak, "bis/user/save"), game.packed!!.source)
+        assertEquals("0100F2C0115B6000", game.packed!!.prefix)
+        for (name in listOf(".droiddeck-saves/0100F2C0115B6000-account.zip", ".droiddeck-saves/0100F2C0115B6000-device.zip")) assertEquals(name, "saves", game.kind(name))
+        for (name in listOf(".droiddeck-saves/0100F2C0115B6000.zip", ".droiddeck-saves/01006F8002326000-account.zip", "save/0000000000000001/0/progress.bin"))
+            assertNull(name, game.kind(name))
+
+        com.droiddeck.launcher.frontend.EmulatorLinks.replace(listOf(ryujinxLink("appimage:ryujinx")))
+        assertEquals(File(rootfs, "root/.config/Ryujinx/bis/user"), switch(rootfs, id)!!.root)
+    }
+
+    @Test fun ryujinxNeedsTheTitleIdRommReadFromTheGame() {
+        com.droiddeck.launcher.frontend.EmulatorLinks.replace(listOf(ryujinxLink("appimage:ryujinx")))
+        val rootfs = tmp.newFolder()
+        for (extra in listOf(emptyMap(), mapOf(RommCatalog.TITLE_ID to "ULUS10336"), mapOf(RommCatalog.TITLE_ID to "0100F2C0115B60"))) {
+            assertNull(extra.toString(), switch(rootfs, extra))
+            assertTrue(extra.toString(), RommSaves.lacksTitleId(switchEntry(extra)))
+        }
+        assertFalse(RommSaves.lacksTitleId(switchEntry(mapOf(RommCatalog.TITLE_ID to "0100F2C0115B6000"))))
+        assertFalse(RommSaves.lacksTitleId(RommInstalls.Entry("1", "x/Game.iso", "dolphin")))
+    }
+
+    @Test fun aGameForALinkedEmulatorWaitsUntilTheInstalledAppsAreRead() {
+        com.droiddeck.launcher.frontend.EmulatorLinks.loaded = false
+        assertTrue(RommSaves.linkUnknown(switchEntry(emptyMap())))
+        assertFalse(RommSaves.linkUnknown(RommInstalls.Entry("1", "psp/Game.iso", "ppsspp")))
+        com.droiddeck.launcher.frontend.EmulatorLinks.replace(emptyList())
+        assertFalse(RommSaves.linkUnknown(switchEntry(emptyMap())))
     }
 
     @Test fun otherEmulatorsAreNotSynced() {

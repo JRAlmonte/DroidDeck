@@ -41,6 +41,10 @@ object EmulatorLinks {
     @Volatile var gameChoices: Map<String, String> = emptyMap()
         private set
 
+    /** Whether the installed apps have been read since the app started; before that no linked emulator is known. */
+    @Volatile var loaded = false
+        internal set
+
     fun link(id: String): Link? = links.firstOrNull { it.id == id }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -98,6 +102,7 @@ object EmulatorLinks {
         links = found
         choices = picked
         gameChoices = games
+        loaded = true
         return changed
     }
 
@@ -129,6 +134,7 @@ object EmulatorLinks {
         this.links = links
         this.choices = choices
         this.gameChoices = games
+        loaded = true
     }
 
     internal fun allowRoms(rootfs: File, flatpakId: String) {
