@@ -200,6 +200,8 @@
     <string name="emu_action_get">Get %1$s</string>
     <string name="emu_action_copy">Copy %1$s</string>
     <string name="emu_need_in_app">Needs %1$s, installed from inside %2$s</string>
+    <string name="emu_need_supplied">%1$s goes in from the BIOS folder at launch</string>
+    <string name="emu_need_on_server">%1$s comes from your RomM server</string>
     <string name="emu_setup_title">Set up emulators</string>
     <string name="emu_setup_lede">Work down the list. Each line says what is in place and what is still missing, with one button to fix it.</string>
     <string name="emu_setup_done">Done</string>

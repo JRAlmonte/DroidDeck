@@ -142,7 +142,9 @@ the user's RomM server's BIOS files go) into Ryujinx and every linked Eden fork,
 `ROMs/wiiu/bios` into `~/.local/share/Cemu`, each when it is missing or not the same file (MD5). It runs after
 every BIOS fetch from RomM, by hand or not, and before every game of those emulators starts, from RomM or not
 (`RommSync.beforeLaunch`, inside its wait). `title.keys` alone is not placed. The copy button stays for keys put
-in the BIOS folder by hand while no game has started.
+in the BIOS folder by hand while no game has started. Such a row says the file is in the BIOS folder and goes in place when a game
+starts (`emu_need_supplied`); one whose files are still only on the RomM server says they come when a game is installed
+or started (`emu_need_on_server`) and offers **Get BIOS files** before "Open <emulator>".
 
 Firmware is unpacked the same way from the first `.zip` in the BIOS folder that holds an NCA (one with "firmware" in
 its name first), only while the emulator's firmware folder is empty or missing, so firmware installed from inside the
@@ -216,6 +218,6 @@ names a pad by SDL's GUID, which holds a CRC-16 of the device name, so the id is
 ## Tests
 
 `EmulatorLinksTest`, `EmulatorInventoryTest`, `EmulatorFilesTest` (keys and firmware put where each emulator reads them), `LibraryRomScanTest`, `RetroArchCoresTest`, `RommPlatformsTest`,
-`RomControlsTest`, `ScreenRectsTest`, `InputLibraryTest`, `SettingsMapTest`, `PreviewRenderTest` (`emulator-settings`, `emulator-setup`,
+`RomControlsTest`, `ScreenRectsTest`, `InputLibraryTest`, `SettingsMapTest`, `PreviewRenderTest` (`emulator-settings`, `emulator-setup`, `emulator-setup-switch`,
 `emulator-system-ds`, `screen-arrange`),
 `tools/tests/test_pad_defaults_ryujinx.py`, `test_pad_defaults_screen.py` and `test_pad_defaults_tuning.py`.

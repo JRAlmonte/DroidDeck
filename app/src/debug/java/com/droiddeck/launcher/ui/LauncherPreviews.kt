@@ -160,6 +160,26 @@ private fun EmulatorSetup() = PreviewHost {
     EmulatorSetupPage(sampleInventory(), sampleState(emulators = sampleEmulators), sampleActions) {}
 }
 
+/** Ryujinx with its keys in the BIOS folder and no firmware: the keys go in place when a game starts. */
+@Composable
+private fun EmulatorSetupSwitch() = PreviewHost {
+    val cache = androidx.compose.ui.platform.LocalContext.current.cacheDir
+    val result = androidx.compose.runtime.remember {
+        val rootfs = java.io.File(cache, "preview-switch-rootfs").apply { mkdirs() }
+        val roms = java.io.File(cache, "preview-switch-roms")
+        java.io.File(roms, "switch/bios/prod.keys").apply { parentFile?.mkdirs(); writeText("") }
+        val profile = com.droiddeck.launcher.frontend.EmulatorProfiles.of("ryujinx")!!
+        val ryujinx = com.droiddeck.launcher.frontend.EmulatorLinks.Link(
+            "ryujinx", "Ryujinx", "Switch", listOf("switch"), setOf("nsp", "xci"), "flatpak:io.github.ryubing.Ryujinx",
+            com.droiddeck.launcher.runtime.FlatpakManager.LAUNCHER, listOf("io.github.ryubing.Ryujinx"), listOf("--fullscreen"), null, profile.config, profile.needs,
+        )
+        com.droiddeck.launcher.frontend.EmulatorInventory.build(com.droiddeck.launcher.frontend.EmulatorInventory.Input(
+            packages = setOf("emulators"), rootfs = rootfs, romsRoot = roms, games = mapOf("switch" to 3), links = listOf(ryujinx), choices = emptyMap(),
+        ))
+    }
+    EmulatorSetupPage(result, sampleState(emulators = sampleEmulators), sampleActions) {}
+}
+
 /** The DS row's own page from the setup page: melonDS, the controller, and its screen layout, sizes and swap. */
 @Composable
 private fun EmulatorSystemDs() = PreviewHost {
@@ -596,6 +616,7 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("romm-installed-extra-files-menu") { RommInstalledExtraFilesMenu() },
     PreviewCase("emulator-settings") { EmulatorSettings() },
     PreviewCase("emulator-setup") { EmulatorSetup() },
+    PreviewCase("emulator-setup-switch") { EmulatorSetupSwitch() },
     PreviewCase("emulator-system-ds") { EmulatorSystemDs() },
     PreviewCase("screen-arrange") { ScreenArrange() },
     PreviewCase("rom-launch-ds") { RomLaunchDs() },

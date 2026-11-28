@@ -70,8 +70,12 @@ internal fun emulatorStateLine(row: EmulatorInventory.SystemRow): String = when 
     State.NOT_INSTALLED -> stringResource(R.string.emu_state_not_installed, row.chosen?.name.orEmpty())
     State.CORE_MISSING -> stringResource(R.string.emu_state_core_missing, row.chosen?.core.orEmpty())
     State.NEEDS_FILES -> row.needs.firstOrNull()?.let { need ->
-        if (need.inApp) stringResource(R.string.emu_need_in_app, need.name, row.chosen?.name.orEmpty())
-        else stringResource(R.string.cores_bios_needed, need.name, need.where)
+        when {
+            need.supplied -> stringResource(R.string.emu_need_supplied, need.name)
+            (RommFirmwareState.status[row.platformId]?.missing ?: 0) > 0 -> stringResource(R.string.emu_need_on_server, need.name)
+            need.inApp -> stringResource(R.string.emu_need_in_app, need.name, row.chosen?.name.orEmpty())
+            else -> stringResource(R.string.cores_bios_needed, need.name, need.where)
+        }
     } ?: stringResource(R.string.cores_bios_needed, row.missing.joinToString(" / "), stringResource(R.string.cores_system_folder))
     State.NOTHING -> stringResource(R.string.emu_state_nothing)
 }
@@ -97,21 +101,18 @@ internal fun EmulatorRowAction(row: EmulatorInventory.SystemRow, s: FrontEndStat
         val ctx = LocalContext.current
         val need = row.needs.firstOrNull()
         val emulator = s.emulators.firstOrNull { it.id == row.chosen?.emulatorId }
+        if (row.platformId.isNotEmpty()) LaunchedEffect(row.platformId) { RommFirmwareState.check(ctx, row.slug, row.platformId) }
+        val held = RommFirmwareState.status[row.platformId]
         when {
             need != null && need.supplied ->
                 SecondaryButton(stringResource(R.string.emu_action_copy, need.name), compact = true, modifier = Modifier.testTag("emulator-copy-${row.key}")) {
                     EmulatorSetupState.copy(need, a.onEmulatorsChanged)
                 }
+            row.platformId.isNotEmpty() && RommFirmwareState.working == row.platformId -> ActionChip(stringResource(R.string.stores_romm_bios_getting), ok = false)
+            row.platformId.isNotEmpty() && held != null && held.missing > 0 ->
+                SecondaryButton(stringResource(R.string.stores_romm_bios_get, held.missing), compact = true) { RommFirmwareState.fetch(ctx, row.slug, row.platformId) }
             need != null && need.inApp && emulator != null ->
                 SecondaryButton(stringResource(R.string.content_open_named, emulator.name), enabled = !s.busy, compact = true) { a.onEmulator(emulator) }
-            row.platformId.isNotEmpty() -> {
-                LaunchedEffect(row.platformId) { RommFirmwareState.check(ctx, row.slug, row.platformId) }
-                val held = RommFirmwareState.status[row.platformId]
-                if (RommFirmwareState.working == row.platformId) ActionChip(stringResource(R.string.stores_romm_bios_getting), ok = false)
-                else if (held != null && held.missing > 0) SecondaryButton(stringResource(R.string.stores_romm_bios_get, held.missing), compact = true) {
-                    RommFirmwareState.fetch(ctx, row.slug, row.platformId)
-                }
-            }
         }
     } else if (row.state != State.READY) row.suggestions.firstOrNull()?.let { profile ->
         SecondaryButton(stringResource(R.string.emu_action_get, profile.name), compact = true, modifier = Modifier.testTag("emulator-get-${row.key}")) {
