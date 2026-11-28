@@ -132,6 +132,24 @@ class PadDefaultsTuningTest(unittest.TestCase):
         self.assertIn("Shader Mode:", cfg)
         self.assertEqual("/games/: /root/ROMs/ps3/\n", vfs)
 
+    def test_a_linux_store_rpcs3_gets_player_1_the_shader_mode_and_the_ps3_folder(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.flatpak(home, "net.rpcs3.RPCS3")
+            self.run_script(home, ELITE)
+            d = Path(home) / ".var/app/net.rpcs3.RPCS3/config/rpcs3"
+            pad = (d / "input_configs/global/Default.yml").read_text()
+            cfg = (d / "config.yml").read_text()
+            vfs = (d / "vfs.yml").read_text()
+        self.assertIn("Player 1 Input:", pad)
+        self.assertIn("Shader Mode: Async Recompiler (multi-threaded)", cfg)
+        self.assertIn("Resolution Scale: 150", cfg)
+        self.assertEqual("/games/: /root/ROMs/ps3/\n", vfs)
+
+    def test_no_linux_store_rpcs3_folder_is_made_while_its_flatpak_is_not_installed(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.run_script(home, ELITE)
+            self.assertFalse((Path(home) / ".var/app/net.rpcs3.RPCS3").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

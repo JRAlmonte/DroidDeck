@@ -59,17 +59,28 @@ RPCS3_PLAYER1 = """Player 1 Input:
 """
 
 
+RPCS3_FLATPAK = "net.rpcs3.RPCS3"
+
+
+def rpcs3_folders():
+    """RPCS3's settings folders: DroidDeck's own AppImage's, and the Linux store's Flatpak's while that is installed."""
+    found = [os.path.join(CONFIG, "rpcs3")]
+    if flatpak_installed(RPCS3_FLATPAK) or os.path.isdir(os.path.join(HOME, ".var/app", RPCS3_FLATPAK)):
+        found.append(os.path.join(HOME, ".var/app", RPCS3_FLATPAK, "config/rpcs3"))
+    return found
+
+
 def rpcs3():
-    seed(os.path.join(CONFIG, "rpcs3/input_configs/global/Default.yml"), RPCS3_PLAYER1, "RPCS3")
-    rpcs3_shader_mode()
+    for d in rpcs3_folders():
+        seed(os.path.join(d, "input_configs/global/Default.yml"), RPCS3_PLAYER1, "RPCS3")
+        rpcs3_shader_mode(d)
 
 
 RPCS3_INTERPRETER = "Async Recompiler with Shader Interpreter"
 RPCS3_RECOMPILER = "Async Recompiler (multi-threaded)"
 
 
-def rpcs3_shader_mode():
-    d = os.path.join(CONFIG, "rpcs3")
+def rpcs3_shader_mode(d):
     marker = os.path.join(d, ".droiddeck-shader-mode")
     if os.path.exists(marker):
         return
@@ -1554,7 +1565,11 @@ def tuning_xemu():
 
 
 def tuning_rpcs3():
-    d = os.path.join(CONFIG, "rpcs3")
+    for d in rpcs3_folders():
+        tuning_rpcs3_in(d)
+
+
+def tuning_rpcs3_in(d):
     cfg = os.path.join(d, "config.yml")
     if not os.path.isfile(cfg):
         return

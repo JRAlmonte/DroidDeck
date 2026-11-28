@@ -29,8 +29,10 @@ Three kinds of emulator can own a ROM folder, and `Library.romSystems()` lists t
 The arguments are the ones ES-DE's Linux system list uses, and Ryujinx's `--fullscreen` is from its
 `CommandLineState`. The file types are that list's, without archives and launcher files. RPCS3's profile has the id
 `rpcs3-app` (`EmulatorProfiles.RPCS3`), since `rpcs3` is DroidDeck's own AppImage package, which stays first for `ps3`
-until the user picks the other; it gets `--no-gui` like the package does, and its folder games (`PS3_GAME`) and their
-icons are found the same way. `droiddeck-pad-defaults` does not tune a Linux-store RPCS3 yet (no `vfs.yml`, no Player 1).
+while it is installed, until the user picks the other; it gets `--no-gui` like the package does, and its folder games
+(`PS3_GAME`) and their icons are found the same way. `droiddeck-pad-defaults` sets up the Flatpak's settings folder
+(`~/.var/app/net.rpcs3.RPCS3/config/rpcs3`) as it does the package's, once the Flatpak is installed: Player 1 on the
+controller, the shader mode, the resolution for the chip and `vfs.yml`'s `/games/` as the `ps3` folder.
 
 `EmulatorLinks.refresh` matches `UserApps.list` (imported AppImages and every installed Flatpak) against the
 table by Flatpak id or app name, on the library scan and whenever the list of installed apps changes. A match
