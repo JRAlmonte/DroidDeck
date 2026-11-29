@@ -196,12 +196,15 @@ class FrontEndState(
     val addedGamesArt: Boolean = true,
     val sgdbUserKey: Boolean = false,
     val storesShowMature: Boolean = false,
-    val rommIcons: Boolean = true,
+    val buttonLabels: ButtonLabels = ButtonLabels.NARROW,
     val storesSort: String = SessionPrefs.STORES_SORTS.first(),
     val storesView: String = SessionPrefs.DEFAULT_STORES_VIEW,
     val storeDownloadsActive: Int = 0,
     val updates: UpdatesState = UpdatesState(),
 )
+
+/** RomM pages were built around icons, so they keep them unless the user asked for words. */
+internal val FrontEndState.rommIcons: Boolean get() = buttonLabels != ButtonLabels.WORDS
 
 class FrontEndActions(
     val onPlay: () -> Unit,
@@ -309,7 +312,7 @@ class FrontEndActions(
     val onGameStoresSpeedTier: (String) -> Unit = {},
     val onNavigated: () -> Unit = {},
     val onStoresShowMature: (Boolean) -> Unit = {},
-    val onRommIcons: (Boolean) -> Unit = {},
+    val onButtonLabels: (ButtonLabels) -> Unit = {},
     val onStoresSort: (String) -> Unit = {},
     val onStoresView: (String) -> Unit = {},
     val onLibraryChanged: () -> Unit = {},
@@ -478,6 +481,7 @@ fun FrontEndScreen(s: FrontEndState, a: FrontEndActions, page: (@Composable () -
         CompositionLocalProvider(
             LocalFrontFocus provides frontFocus,
             LocalNarrowPane provides (maxWidth < NarrowPaneWidth),
+            LocalButtonLabels provides s.buttonLabels,
             androidx.compose.ui.platform.LocalTextInputService provides (if (s.dualScreen) bottomTextInput else textInput),
             LocalBottomTyping provides s.dualScreen,
         ) { FrontEndScreenBody(s, a, if (s.pageKey == EMULATOR_SETUP_PAGE) { { EmulatorSetupPage(s, a, a.onPageBack) } } else page, frontFocus) }

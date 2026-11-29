@@ -209,7 +209,28 @@ internal fun DialogToggleRow(label: String, checked: Boolean, onChange: (Boolean
     }
 }
 
+enum class ButtonLabels(val id: String) {
+    WORDS("words"), NARROW("narrow"), ICONS("icons");
+
+    companion object {
+        fun of(id: String?): ButtonLabels = entries.firstOrNull { it.id == id } ?: NARROW
+    }
+}
+
+internal val LocalButtonLabels = androidx.compose.runtime.compositionLocalOf { ButtonLabels.NARROW }
+
 internal val LocalIconLabels = androidx.compose.runtime.compositionLocalOf { false }
+
+/** Lets the buttons in [content] show their icons alone when the setting asks for it, or when [narrow] and it allows it. */
+@Composable
+internal fun IconLabels(narrow: Boolean, content: @Composable () -> Unit) {
+    val icons = when (LocalButtonLabels.current) {
+        ButtonLabels.WORDS -> false
+        ButtonLabels.NARROW -> narrow
+        ButtonLabels.ICONS -> true
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalIconLabels provides icons, content = content)
+}
 
 @Composable
 private fun rememberButtonTip(src: MutableInteractionSource, bare: Boolean): MutableState<Boolean> {

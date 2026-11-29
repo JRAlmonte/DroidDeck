@@ -38,6 +38,7 @@ Links of the form `droiddeck://settings/<section>` open a Settings section direc
 | Theme | Settings › Launcher (`droiddeck://settings/launcher`) | color, dark |
 | Frosted background | Settings › Launcher (`droiddeck://settings/launcher`) | blur, wallpaper, transparent, glass |
 | App scale | Settings › Launcher (`droiddeck://settings/launcher`) | size, zoom |
+| Icons instead of words | Settings › Launcher (`droiddeck://settings/launcher`) | icons, labels, buttons, symbols |
 | App icon | Settings › Launcher (`droiddeck://settings/launcher`) |  |
 | Animations | Settings › Launcher (`droiddeck://settings/launcher`) |  |
 | Sidebar labels | Settings › Launcher (`droiddeck://settings/launcher`) | sidebar |

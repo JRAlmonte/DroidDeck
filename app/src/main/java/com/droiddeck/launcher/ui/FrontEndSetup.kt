@@ -473,6 +473,14 @@ internal fun SetupPanel(
                                     }, s.appScale, onPick = a.onAppScale,
                                 )
                                 ChoiceRow(
+                                    host, "button-labels", stringResource(R.string.setup_button_labels), stringResource(R.string.setup_button_labels_hint),
+                                    listOf(
+                                        ButtonLabels.WORDS to stringResource(R.string.setup_button_labels_words),
+                                        ButtonLabels.NARROW to stringResource(R.string.setup_button_labels_narrow),
+                                        ButtonLabels.ICONS to stringResource(R.string.setup_button_labels_icons),
+                                    ), s.buttonLabels, onPick = a.onButtonLabels,
+                                )
+                                ChoiceRow(
                                     host, "launcher-icon", stringResource(R.string.setup_launcher_icon), null,
                                     com.droiddeck.launcher.LauncherIcon.options.map { (style, label) -> style to stringResource(label) },
                                     s.launcherIcon, onPick = a.onLauncherIcon,

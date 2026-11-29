@@ -1081,6 +1081,11 @@
     <string name="setup_app_scale">App scale</string>
     <string name="setup_app_scale_hint">DroidDeck text and controls</string>
     <string name="setup_app_scale_default">%1$d%% (Default)</string>
+    <string name="setup_button_labels">Icons instead of words</string>
+    <string name="setup_button_labels_hint">Buttons that have an icon show it in place of their words. RomM pages use icons unless this is Words.</string>
+    <string name="setup_button_labels_words">Words</string>
+    <string name="setup_button_labels_narrow">Icons when narrow</string>
+    <string name="setup_button_labels_icons">Icons always</string>
     <string name="setup_theme">Theme</string>
     <string name="setup_theme_hint">Launcher appearance</string>
     <string name="setup_launcher_icon">App icon</string>
@@ -4412,8 +4417,6 @@
     <string name="stores_romm_filter_played_any">Played or not</string>
     <string name="stores_romm_filter_played_yes">Played</string>
     <string name="stores_romm_filter_played_no">Not played</string>
-    <string name="stores_romm_icons">Icons instead of words in the RomM store</string>
-    <string name="stores_romm_icons_hint">Filters, tabs, details and buttons show an icon in place of their label</string>
     <string name="stores_romm_sent">Install games sent from RomM</string>
     <string name="stores_romm_sent_hint">A game sent to this device from RomM\'s web page is downloaded without asking here</string>
     <string name="stores_romm_bios_get">Get BIOS files (%1$d)</string>

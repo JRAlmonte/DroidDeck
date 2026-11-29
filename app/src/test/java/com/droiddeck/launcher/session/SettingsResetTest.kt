@@ -199,8 +199,21 @@ class SettingsResetTest {
         assertTrue(SessionPrefs.gameTextureFiltering(app).isEmpty())
     }
 
+    @Test fun buttonLabelsStartFromTheRommIconsSwitch() {
+        assertEquals("narrow", SessionPrefs.buttonLabels(app))
+        session.edit().putBoolean("rommIcons", true).commit()
+        assertEquals("narrow", SessionPrefs.buttonLabels(app))
+        session.edit().putBoolean("rommIcons", false).commit()
+        assertEquals("words", SessionPrefs.buttonLabels(app))
+        SessionPrefs.setButtonLabels(app, "icons")
+        assertEquals("icons", SessionPrefs.buttonLabels(app))
+
+        SettingsReset.resetAll(app, gameProfiles = false)
+        assertEquals("narrow", SessionPrefs.buttonLabels(app))
+    }
+
     @Test fun perModeKeysAreSettings() {
-        listOf("resolutionCap.steam", "displayResolution.desktop", "customRes.steam", "hdr.steam", "fpsLimit.desktop", "suspendPolicy.steam", "rommIcons")
+        listOf("resolutionCap.steam", "displayResolution.desktop", "customRes.steam", "hdr.steam", "fpsLimit.desktop", "suspendPolicy.steam", "rommIcons", "buttonLabels")
             .forEach { assertTrue(it, SettingsReset.isSessionSetting(it)) }
         listOf("addedName:/x", "addedAppId:/x", "gpuAutoInstalled", "romsDir", "gameStorage", "micAsked", "gameTextureFiltering")
             .forEach { assertFalse(it, SettingsReset.isSessionSetting(it)) }

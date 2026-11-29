@@ -301,10 +301,14 @@ object SessionPrefs {
 
     fun storesShowMature(context: Context): Boolean = prefs(context).getBoolean("storesShowMature", false)
 
-    fun rommIcons(context: Context): Boolean = prefs(context).getBoolean("rommIcons", true)
+    /** "words", "narrow" or "icons". Before it existed, turning off the RomM store's icons was the same as words. */
+    fun buttonLabels(context: Context): String {
+        val p = prefs(context)
+        return p.getString("buttonLabels", null) ?: if (!p.getBoolean("rommIcons", true)) "words" else "narrow"
+    }
 
-    fun setRommIcons(context: Context, show: Boolean) {
-        prefs(context).edit().putBoolean("rommIcons", show).apply()
+    fun setButtonLabels(context: Context, id: String) {
+        prefs(context).edit().putString("buttonLabels", id).apply()
     }
 
     fun rommSent(context: Context): Boolean = prefs(context).getBoolean("rommSent", true)
