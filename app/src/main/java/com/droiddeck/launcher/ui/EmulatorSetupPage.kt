@@ -3,6 +3,8 @@ package com.droiddeck.launcher.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -178,10 +180,14 @@ private fun Systems(s: FrontEndState, a: FrontEndActions, result: EmulatorInvent
     ) {}
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SystemRow(row: EmulatorInventory.SystemRow, s: FrontEndState, a: FrontEndActions, host: MenuHost, divider: Boolean, open: (String) -> Unit) {
+internal fun SystemRow(row: EmulatorInventory.SystemRow, s: FrontEndState, a: FrontEndActions, host: MenuHost, divider: Boolean, open: (String) -> Unit) {
     CheckRow(if (row.state == State.READY) CheckState.OK else CheckState.WARN, row.name, emulatorHint(row), divider = divider) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.widthIn(max = 320.dp),
+        ) {
             EmulatorRowAction(row, s, a)
             EmulatorChooser(row, a, host)
             SecondaryButton(stringResource(R.string.emu_system_settings), compact = true, modifier = Modifier.testTag("emulator-system-${row.key}")) { open(row.key) }

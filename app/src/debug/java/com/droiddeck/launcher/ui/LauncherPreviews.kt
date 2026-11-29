@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -210,6 +211,25 @@ private fun CheckRowsNarrow() = PreviewHost {
     }
 }
 
+/** A system row with an install button, an emulator choice and its settings, at a folded phone's width and a wider one. */
+@Composable
+private fun SystemRowsChooser() = PreviewHost {
+    val cache = androidx.compose.ui.platform.LocalContext.current.cacheDir
+    val ds = androidx.compose.runtime.remember {
+        val rootfs = java.io.File(cache, "preview-chooser-rootfs")
+        java.io.File(rootfs, "usr/lib/aarch64-linux-gnu/libretro/desmume_libretro.so").apply { parentFile?.mkdirs(); writeText("") }
+        com.droiddeck.launcher.frontend.EmulatorInventory.build(com.droiddeck.launcher.frontend.EmulatorInventory.Input(
+            packages = emptySet(), rootfs = rootfs, romsRoot = null, games = mapOf("nds" to 5), links = emptyList(), choices = emptyMap(),
+        )).systems.first { it.name == "DS" }
+    }
+    val host = rememberMenuHost()
+    val state = sampleState(emulators = sampleEmulators)
+    Column(Modifier.padding(16.dp)) {
+        Column(Modifier.width(328.dp)) { SystemRow(ds, state, sampleActions, host, divider = false) {} }
+        Column(Modifier.padding(top = 24.dp).widthIn(max = 680.dp)) { SystemRow(ds, state, sampleActions, host, divider = false) {} }
+    }
+}
+
 /** Arranging the 3DS screens over the faded on-screen buttons, started from a large top screen. */
 @Composable
 private fun ScreenArrange() = PreviewHost {
@@ -235,6 +255,7 @@ private fun RomLaunchDs() = PreviewHost {
 @DroidDeckPreviews @Composable private fun EmulatorSystemDsPreview() = EmulatorSystemDs()
 @DroidDeckPreviews @Composable private fun EmulatorSetupPreview() = EmulatorSetup()
 @DroidDeckPreviews @Composable private fun CheckRowsNarrowPreview() = CheckRowsNarrow()
+@DroidDeckPreviews @Composable private fun SystemRowsChooserPreview() = SystemRowsChooser()
 
 /** A browse bar's dropdown open on [rows] values with one of them picked. */
 @Composable
@@ -644,6 +665,7 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("emulator-setup-switch") { EmulatorSetupSwitch() },
     PreviewCase("emulator-system-ds") { EmulatorSystemDs() },
     PreviewCase("check-rows-narrow") { CheckRowsNarrow() },
+    PreviewCase("system-rows-chooser") { SystemRowsChooser() },
     PreviewCase("screen-arrange") { ScreenArrange() },
     PreviewCase("rom-launch-ds") { RomLaunchDs() },
     PreviewCase("browse-menu-short") { BrowseMenu(8) },
