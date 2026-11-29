@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.droiddeck.launcher.core.AppLanguage
 import com.droiddeck.launcher.core.DeviceSupport
@@ -112,33 +113,48 @@ internal fun CheckRow(state: CheckState, title: String, detail: String?, divider
         CheckState.WARN -> AttentionAmber
         CheckState.BUSY -> pal.signal
     }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.fillMaxWidth()
+    BoxWithConstraints(
+        Modifier.fillMaxWidth()
             .background(if (state == CheckState.WARN) AttentionAmber.copy(alpha = 0.07f) else Color.Transparent)
             .heightIn(min = 60.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
+        propagateMinConstraints = true,
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(28.dp).clip(CircleShape).background(tint.copy(alpha = 0.16f))) {
-            Icon(
-                when (state) {
-                    CheckState.OK -> Icons.Filled.Check
-                    CheckState.WARN -> Icons.Filled.PriorityHigh
-                    CheckState.BUSY -> Icons.Filled.Refresh
-                },
-                contentDescription = when (state) {
-                    CheckState.OK -> stringResource(R.string.setup_check_done)
-                    CheckState.WARN -> stringResource(R.string.setup_check_warn)
-                    CheckState.BUSY -> stringResource(R.string.setup_check_busy)                },
-                tint = tint, modifier = Modifier.size(16.dp),
-            )
+        val stacked = action != null && maxWidth < 480.dp
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(28.dp).clip(CircleShape).background(tint.copy(alpha = 0.16f))) {
+                Icon(
+                    when (state) {
+                        CheckState.OK -> Icons.Filled.Check
+                        CheckState.WARN -> Icons.Filled.PriorityHigh
+                        CheckState.BUSY -> Icons.Filled.Refresh
+                    },
+                    contentDescription = when (state) {
+                        CheckState.OK -> stringResource(R.string.setup_check_done)
+                        CheckState.WARN -> stringResource(R.string.setup_check_warn)
+                        CheckState.BUSY -> stringResource(R.string.setup_check_busy)                },
+                    tint = tint, modifier = Modifier.size(16.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
+                if (detail != null) Text(detail, fontSize = 13.sp, color = colors.onSurfaceVariant, maxLines = if (stacked) 4 else 2, overflow = TextOverflow.Ellipsis)
+                // An action can draw nothing, and then it takes no room.
+                if (stacked && action != null) Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.layout { measurable, constraints ->
+                        val buttons = measurable.measure(constraints)
+                        val gap = if (buttons.height > 0) 8.dp.roundToPx() else 0
+                        layout(buttons.width, buttons.height + gap) { buttons.placeRelative(0, gap) }
+                    },
+                ) { action() }
+            }
+            if (action != null && !stacked) action()
         }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
-            if (detail != null) Text(detail, fontSize = 13.sp, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        if (action != null) action()
     }
     if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
 }

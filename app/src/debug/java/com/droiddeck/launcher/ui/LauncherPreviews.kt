@@ -186,6 +186,30 @@ private fun EmulatorSystemDs() = PreviewHost {
     EmulatorSetupPage(sampleInventory(), sampleState(emulators = sampleEmulators), sampleActions, opened = "ds") {}
 }
 
+/** The setup check rows at a folded phone's width: a row with buttons puts them under its text, the others stay as they are. */
+@Composable
+private fun CheckRowsNarrow() = PreviewHost {
+    val text: @Composable (Int) -> String = { androidx.compose.ui.res.stringResource(it) }
+    Column(Modifier.padding(16.dp).width(328.dp)) {
+        CheckRow(CheckState.WARN, text(R.string.setup_gpu_bridged), androidx.compose.ui.res.stringResource(R.string.setup_gpu_bridge_detail, "Mali-G720")) {
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(text(R.string.setup_gpu_venus_off), compact = true) {}
+                SecondaryButton(text(R.string.setup_gpu_bridge_on), compact = true) {}
+            }
+        }
+        CheckRow(CheckState.OK, text(R.string.setup_bridge_safe), text(R.string.setup_bridge_safe_on_detail)) {
+            SecondaryButton(text(R.string.setup_bridge_safe_on), compact = true) {}
+        }
+        CheckRow(CheckState.WARN, text(R.string.setup_tool_roms), text(R.string.emu_step_roms_hint)) {
+            PrimaryButton(text(R.string.emu_step_roms_default), compact = true) {}
+            SecondaryButton(text(R.string.roms_choose), compact = true) {}
+        }
+        CheckRow(CheckState.OK, text(R.string.emu_step_runtime), text(R.string.emu_step_runtime_ready)) {}
+        CheckRow(CheckState.OK, text(R.string.agent_voice_setup_app_mic), null)
+        CheckRow(CheckState.WARN, text(R.string.setup_account), text(R.string.setup_sign_in), divider = false)
+    }
+}
+
 /** Arranging the 3DS screens over the faded on-screen buttons, started from a large top screen. */
 @Composable
 private fun ScreenArrange() = PreviewHost {
@@ -210,6 +234,7 @@ private fun RomLaunchDs() = PreviewHost {
 @DroidDeckPreviews @Composable private fun RomLaunchDsPreview() = RomLaunchDs()
 @DroidDeckPreviews @Composable private fun EmulatorSystemDsPreview() = EmulatorSystemDs()
 @DroidDeckPreviews @Composable private fun EmulatorSetupPreview() = EmulatorSetup()
+@DroidDeckPreviews @Composable private fun CheckRowsNarrowPreview() = CheckRowsNarrow()
 
 /** A browse bar's dropdown open on [rows] values with one of them picked. */
 @Composable
@@ -618,6 +643,7 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("emulator-setup") { EmulatorSetup() },
     PreviewCase("emulator-setup-switch") { EmulatorSetupSwitch() },
     PreviewCase("emulator-system-ds") { EmulatorSystemDs() },
+    PreviewCase("check-rows-narrow") { CheckRowsNarrow() },
     PreviewCase("screen-arrange") { ScreenArrange() },
     PreviewCase("rom-launch-ds") { RomLaunchDs() },
     PreviewCase("browse-menu-short") { BrowseMenu(8) },
