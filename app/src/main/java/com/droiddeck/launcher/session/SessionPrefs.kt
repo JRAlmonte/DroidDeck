@@ -75,14 +75,11 @@ object SessionPrefs {
         prefs(context).edit().putInt("orientation", orientation).apply()
     }
 
-    // Their games draw only a 16:9 picture, which a narrow portrait screen shows as a strip.
-    private val LANDSCAPE_SYSTEMS = setOf("system:switch")
+    /** Whether the ROM of [romScope] draws one picture of a fixed shape, wider than tall ([SessionDisplay.gameSize]). */
+    fun landscapeGame(romScope: List<String>): Boolean = SessionDisplay.gameSize(romScope) != null
 
-    /** Whether the ROM of [romScope] draws only a wide picture; its session's output follows the window at the panel's size. */
-    fun landscapeGame(romScope: List<String>): Boolean = romScope.any { it in LANDSCAPE_SYSTEMS }
-
-    // An unfolded inner screen is nearly square: Android letterboxes a landscape request there instead of rotating,
-    // and a 16:9 picture is as wide in portrait.
+    // A narrow portrait screen shows such a picture as a strip. An unfolded inner screen is nearly square: Android
+    // letterboxes a landscape request there instead of rotating, and the picture is as wide in portrait.
     private fun landscapeLocked(romScope: List<String>, smallestWidthDp: Int) =
         landscapeGame(romScope) && smallestWidthDp < SessionDisplay.UNFOLDED_MIN_DP
 

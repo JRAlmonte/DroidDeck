@@ -84,9 +84,27 @@ object SessionDisplay {
 
     const val UNFOLDED_MAX_GAME_SHARE = 0.8f
 
-    // A Switch's docked picture. The emulator draws into a window the X screen's size, which keeps its first shape when
-    // the phone folds or unfolds, so a fixed 16:9 screen scaled to the output with its proportions kept fills either one.
-    val LANDSCAPE_GAME_SIZE = 1920 to 1080
+    // The shape of each one-screen system's picture, by the "system:" scope RomScope gives its games (a system's first
+    // folder name). Systems not listed, the DS and 3DS among them, keep the session's own output.
+    private val GAME_ASPECTS: Map<String, Pair<Int, Int>> = buildMap {
+        for (folder in listOf("switch", "ps3", "wiiu", "psp")) put(folder, 16 to 9)
+        for (folder in listOf("ps1", "ps2", "gc", "n64", "dreamcast", "xbox", "nes", "snes", "genesis", "mastersystem",
+            "sg1000", "pcengine", "segacd", "pcenginecd")) put(folder, 4 to 3)
+        put("gba", 3 to 2)
+        for (folder in listOf("gb", "gbc", "gamegear")) put(folder, 10 to 9)
+        for (folder in listOf("wonderswan", "wonderswancolor")) put(folder, 14 to 9)
+        put("virtualboy", 12 to 7)
+    }
+    private const val GAME_HEIGHT = 1080
+
+    /**
+     * The X screen and output of a session playing the ROM of [romScope], the picture's shape at 1080 lines; null for a
+     * system with no single shape. The emulator draws into a window the X screen's size, which keeps its first shape
+     * when the phone folds or unfolds, and an output of the picture's own shape lets the picture position place it.
+     */
+    fun gameSize(romScope: List<String>): Pair<Int, Int>? =
+        romScope.firstNotNullOfOrNull { key -> key.removePrefix("system:").takeIf { it != key }?.let(GAME_ASPECTS::get) }
+            ?.let { (w, h) -> (GAME_HEIGHT * w / h + 1) / 2 * 2 to GAME_HEIGHT }
 
     fun foldable(context: Context): Boolean =
         context.packageManager.hasSystemFeature("android.hardware.sensor.hinge_angle")

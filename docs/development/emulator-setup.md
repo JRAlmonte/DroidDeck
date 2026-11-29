@@ -200,23 +200,27 @@ only one that scales, and was not tried here. Cemu has no resolution setting of 
 
 ## Screen
 
-A Switch game draws a 16:9 picture, which a portrait session (Session orientation set to portrait, or a tall folded
-phone) showed as a band across a 720x1280 screen. A session playing a game from a system in
-`SessionPrefs.LANDSCAPE_SYSTEMS` (`system:switch`, the scope `RomScope` gives the game) is set up so the picture is as
-large as the screen allows in either fold state:
+A game of a one-screen system runs on an X screen and output of its picture's shape, 1080 lines tall
+(`SessionDisplay.gameSize`, by the `system:` scope `RomScope` gives the game): 16:9 for Switch, PS3, Wii U and PSP,
+4:3 for PS1, PS2, GameCube/Wii, N64, Dreamcast, Xbox and the 8- and 16-bit consoles, 3:2 for the GBA, 10:9 for the
+Game Boy, Game Boy Color and Game Gear, 14:9 for the WonderSwan and 12:7 for the Virtual Boy. The DS, the 3DS and any
+system not listed keep the session's own output. A resolution chosen in the session settings still wins, for the output
+and, for a game with its own resolution, the X screen.
 
-- The game runs on a 1920x1080 X screen (`SessionDisplay.LANDSCAPE_GAME_SIZE`, a Switch's docked picture, as
-  `DD_GAME_WIDTH`/`DD_GAME_HEIGHT`), which gamescope scales to its output with its proportions kept, unless a
-  resolution was chosen for the game. The emulator draws into a window the X screen's size, and the X screen keeps
-  its first shape when the output follows a fold: a game started on the unfolded screen (2172x2352) was a 997x560
-  box once folded.
-- The output has the panel's size, unless a resolution was chosen, and follows the window (`DD_FOLLOW_OUTPUT`).
-- On a narrow screen (smallest width under `SessionDisplay.UNFOLDED_MIN_DP`, a folded phone) the session is landscape
-  whatever the orientation setting says. An unfolded inner screen keeps the setting: it is nearly square, Android
-  letterboxes a landscape request there instead of rotating (`letterboxReason=FIXED_ORIENTATION` on an Honor
-  PNM-N49), and the picture is as wide in portrait.
+The session's Picture position (session settings) then places that picture in the window,
+which is what makes "top" work: with an output the panel's size, gamescope centred the game inside it and the setting
+had nothing to move. On an unfolded Honor PNM-N49 (2172x2352, portrait) a Switch game is 2172x1222 at the top, leaving
+the rest of the screen to the on-screen controls; folded (2420x1080, landscape) it is 1920x1080.
 
-The setting itself is left as it was, for every other session.
+The X screen's shape matters because the emulator draws into a window the X screen's size, and the X screen keeps its
+first shape when the phone folds or unfolds: a Switch game started unfolded on a 2172x2352 X screen was a 997x560 box
+once folded.
+
+On a narrow screen (smallest width under `SessionDisplay.UNFOLDED_MIN_DP`, a folded phone) such a session is landscape
+whatever the orientation setting says; a portrait one showed a Switch game as a band across a 720x1280 screen. An
+unfolded inner screen keeps the setting: it is nearly square, Android letterboxes a landscape request there instead of
+rotating (`letterboxReason=FIXED_ORIENTATION`), and the picture is as wide in portrait. The setting itself is left as it
+was, for every other session.
 
 ## Controller
 

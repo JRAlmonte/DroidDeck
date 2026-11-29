@@ -3105,9 +3105,10 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     private fun resolutionChoice(portrait: Boolean = SessionPrefs.portrait(this, SessionState.romScope)): String {
         val mode = displayMode()
         val program = intent.getStringExtra(SessionService.EXTRA_PROGRAM)
-        return if (intent.getStringExtra(SessionService.EXTRA_MODE) == SessionService.MODE_RUN &&
-            (Library.drawsAtPanel(program) || SessionPrefs.landscapeGame(SessionState.romScope)) &&
-            !SessionPrefs.resolutionChosen(this, mode, portrait))
+        val run = intent.getStringExtra(SessionService.EXTRA_MODE) == SessionService.MODE_RUN
+        val game = com.droiddeck.launcher.session.SessionDisplay.gameSize(SessionState.romScope)
+        return if (run && game != null && !SessionPrefs.resolutionChosen(this, mode, portrait)) "${game.first}x${game.second}"
+        else if (run && Library.drawsAtPanel(program) && !SessionPrefs.resolutionChosen(this, mode, portrait))
             com.droiddeck.launcher.session.SessionDisplay.MATCH_SCREEN
         else SessionPrefs.resolutionChoice(this, mode, com.droiddeck.launcher.session.SessionDisplay.panelSize(this), portrait)
     }

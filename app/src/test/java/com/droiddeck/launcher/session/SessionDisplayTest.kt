@@ -190,12 +190,21 @@ class SessionDisplayTest {
         for (mode in 3..8) assertTrue(SessionPrefs.upscalerHasSharpness(mode))
     }
 
-    @Test fun aLandscapeGameRunsOnASixteenByNineScreenThatFitsBothFoldStates() {
-        val (w, h) = SessionDisplay.LANDSCAPE_GAME_SIZE
-        assertEquals(16 * h, 9 * w)
-        val folded = minOf(2420f / w, 1080f / h)
-        val unfolded = minOf(2172f / w, 2352f / h)
-        assertEquals(1080f, h * folded, 0.5f)
-        assertEquals(2172f, w * unfolded, 0.5f)
+    @Test fun aOneScreenSystemRunsOnAScreenOfItsPictureShape() {
+        assertEquals(1920 to 1080, SessionDisplay.gameSize(listOf("rom:switch/Ikaruga.nsp", "system:switch")))
+        assertEquals(1440 to 1080, SessionDisplay.gameSize(listOf("rom:ps1/Crossroad Crisis.chd", "system:ps1")))
+        assertEquals(1620 to 1080, SessionDisplay.gameSize(listOf("system:gba")))
+        assertEquals(1200 to 1080, SessionDisplay.gameSize(listOf("system:gbc")))
+        assertEquals(1852 to 1080, SessionDisplay.gameSize(listOf("system:virtualboy")))
+        assertNull(SessionDisplay.gameSize(listOf("rom:ds/Game.nds", "system:ds")))
+        assertNull(SessionDisplay.gameSize(listOf("system:3ds")))
+        assertNull(SessionDisplay.gameSize(listOf("rom:switch")))
+        assertNull(SessionDisplay.gameSize(emptyList()))
+    }
+
+    @Test fun aSixteenByNineGameIsAsLargeAsEachFoldStateAllows() {
+        val (w, h) = SessionDisplay.gameSize(listOf("system:switch"))!!
+        assertEquals(1080f, h * minOf(2420f / w, 1080f / h), 0.5f)
+        assertEquals(2172f, w * minOf(2172f / w, 2352f / h), 0.5f)
     }
 }
