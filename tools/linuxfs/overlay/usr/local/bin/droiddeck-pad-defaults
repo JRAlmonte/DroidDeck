@@ -1168,10 +1168,27 @@ def ryujinx_pad_id(ids, name):
     return "0-%04x%04x-%04x-0000-%04x-0000%04x0000" % (crc16(name.encode("utf-8")), bus, vendor, swap16(product), swap16(version))
 
 
+PROC_MAPS = os.environ.get("DROIDDECK_PROC_MAPS", "/proc/self/maps")
+
+
+def address_bits():
+    top = 0
+    with open(PROC_MAPS, encoding="ascii") as f:
+        for line in f:
+            top = max(top, int(line.split("-", 1)[1].split()[0], 16))
+    return top.bit_length()
+
+
 def ryujinx():
     pad = first_pad()
     wanted = ryujinx_pad_id(*pad) if pad else None
     games = system_folder(("switch",), "switch")
+    try:
+        # Ryujinx's host-mapped memory reserves more address space than a 39-bit kernel (Android's usual)
+        # gives a process: every game stops in LoadNsos with "Cannot allocate memory".
+        small_address_space = address_bits() <= 39
+    except (OSError, ValueError, IndexError):
+        small_address_space = False
     folders = [os.path.join(CONFIG, "Ryujinx")]
     apps = os.path.join(HOME, ".var/app")
     for app in sorted(os.listdir(apps)) if os.path.isdir(apps) else ():
@@ -1192,6 +1209,9 @@ def ryujinx():
         bound = wanted and ryujinx_player1(data, marker, wanted)
         if bound:
             done.append("Player 1 on the controller")
+        if small_address_space and data.get("memory_manager_mode") in ("HostMapped", "HostMappedUnsafe"):
+            data["memory_manager_mode"] = "SoftwarePageTable"
+            done.append("memory in a software page table")
         if not done:
             continue
         with open(cfg + ".tmp", "w", encoding="utf-8") as f:

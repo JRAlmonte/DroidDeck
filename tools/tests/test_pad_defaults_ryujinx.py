@@ -42,8 +42,12 @@ class PadDefaultsRyujinxTest(unittest.TestCase):
         cfg.write_text(json.dumps({"version": 70, "start_fullscreen": False, "input_config": list(players)}))
         return cfg
 
-    def run_script(self):
+    def run_script(self, maps=None):
         env = {"PATH": "/usr/bin:/bin", "HOME": str(self.home), "DROIDDECK_INPUT_CLASS": str(self.sysfs)}
+        if maps is not None:
+            path = Path(self.tmp.name) / "maps"
+            path.write_text(maps)
+            env["DROIDDECK_PROC_MAPS"] = str(path)
         return subprocess.run([sys.executable, str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
 
     def player1(self, cfg):
@@ -142,6 +146,28 @@ class PadDefaultsRyujinxTest(unittest.TestCase):
         self.assertEqual(["/root/Storage/Switch"], json.loads(cfg.read_text())["game_dirs"])
         self.assertEqual("GamepadSDL2", self.player1(cfg)["backend"])
         self.assertNotIn("games listed", out.stdout)
+
+    def memory_mode(self, mode, maps):
+        cfg = self.config()
+        data = json.loads(cfg.read_text())
+        data["memory_manager_mode"] = mode
+        cfg.write_text(json.dumps(data))
+        out = self.run_script(maps)
+        return json.loads(cfg.read_text())["memory_manager_mode"], out.stdout
+
+    def test_host_mapped_memory_becomes_a_software_page_table_in_a_39_bit_address_space(self):
+        phone = "5c0a400000-5c0a5a1000 r--p 00000000 fd:2c 4005 /usr/bin/python3\n" \
+                "7ff5792000-7ff57b4000 rw-p 00000000 00:00 0 [stack]\n"
+        for mode in ("HostMappedUnsafe", "HostMapped"):
+            with self.subTest(mode=mode):
+                kept, out = self.memory_mode(mode, phone)
+                self.assertEqual("SoftwarePageTable", kept)
+                self.assertIn("Ryujinx: memory in a software page table", out)
+
+    def test_host_mapped_memory_is_kept_where_the_address_space_holds_it(self):
+        desktop = "55d0c6a00000-55d0c6a21000 r--p 00000000 08:02 1 /usr/bin/python3\n" \
+                  "7ffd3e1f2000-7ffd3e213000 rw-p 00000000 00:00 0 [stack]\n"
+        self.assertEqual("HostMappedUnsafe", self.memory_mode("HostMappedUnsafe", desktop)[0])
 
     def test_other_players_are_kept(self):
         self.pad(0)

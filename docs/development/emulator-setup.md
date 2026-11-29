@@ -205,6 +205,10 @@ only one that scales, and was not tried here. Cemu has no resolution setting of 
 names a pad by SDL's GUID, which holds a CRC-16 of the device name, so the id is worked out from the pad in
 `/sys/class/input` and follows it if the pad's node changes; a controller the user set up is left alone.
 
+On a kernel with a 39-bit address space (Android's usual, read from the top of `/proc/self/maps`), Ryujinx's
+"Host mapped" memory modes become "Software page table": host mapping reserves more address space than such a
+process has, and every game stopped in `LoadNsos` with "Cannot allocate memory".
+
 ## Limits
 
 - RomM save sync covers every linked emulator but xemu, whose saves are inside its disk image (see the RomM store doc).
