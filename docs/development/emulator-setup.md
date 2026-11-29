@@ -202,8 +202,12 @@ only one that scales, and was not tried here. Cemu has no resolution setting of 
 
 `droiddeck-pad-defaults` binds Player 1 in the yuzu family's `qt-config.ini` as before, and now in Ryujinx's
 `Config.json` (native and Flatpak): when Player 1 is still the stock keyboard it becomes the virtual pad. Ryujinx
-names a pad by SDL's GUID, which holds a CRC-16 of the device name, so the id is worked out from the pad in
-`/sys/class/input` and follows it if the pad's node changes; a controller the user set up is left alone.
+names a pad by SDL's GUID with the CRC-16 of the device name zeroed (`0-00000003-045e-0000-8e02-000010010000` for
+the session's Xbox 360 pad), so the id is worked out from the bus, vendor, product and version of the pad in
+`/sys/class/input` and follows it if they change; a controller the user set up is left alone. The session's pad
+appears on the first input, after the script has run, so with no pad listed yet Player 1 gets the id that pad will
+have. An id that kept the CRC (written before this was found) matched nothing: Ryujinx found no controller and the
+game opened its Controller Applet. It is replaced like any id the script wrote.
 
 On a kernel with a 39-bit address space (Android's usual, read from the top of `/proc/self/maps`), Ryujinx's
 "Host mapped" memory modes become "Software page table": host mapping reserves more address space than such a
@@ -212,8 +216,8 @@ process has, and every game stopped in `LoadNsos` with "Cannot allocate memory".
 ## Limits
 
 - RomM save sync covers every linked emulator but xemu, whose saves are inside its disk image (see the RomM store doc).
-- Launching a linked emulator, the Flatpak permission and the Ryujinx pad id are covered by unit tests of the
-  arguments and files written, and have not been run on a device.
+- Launching a linked emulator and the Flatpak permission are covered by unit tests of the arguments and files
+  written, and have not been run on a device. The Ryujinx pad id was proven on a phone (Ikaruga took a uinput pad).
 - An app assigned by hand gets no arguments but the game's path.
 - The screen settings and the tuning are covered by `tools/tests/test_pad_defaults_screen.py` and
   `test_pad_defaults_tuning.py` on the files written; no emulator was started with them here, so how each tier plays

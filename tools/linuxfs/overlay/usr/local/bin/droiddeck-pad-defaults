@@ -1126,16 +1126,14 @@ RYUJINX_PLAYER1 = {
 }
 
 
-def crc16(data):
-    crc = 0
-    for byte in data:
-        r = (crc ^ byte) & 0xFF
-        c = 0
-        for _ in range(8):
-            c = (0xA001 if (c ^ r) & 1 else 0) ^ (c >> 1)
-            r >>= 1
-        crc = c ^ (crc >> 8)
-    return crc
+RING_PAD = (0x03, 0x045e, 0x028e, 0x0110)
+
+
+def session_pad():
+    # The session's virtual pads (libfakeinput with FAKE_EVDEV_IDENTITY=xbox360) appear on first input, after this runs.
+    if os.environ.get("FAKE_EVDEV_IDENTITY") != "xbox360" or "1" in (os.environ.get("FAKE_EVDEV_STEAM_VIRTUAL"), os.environ.get("FAKE_EVDEV_DECK")):
+        return None
+    return list(RING_PAD)
 
 
 def first_pad():
@@ -1154,18 +1152,18 @@ def first_pad():
         except (OSError, ValueError):
             continue
         if (ids[1], ids[2]) in PAD_IDS:
-            pads.append((int(entry[5:]), ids, name))
-    return min(pads)[1:] if pads else None
+            pads.append((int(entry[5:]), ids))
+    return min(pads)[1] if pads else session_pad()
 
 
 def swap16(value):
     return ((value & 0xFF) << 8) | (value >> 8)
 
 
-def ryujinx_pad_id(ids, name):
-    # Ryujinx names a pad by SDL's GUID, which holds a checksum of the device name, printed as a .NET Guid.
+def ryujinx_pad_id(ids):
+    # Ryujinx names a pad by SDL's GUID printed as a .NET Guid, with the name checksum (first 4 digits) zeroed.
     bus, vendor, product, version = ids
-    return "0-%04x%04x-%04x-0000-%04x-0000%04x0000" % (crc16(name.encode("utf-8")), bus, vendor, swap16(product), swap16(version))
+    return "0-0000%04x-%04x-0000-%04x-0000%04x0000" % (bus, vendor, swap16(product), swap16(version))
 
 
 PROC_MAPS = os.environ.get("DROIDDECK_PROC_MAPS", "/proc/self/maps")
@@ -1181,7 +1179,7 @@ def address_bits():
 
 def ryujinx():
     pad = first_pad()
-    wanted = ryujinx_pad_id(*pad) if pad else None
+    wanted = ryujinx_pad_id(pad) if pad else None
     games = system_folder(("switch",), "switch")
     try:
         # Ryujinx's host-mapped memory reserves more address space than a 39-bit kernel (Android's usual)

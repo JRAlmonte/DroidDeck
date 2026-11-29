@@ -11,13 +11,8 @@ SCRIPT = Path(__file__).resolve().parents[1] / "linuxfs/overlay/usr/local/bin/dr
 KEYBOARD = {"backend": "WindowKeyboard", "id": "0", "player_index": "Player1", "controller_type": "ProController", "version": 1}
 
 
-def crc16_arc(data):
-    crc = 0
-    for byte in data:
-        crc ^= byte
-        for _ in range(8):
-            crc = (crc >> 1) ^ 0xA001 if crc & 1 else crc >> 1
-    return crc
+PAD_ID = "0-00000003-045e-0000-8e02-000010010000"
+SESSION = {"FAKE_EVDEV_IDENTITY": "xbox360"}
 
 
 class PadDefaultsRyujinxTest(unittest.TestCase):
@@ -42,8 +37,8 @@ class PadDefaultsRyujinxTest(unittest.TestCase):
         cfg.write_text(json.dumps({"version": 70, "start_fullscreen": False, "input_config": list(players)}))
         return cfg
 
-    def run_script(self, maps=None):
-        env = {"PATH": "/usr/bin:/bin", "HOME": str(self.home), "DROIDDECK_INPUT_CLASS": str(self.sysfs)}
+    def run_script(self, maps=None, session=None):
+        env = {"PATH": "/usr/bin:/bin", "HOME": str(self.home), "DROIDDECK_INPUT_CLASS": str(self.sysfs), **(session or {})}
         if maps is not None:
             path = Path(self.tmp.name) / "maps"
             path.write_text(maps)
@@ -55,12 +50,6 @@ class PadDefaultsRyujinxTest(unittest.TestCase):
         self.assertEqual(1, len(players))
         return players[0]
 
-    def expected_id(self, name):
-        return "0-%04x0003-045e-0000-8e02-000010010000" % crc16_arc(name.encode())
-
-    def test_the_checksum_is_the_one_sdl_uses(self):
-        self.assertEqual(0xBB3D, crc16_arc(b"123456789"))
-
     def test_the_stock_keyboard_gives_way_to_the_pad(self):
         self.pad(3)
         cfg = self.config()
@@ -68,7 +57,7 @@ class PadDefaultsRyujinxTest(unittest.TestCase):
         self.assertIn("Ryujinx: Player 1 on the controller", out.stdout)
         player = self.player1(cfg)
         self.assertEqual("GamepadSDL2", player["backend"])
-        self.assertEqual(self.expected_id("Xbox 360 Controller (3)"), player["id"])
+        self.assertEqual(PAD_ID, player["id"])
         self.assertEqual("B", player["right_joycon"]["button_a"])
         self.assertEqual("LeftTrigger", player["left_joycon"]["button_zl"])
         self.assertEqual(70, json.loads(cfg.read_text())["version"])
@@ -77,15 +66,15 @@ class PadDefaultsRyujinxTest(unittest.TestCase):
         self.pad(0)
         cfg = self.config(".var/app/io.github.ryubing.Ryujinx/config/Ryujinx")
         self.run_script()
-        self.assertEqual(self.expected_id("Xbox 360 Controller (0)"), self.player1(cfg)["id"])
+        self.assertEqual(PAD_ID, self.player1(cfg)["id"])
 
     def test_the_lowest_pad_is_player_one_and_other_devices_are_not_pads(self):
-        self.pad(7)
+        self.pad(7, product="11ff", vendor="28de")
         self.pad(4)
         self.pad(1, name="Some Keyboard", vendor="1234", product="5678")
         cfg = self.config()
         self.run_script()
-        self.assertEqual(self.expected_id("Xbox 360 Controller (4)"), self.player1(cfg)["id"])
+        self.assertEqual(PAD_ID, self.player1(cfg)["id"])
 
     def test_a_controller_the_user_set_up_is_never_replaced(self):
         self.pad(0)
@@ -98,19 +87,43 @@ class PadDefaultsRyujinxTest(unittest.TestCase):
         self.assertEqual("WindowKeyboard", self.player1(cfg)["backend"])
 
     def test_the_id_follows_the_pad_until_the_user_changes_it(self):
-        self.pad(0)
+        self.pad(0, vendor="28de", product="11ff")
         cfg = self.config()
         self.run_script()
+        self.assertEqual("0-00000003-28de-0000-ff11-000010010000", self.player1(cfg)["id"])
         (self.sysfs / "input0").rename(self.sysfs / "input2")
-        (self.sysfs / "input2/name").write_text("Xbox 360 Controller (2)\n")
+        (self.sysfs / "input2/id/vendor").write_text("045e\n")
+        (self.sysfs / "input2/id/product").write_text("028e\n")
         self.run_script()
-        self.assertEqual(self.expected_id("Xbox 360 Controller (2)"), self.player1(cfg)["id"])
+        self.assertEqual(PAD_ID, self.player1(cfg)["id"])
         data = json.loads(cfg.read_text())
         data["input_config"][0]["id"] = "0-mine"
         cfg.write_text(json.dumps(data))
         (self.sysfs / "input2").rename(self.sysfs / "input5")
         self.run_script()
         self.assertEqual("0-mine", self.player1(cfg)["id"])
+
+    def test_an_id_with_the_name_checksum_is_replaced(self):
+        self.pad(0)
+        old = "0-615e0003-045e-0000-8e02-000010010000"
+        cfg = self.config(players=(dict(KEYBOARD, backend="GamepadSDL2", id=old),))
+        (cfg.parent / ".droiddeck-pad").write_text(old + "\n")
+        out = self.run_script()
+        self.assertIn("Ryujinx: Player 1 on the controller", out.stdout)
+        self.assertEqual(PAD_ID, self.player1(cfg)["id"])
+
+    def test_the_session_pad_is_bound_before_its_first_input(self):
+        cfg = self.config()
+        out = self.run_script(session=SESSION)
+        self.assertIn("Ryujinx: Player 1 on the controller", out.stdout)
+        self.assertEqual(PAD_ID, self.player1(cfg)["id"])
+
+    def test_a_steam_session_pad_is_not_guessed(self):
+        for extra in ({"FAKE_EVDEV_STEAM_VIRTUAL": "1"}, {"FAKE_EVDEV_DECK": "1"}):
+            with self.subTest(extra=extra):
+                cfg = self.config()
+                self.run_script(session={**SESSION, **extra})
+                self.assertEqual("WindowKeyboard", self.player1(cfg)["backend"])
 
     def test_nothing_is_written_without_a_pad_or_a_config(self):
         cfg = self.config()
