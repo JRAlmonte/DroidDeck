@@ -123,6 +123,7 @@ private fun Basics(s: FrontEndState, a: FrontEndActions, result: EmulatorInvento
 private fun appSource(appKey: String?): String =
     stringResource(if (appKey?.startsWith("flatpak:") == true) R.string.emu_source_store else R.string.emu_source_appimage)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Found(s: FrontEndState, a: FrontEndActions, result: EmulatorInventory.Result?, host: MenuHost) {
     val ctx = LocalContext.current
@@ -154,7 +155,7 @@ private fun Found(s: FrontEndState, a: FrontEndActions, result: EmulatorInventor
         val picked = others.firstOrNull { it.key == app } ?: others.first()
         val target = systems.firstOrNull { it.key == system }
         SettingsRow(stringResource(R.string.emu_found_other), stringResource(R.string.emu_found_other_hint), stacked = true) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceChip(host, "emulator-manual-app", stringResource(R.string.emu_found_other), others.map { it.key to it.name }, picked.key) { app = it }
                 ChoiceChip(host, "emulator-manual-system", stringResource(R.string.emu_group_others), systems.map { it.key to it.name }, target?.key) { system = it }
                 SecondaryButton(stringResource(R.string.emu_found_use), enabled = target != null, compact = true, modifier = Modifier.testTag("emulator-manual-use")) {
