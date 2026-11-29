@@ -198,6 +198,26 @@ without its `\default=false` line. Ryujinx's `Config.json` is changed only once 
 field loads as zero), and its resolution is left at 1x. melonDS keeps its software renderer: its OpenGL one is the
 only one that scales, and was not tried here. Cemu has no resolution setting of its own (graphic packs set it).
 
+## Screen
+
+A Switch game draws a 16:9 picture, which a portrait session (Session orientation set to portrait, or a tall folded
+phone) showed as a band across a 720x1280 screen. A session playing a game from a system in
+`SessionPrefs.LANDSCAPE_SYSTEMS` (`system:switch`, the scope `RomScope` gives the game) is set up so the picture is as
+large as the screen allows in either fold state:
+
+- The game runs on a 1920x1080 X screen (`SessionDisplay.LANDSCAPE_GAME_SIZE`, a Switch's docked picture, as
+  `DD_GAME_WIDTH`/`DD_GAME_HEIGHT`), which gamescope scales to its output with its proportions kept, unless a
+  resolution was chosen for the game. The emulator draws into a window the X screen's size, and the X screen keeps
+  its first shape when the output follows a fold: a game started on the unfolded screen (2172x2352) was a 997x560
+  box once folded.
+- The output has the panel's size, unless a resolution was chosen, and follows the window (`DD_FOLLOW_OUTPUT`).
+- On a narrow screen (smallest width under `SessionDisplay.UNFOLDED_MIN_DP`, a folded phone) the session is landscape
+  whatever the orientation setting says. An unfolded inner screen keeps the setting: it is nearly square, Android
+  letterboxes a landscape request there instead of rotating (`letterboxReason=FIXED_ORIENTATION` on an Honor
+  PNM-N49), and the picture is as wide in portrait.
+
+The setting itself is left as it was, for every other session.
+
 ## Controller
 
 `droiddeck-pad-defaults` binds Player 1 in the yuzu family's `qt-config.ini` as before, and now in Ryujinx's

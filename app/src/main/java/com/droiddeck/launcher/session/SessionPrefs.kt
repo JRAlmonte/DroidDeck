@@ -75,11 +75,28 @@ object SessionPrefs {
         prefs(context).edit().putInt("orientation", orientation).apply()
     }
 
-    fun windowOrientation(context: Context, followScreen: Boolean, smallestWidthDp: Int): Int =
-        if (followScreen && smallestWidthDp >= SessionDisplay.UNFOLDED_MIN_DP && !prefs(context).contains("orientation"))
+    // Their games draw only a 16:9 picture, which a narrow portrait screen shows as a strip.
+    private val LANDSCAPE_SYSTEMS = setOf("system:switch")
+
+    /** Whether the ROM of [romScope] draws only a wide picture; its session's output follows the window at the panel's size. */
+    fun landscapeGame(romScope: List<String>): Boolean = romScope.any { it in LANDSCAPE_SYSTEMS }
+
+    // An unfolded inner screen is nearly square: Android letterboxes a landscape request there instead of rotating,
+    // and a 16:9 picture is as wide in portrait.
+    private fun landscapeLocked(romScope: List<String>, smallestWidthDp: Int) =
+        landscapeGame(romScope) && smallestWidthDp < SessionDisplay.UNFOLDED_MIN_DP
+
+    /** The orientation of a session playing [romScope]: the setting, or landscape for a [landscapeGame] on a narrow screen. */
+    fun sessionOrientation(context: Context, romScope: List<String>): Int =
+        if (landscapeLocked(romScope, context.resources.configuration.smallestScreenWidthDp)) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else orientation(context)
+
+    fun windowOrientation(context: Context, followScreen: Boolean, smallestWidthDp: Int, romScope: List<String> = emptyList()): Int =
+        if (landscapeLocked(romScope, smallestWidthDp)) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else if (followScreen && smallestWidthDp >= SessionDisplay.UNFOLDED_MIN_DP && !prefs(context).contains("orientation"))
             ActivityInfo.SCREEN_ORIENTATION_USER else orientation(context)
 
-    fun portrait(context: Context): Boolean = when (orientation(context)) {
+    fun portrait(context: Context, romScope: List<String> = emptyList()): Boolean = when (sessionOrientation(context, romScope)) {
         ActivityInfo.SCREEN_ORIENTATION_PORTRAIT -> true
         ActivityInfo.SCREEN_ORIENTATION_USER ->
             context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT

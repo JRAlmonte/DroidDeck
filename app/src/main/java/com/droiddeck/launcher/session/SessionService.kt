@@ -651,16 +651,17 @@ class SessionService : Service() {
 
         guest.add("DD_WIDTH=" + size.first)
         guest.add("DD_HEIGHT=" + size.second)
-        if (noSteamGame()) runCatching {
+        val chosenSize = if (noSteamGame()) runCatching {
             val scope = NoSteamLaunch.scopeOf(SessionState.program, SessionState.programArgs) { NoSteamLaunch.battleNetTitleScope(this, it) }
             NoSteamLaunch.resolution(GameEnvironmentStore.read(this), scope, size)
-        }.onFailure { Log.w(TAG, "game resolution", it) }.getOrNull()?.let { (w, h) ->
+        }.onFailure { Log.w(TAG, "game resolution", it) }.getOrNull() else null
+        (chosenSize ?: SessionDisplay.LANDSCAPE_GAME_SIZE.takeIf { SessionPrefs.landscapeGame(SessionState.romScope) })?.let { (w, h) ->
             guest.add("DD_GAME_WIDTH=$w")
             guest.add("DD_GAME_HEIGHT=$h")
             Log.i(TAG, "game resolution: ${w}x$h on a ${size.first}x${size.second} output")
         }
-        if (SessionState.followScreen || size.first < size.second ||
-            SessionPrefs.orientation(this) == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER)
+        if (SessionState.followScreen || size.first < size.second || SessionPrefs.landscapeGame(SessionState.romScope) ||
+            SessionPrefs.sessionOrientation(this, SessionState.romScope) == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER)
             guest.add("DD_FOLLOW_OUTPUT=1")
         if (SessionState.hdr) {
             guest.add("DD_HDR=1")

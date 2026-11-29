@@ -80,6 +80,33 @@ class OrientationTest {
         assertFalse(SessionPrefs.portrait(landscape))
     }
 
+    @Test fun aSwitchGameIsLandscapeOnANarrowScreenWhateverTheSetting() {
+        val switch = listOf("rom:switch/Ikaruga.nsp", "system:switch")
+        val ds = listOf("rom:nds/Game.nds", "system:nds")
+        fun screen(smallestWidthDp: Int) = context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply {
+            orientation = android.content.res.Configuration.ORIENTATION_PORTRAIT
+            this.smallestScreenWidthDp = smallestWidthDp
+        })
+        val folded = screen(360)
+        val unfolded = screen(724)
+        for ((value, _) in SessionPrefs.orientationOptions) {
+            SessionPrefs.setOrientation(context, value)
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.windowOrientation(folded, true, 360, switch))
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.sessionOrientation(folded, switch))
+            assertFalse(SessionPrefs.portrait(folded, switch))
+            assertEquals(value, SessionPrefs.windowOrientation(unfolded, true, 724, switch))
+            assertEquals(value, SessionPrefs.sessionOrientation(unfolded, switch))
+            assertEquals(value, SessionPrefs.windowOrientation(folded, false, 360, ds))
+            assertEquals(value, SessionPrefs.sessionOrientation(folded, ds))
+        }
+        SessionPrefs.setOrientation(context, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        assertTrue(SessionPrefs.portrait(unfolded, switch))
+        assertTrue(SessionPrefs.portrait(folded, ds))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, SessionPrefs.orientation(context))
+        assertTrue(SessionPrefs.landscapeGame(switch))
+        assertFalse(SessionPrefs.landscapeGame(ds))
+    }
+
     @Test fun invalidLauncherOrientationFallsBackAndInvalidChoicePreservesPreference() {
         context.getSharedPreferences("app-ui", Context.MODE_PRIVATE).edit().putInt("orientation", 999).commit()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_USER, AppUiPrefs.orientation(context))

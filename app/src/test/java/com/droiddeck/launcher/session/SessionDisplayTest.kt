@@ -189,4 +189,13 @@ class SessionDisplayTest {
         assertFalse(SessionPrefs.upscalerHasSharpness(2))
         for (mode in 3..8) assertTrue(SessionPrefs.upscalerHasSharpness(mode))
     }
+
+    @Test fun aLandscapeGameRunsOnASixteenByNineScreenThatFitsBothFoldStates() {
+        val (w, h) = SessionDisplay.LANDSCAPE_GAME_SIZE
+        assertEquals(16 * h, 9 * w)
+        val folded = minOf(2420f / w, 1080f / h)
+        val unfolded = minOf(2172f / w, 2352f / h)
+        assertEquals(1080f, h * folded, 0.5f)
+        assertEquals(2172f, w * unfolded, 0.5f)
+    }
 }

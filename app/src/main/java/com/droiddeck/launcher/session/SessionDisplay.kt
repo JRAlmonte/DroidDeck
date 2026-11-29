@@ -84,6 +84,10 @@ object SessionDisplay {
 
     const val UNFOLDED_MAX_GAME_SHARE = 0.8f
 
+    // A Switch's docked picture. The emulator draws into a window the X screen's size, which keeps its first shape when
+    // the phone folds or unfolds, so a fixed 16:9 screen scaled to the output with its proportions kept fills either one.
+    val LANDSCAPE_GAME_SIZE = 1920 to 1080
+
     fun foldable(context: Context): Boolean =
         context.packageManager.hasSystemFeature("android.hardware.sensor.hinge_angle")
 
