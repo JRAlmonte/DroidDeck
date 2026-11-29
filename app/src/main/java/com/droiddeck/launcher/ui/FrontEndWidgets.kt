@@ -14,7 +14,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -40,15 +42,19 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,10 +67,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
@@ -196,6 +209,40 @@ internal fun DialogToggleRow(label: String, checked: Boolean, onChange: (Boolean
     }
 }
 
+internal val LocalIconLabels = androidx.compose.runtime.compositionLocalOf { false }
+
+@Composable
+private fun rememberButtonTip(src: MutableInteractionSource, bare: Boolean): MutableState<Boolean> {
+    val tip = remember { mutableStateOf(false) }
+    val focused by src.collectIsFocusedAsState()
+    val modes = LocalInputModeManager.current
+    LaunchedEffect(focused, bare) { tip.value = bare && focused && modes.inputMode == InputMode.Keyboard }
+    return tip
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ButtonTip(text: String, tip: MutableState<Boolean>) {
+    if (!tip.value) return
+    val colors = MaterialTheme.colorScheme
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(1500)
+        tip.value = false
+    }
+    Popup(
+        popupPositionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        onDismissRequest = { tip.value = false },
+        properties = PopupProperties(focusable = false),
+    ) {
+        Text(
+            text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 2,
+            modifier = Modifier.widthIn(max = 220.dp).clip(RoundedCornerShape(6.dp)).background(colors.surfaceVariant)
+                .border(1.dp, LocalPalette.current.line2, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PrimaryButton(
     text: String,
@@ -207,7 +254,8 @@ internal fun PrimaryButton(
     icon: ImageVector? = null,
     fill: Boolean = false,
     progress: Float? = null,
-    iconOnly: Boolean = false,
+    iconOnly: Boolean = LocalIconLabels.current,
+    short: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -229,6 +277,8 @@ internal fun PrimaryButton(
     val scale by animateFloatAsState(if (pressed) 0.955f else if (hot) 1.02f else 1f, Motion.sp(0.5f, Spring.StiffnessMedium), label = "btnScale")
     val lift by animateFloatAsState(if (hot) 14f else 6f, Motion.tw(300), label = "btnLift")
     val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val tip = rememberButtonTip(src, bare)
+    val haptics = LocalHapticFeedback.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (fill) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(8.dp),
@@ -247,26 +297,32 @@ internal fun PrimaryButton(
             .then(if (enabled) Modifier else Modifier.border(1.dp, pal.line2, btnShape))
             .then(if (outlined) Modifier.border(2.dp, Brush.linearGradient(listOf(pal.primary2, colors.primary)), btnShape) else Modifier)
             .glideBorder(hot, btnShape, pal.signal, hotFillAlpha = 0f)
-            .hoverable(src).clickable(role = Role.Button, interactionSource = src, indication = null, enabled = enabled) {
+            .hoverable(src).combinedClickable(
+                role = Role.Button, interactionSource = src, indication = null, enabled = enabled,
+                onLongClick = if (bare) ({ haptics.performHapticFeedback(HapticFeedbackType.LongPress); tip.value = true }) else null,
+            ) {
                 placed[0]?.takeIf { it.isAttached }?.let { LaunchOrigin.mark(it.boundsInRoot(), placed) }
                 onClick()
             }
             .then(if (bare) Modifier.semantics { contentDescription = text } else Modifier)
             .padding(
-                start = if (bare) 20.dp else if (fill) 12.dp else if (large) 20.dp else if (pillMode) 18.dp else if (compact) 10.dp else if (icon != null) 14.dp else 18.dp,
-                end = if (bare) 20.dp else if (fill) 12.dp else if (large) 26.dp else if (pillMode) 20.dp else if (compact) 10.dp else 18.dp,
+                start = if (bare) (if (short != null) 14.dp else 20.dp) else if (fill) 12.dp else if (large) 20.dp else if (pillMode) 18.dp else if (compact) 10.dp else if (icon != null) 14.dp else 18.dp,
+                end = if (bare) (if (short != null) 16.dp else 20.dp) else if (fill) 12.dp else if (large) 26.dp else if (pillMode) 20.dp else if (compact) 10.dp else 18.dp,
                 top = if (large) 16.dp else if (pillMode) 8.dp else if (compact) 7.dp else 11.dp,
                 bottom = if (large) 16.dp else if (pillMode) 8.dp else if (compact) 7.dp else 11.dp,
             ),
     ) {
         val fg = if (enabled) colors.onPrimary else colors.onSurfaceVariant
         if (icon != null) Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(if (large || bare) 20.dp else 17.dp))
-        if (bare) return@Row
         val style = LocalTextStyle.current.merge(TextStyle(
             fontSize = if (large) 17.sp else if (compact) 12.sp else 15.sp,
             fontWeight = if (large) FontWeight.Bold else FontWeight.SemiBold, letterSpacing = 0.5.sp, color = fg,
         ))
-        if (fill) FittedLabel(text, style, Modifier.weight(1f, fill = false))
+        if (bare) {
+            if (short != null) Text(short, style = style, maxLines = 1, modifier = Modifier.clearAndSetSemantics {})
+            ButtonTip(text, tip)
+        }
+        else if (fill) FittedLabel(text, style, Modifier.weight(1f, fill = false))
         else Text(text, style = style, maxLines = 1)
     }
 }
@@ -299,8 +355,12 @@ internal fun ProgressLabel(label: @Composable (Modifier) -> Unit, progress: Floa
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun SecondaryButton(text: String, enabled: Boolean = true, compact: Boolean = false, modifier: Modifier = Modifier, progress: Float? = null, onClick: () -> Unit) {
+internal fun SecondaryButton(
+    text: String, enabled: Boolean = true, compact: Boolean = false, modifier: Modifier = Modifier, progress: Float? = null,
+    icon: ImageVector? = null, short: String? = null, iconOnly: Boolean = LocalIconLabels.current, onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val pill = LocalPillButtons.current
     val shape = if (pill) CircleShape else Shape12
@@ -310,16 +370,47 @@ internal fun SecondaryButton(text: String, enabled: Boolean = true, compact: Boo
     val scale by animateFloatAsState(if (pressed) 0.955f else if (hot) 1.02f else 1f, Motion.sp(0.5f, Spring.StiffnessMedium), label = "secScale")
     val pal = LocalPalette.current
     val fill by animateColorAsState(if (hot) pal.signal.copy(alpha = 0.14f) else Color.White.copy(alpha = if (pill) 0.09f else 0.03f), Motion.tw(250), label = "secFill")
+    val bare = iconOnly && icon != null
+    val height = if (pill) 40.dp else if (compact) 44.dp else 48.dp
+    val fontSize = if (compact || pill) 13.sp else 15.sp
+    val tip = rememberButtonTip(src, bare)
+    val haptics = LocalHapticFeedback.current
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.paneItem("btn:$text").downToFirstTile().heightIn(min = if (pill) 40.dp else if (compact) 44.dp else 48.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).background(fill).glideBorder(hot, shape, pal.signal, if (pill) Color.White.copy(alpha = 0.14f) else pal.line2)
+        modifier = modifier.paneItem("btn:$text").downToFirstTile().heightIn(min = height).then(if (bare) Modifier.widthIn(min = height) else Modifier)
+            .graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).background(fill).glideBorder(hot, shape, pal.signal, if (pill) Color.White.copy(alpha = 0.14f) else pal.line2)
             .alpha(if (enabled) 1f else 0.5f)
-            .hoverable(src).clickable(role = androidx.compose.ui.semantics.Role.Button, interactionSource = src, indication = LocalIndication.current, enabled = enabled, onClick = onClick)
+            .hoverable(src).combinedClickable(
+                role = Role.Button, interactionSource = src, indication = LocalIndication.current, enabled = enabled,
+                onLongClick = if (bare) ({ haptics.performHapticFeedback(HapticFeedbackType.LongPress); tip.value = true }) else null,
+                onClick = onClick,
+            )
             .controllerConfirm(enabled = enabled, onClick = onClick)
-            .padding(horizontal = if (pill) 16.dp else if (compact) 10.dp else 16.dp, vertical = if (pill) 8.dp else if (compact) 7.dp else 11.dp),
+            .then(if (bare) Modifier.semantics { contentDescription = text } else Modifier)
+            .padding(
+                horizontal = if (bare) (if (short != null) 12.dp else 0.dp) else if (pill) 16.dp else if (compact) 10.dp else 16.dp,
+                vertical = if (pill) 8.dp else if (compact) 7.dp else 11.dp,
+            ),
     ) {
-        ProgressLabel({ m -> Text(text, fontSize = if (compact || pill) 13.sp else 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp, color = colors.onBackground, maxLines = 1, modifier = m) },
-            progress, fontSize = if (compact || pill) 13.sp else 15.sp)
+        if (bare) {
+            if (progress != null) CircularProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) }, strokeWidth = 2.dp, color = pal.signal, trackColor = pal.signal.copy(alpha = 0.22f), modifier = Modifier.size(18.dp),
+            )
+            else Row(
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.clearAndSetSemantics {},
+            ) {
+                icon?.let { Icon(it, contentDescription = null, tint = colors.onBackground, modifier = Modifier.size(18.dp)) }
+                if (short != null) Text(short, fontSize = fontSize, fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 140.dp))
+            }
+            ButtonTip(text, tip)
+        } else ProgressLabel({ m ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = m) {
+                if (icon != null) Icon(icon, contentDescription = null, tint = colors.onBackground, modifier = Modifier.size(17.dp))
+                Text(text, fontSize = fontSize, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp, color = colors.onBackground, maxLines = 1)
+            }
+        }, progress, fontSize = fontSize)
     }
 }
 

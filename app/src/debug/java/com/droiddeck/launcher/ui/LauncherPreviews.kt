@@ -19,6 +19,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VisibilityOff
 import com.droiddeck.launcher.R
 import com.droiddeck.launcher.input.SecondScreenMode
 
@@ -230,6 +236,40 @@ private fun SystemRowsChooser() = PreviewHost {
     }
 }
 
+/** Buttons with an icon: with their words, as the icon alone, as the icon and a name, and on a game page's pill style. */
+@Composable
+private fun IconButtons() = PreviewHost {
+    val text: @Composable (Int) -> String = { androidx.compose.ui.res.stringResource(it) }
+    val row: @Composable (@Composable () -> Unit) -> Unit = { content ->
+        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) { content() }
+    }
+    val icons = androidx.compose.material.icons.Icons.Filled
+    Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+        row {
+            SecondaryButton(text(R.string.emu_found_stop), compact = true, icon = icons.LinkOff) {}
+            SecondaryButton(text(R.string.emu_system_settings), compact = true, icon = icons.Tune) {}
+            PrimaryButton(text(R.string.stores_install), compact = true, icon = icons.Download) {}
+        }
+        CompositionLocalProvider(LocalIconLabels provides true) {
+            row {
+                SecondaryButton(text(R.string.emu_found_stop), compact = true, icon = icons.LinkOff) {}
+                SecondaryButton(text(R.string.emu_system_settings), compact = true, icon = icons.Tune) {}
+                SecondaryButton(androidx.compose.ui.res.stringResource(R.string.emu_action_get, "Dolphin"), compact = true, icon = icons.Download, short = "Dolphin") {}
+                SecondaryButton(text(R.string.emu_step_roms_default), compact = true) {}
+                PrimaryButton(text(R.string.stores_install), compact = true, icon = icons.Download) {}
+                PrimaryButton(androidx.compose.ui.res.stringResource(R.string.stores_romm_bios_get, 3), compact = true, icon = icons.Download, short = "3") {}
+            }
+            CompositionLocalProvider(LocalPillButtons provides true) {
+                row {
+                    SecondaryButton(text(R.string.stores_dl_pause), icon = icons.Pause) {}
+                    SecondaryButton(text(R.string.common_hide), icon = icons.VisibilityOff) {}
+                    SecondaryButton(text(R.string.game_more), icon = icons.MoreHoriz) {}
+                }
+            }
+        }
+    }
+}
+
 /** Arranging the 3DS screens over the faded on-screen buttons, started from a large top screen. */
 @Composable
 private fun ScreenArrange() = PreviewHost {
@@ -256,6 +296,7 @@ private fun RomLaunchDs() = PreviewHost {
 @DroidDeckPreviews @Composable private fun EmulatorSetupPreview() = EmulatorSetup()
 @DroidDeckPreviews @Composable private fun CheckRowsNarrowPreview() = CheckRowsNarrow()
 @DroidDeckPreviews @Composable private fun SystemRowsChooserPreview() = SystemRowsChooser()
+@DroidDeckPreviews @Composable private fun IconButtonsPreview() = IconButtons()
 
 /** A browse bar's dropdown open on [rows] values with one of them picked. */
 @Composable
@@ -666,6 +707,7 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("emulator-system-ds") { EmulatorSystemDs() },
     PreviewCase("check-rows-narrow") { CheckRowsNarrow() },
     PreviewCase("system-rows-chooser") { SystemRowsChooser() },
+    PreviewCase("icon-buttons") { IconButtons() },
     PreviewCase("screen-arrange") { ScreenArrange() },
     PreviewCase("rom-launch-ds") { RomLaunchDs() },
     PreviewCase("browse-menu-short") { BrowseMenu(8) },
