@@ -60,12 +60,22 @@ static int refused_in_repaired_dir(int dirfd, const char *name) {
 
 static int dlopen_preload_deps(const char *path, void *(*orig_dlopen)(const char *, int), int depth);
 
+static int names_libc(const char *filename) {
+    const char *base = strrchr(filename, '/');
+    base = base ? base + 1 : filename;
+    return strcmp(base, "libc.so.6") == 0 || strcmp(base, "libc.so") == 0;
+}
+
 // Hook dlopen and dlmopen
 void *dlopen(const char *filename, int flags) {
     static void *(*orig_dlopen)(const char *, int) = NULL;
     if (!orig_dlopen) orig_dlopen = (void *(*)(const char *, int))dlsym(RTLD_NEXT, "dlopen");
     if (!filename) return orig_dlopen ? orig_dlopen(NULL, flags) : NULL;
     if (!orig_dlopen) return NULL;
+    // .NET binds [DllImport("libc")] to dlopen("libc.so.6") and looks its functions up in that handle,
+    // which skips the hook: Ryujinx's mkstemp("/dev/shm/...") went to Android's /dev. The program's
+    // own handle looks symbols up in the global scope, where the hook comes first.
+    if (names_libc(filename)) return orig_dlopen(NULL, flags);
 
     char buf[PATH_MAX];
     const char *target = rewrite_path_follow(filename, buf, sizeof(buf));
