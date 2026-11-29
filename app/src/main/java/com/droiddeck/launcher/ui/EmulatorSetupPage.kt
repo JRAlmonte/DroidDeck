@@ -150,15 +150,15 @@ private fun Found(s: FrontEndState, a: FrontEndActions, result: EmulatorInventor
     val systems = result?.let(::emulatorSystems).orEmpty().filter { EmulatorLinks.systemFor(it.key) != null }
     if (others.isNotEmpty() && systems.isNotEmpty()) {
         var app by rememberSaveable { mutableStateOf(others.first().key) }
-        var system by rememberSaveable { mutableStateOf(systems.first().key) }
+        var system by rememberSaveable { mutableStateOf<String?>(null) }
         val picked = others.firstOrNull { it.key == app } ?: others.first()
-        val target = systems.firstOrNull { it.key == system } ?: systems.first()
+        val target = systems.firstOrNull { it.key == system }
         SettingsRow(stringResource(R.string.emu_found_other), stringResource(R.string.emu_found_other_hint), stacked = true) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceChip(host, "emulator-manual-app", stringResource(R.string.emu_found_other), others.map { it.key to it.name }, picked.key) { app = it }
-                ChoiceChip(host, "emulator-manual-system", stringResource(R.string.emu_group_others), systems.map { it.key to it.name }, target.key) { system = it }
-                SecondaryButton(stringResource(R.string.emu_found_use), compact = true, modifier = Modifier.testTag("emulator-manual-use")) {
-                    change { EmulatorLinks.assign(ctx, picked.key, target.key) }
+                ChoiceChip(host, "emulator-manual-system", stringResource(R.string.emu_group_others), systems.map { it.key to it.name }, target?.key) { system = it }
+                SecondaryButton(stringResource(R.string.emu_found_use), enabled = target != null, compact = true, modifier = Modifier.testTag("emulator-manual-use")) {
+                    target?.let { t -> change { EmulatorLinks.assign(ctx, picked.key, t.key) } }
                 }
             }
         }
