@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Pause
@@ -209,7 +210,7 @@ private fun CheckRowsNarrow() = PreviewHost {
         }
         CheckRow(CheckState.WARN, text(R.string.setup_tool_roms), text(R.string.emu_step_roms_hint)) {
             PrimaryButton(text(R.string.emu_step_roms_default), compact = true) {}
-            SecondaryButton(text(R.string.roms_choose), compact = true) {}
+            SecondaryButton(text(R.string.roms_choose), compact = true, icon = androidx.compose.material.icons.Icons.Filled.FolderOpen) {}
         }
         CheckRow(CheckState.OK, text(R.string.emu_step_runtime), text(R.string.emu_step_runtime_ready)) {}
         CheckRow(CheckState.OK, text(R.string.agent_voice_setup_app_mic), null)

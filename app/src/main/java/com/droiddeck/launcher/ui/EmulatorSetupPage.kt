@@ -31,6 +31,14 @@ import com.droiddeck.launcher.frontend.RetroArchCores
 import com.droiddeck.launcher.frontend.RomScope
 import com.droiddeck.launcher.runtime.UserApps
 import com.droiddeck.launcher.store.UserAppsState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.Tune
 
 internal const val EMULATOR_SETUP_PAGE = "emulator-setup"
 
@@ -83,7 +91,7 @@ private fun Basics(s: FrontEndState, a: FrontEndActions, result: EmulatorInvento
         s.romsDir ?: stringResource(R.string.emu_step_roms_hint),
     ) {
         if (s.romsDir == null) PrimaryButton(stringResource(R.string.emu_step_roms_default), compact = true, modifier = Modifier.testTag("emulator-setup-roms")) { a.onRomsDefault() }
-        SecondaryButton(stringResource(if (s.romsDir == null) R.string.roms_choose else R.string.roms_change), compact = true, onClick = a.onRoms)
+        SecondaryButton(stringResource(if (s.romsDir == null) R.string.roms_choose else R.string.roms_change), compact = true, icon = Icons.Filled.FolderOpen, onClick = a.onRoms)
     }
     CheckRow(
         if (s.ready) CheckState.OK else CheckState.WARN, stringResource(R.string.emu_step_runtime),
@@ -114,7 +122,7 @@ private fun Basics(s: FrontEndState, a: FrontEndActions, result: EmulatorInvento
         if (!working && (!installed || missing.isNotEmpty())) PrimaryButton(
             stringResource(if (installed) R.string.emu_action_repair else R.string.stores_install),
             enabled = s.ready && !s.busy && s.packageBusyId == null && !s.packageCatalogLoading && !s.sessionRunning && s.packages?.any { it.id == pkg } == true,
-            compact = true, modifier = Modifier.testTag("emulator-setup-package"),
+            compact = true, modifier = Modifier.testTag("emulator-setup-package"), icon = if (installed) Icons.Filled.Build else Icons.Filled.Download,
         ) { a.onInstallPackage(pkg) }
     }
 }
@@ -136,14 +144,14 @@ private fun Found(s: FrontEndState, a: FrontEndActions, result: EmulatorInventor
     }
     linked.forEach { e ->
         CheckRow(CheckState.OK, e.name, stringResource(R.string.emu_found_plays, e.system, appSource(e.appKey))) {
-            SecondaryButton(stringResource(R.string.emu_found_stop), compact = true, modifier = Modifier.testTag("emulator-unlink-${e.id}")) {
+            SecondaryButton(stringResource(R.string.emu_found_stop), compact = true, icon = Icons.Filled.LinkOff, modifier = Modifier.testTag("emulator-unlink-${e.id}")) {
                 change { if (e.id.startsWith(EmulatorLinks.MANUAL)) EmulatorLinks.assign(ctx, e.appKey.orEmpty(), null) else EmulatorLinks.setOff(ctx, e.id, true) }
             }
         }
     }
     off.forEach { link ->
         CheckRow(CheckState.WARN, link.name, stringResource(R.string.emu_found_off, link.system)) {
-            SecondaryButton(stringResource(R.string.emu_found_use), compact = true) { change { EmulatorLinks.setOff(ctx, link.id, false) } }
+            SecondaryButton(stringResource(R.string.emu_found_use), compact = true, icon = Icons.Filled.Link) { change { EmulatorLinks.setOff(ctx, link.id, false) } }
         }
     }
     if (linked.isEmpty() && off.isEmpty()) CheckRow(CheckState.OK, stringResource(R.string.emu_found_none), stringResource(R.string.emu_found_none_hint))
@@ -158,7 +166,7 @@ private fun Found(s: FrontEndState, a: FrontEndActions, result: EmulatorInventor
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceChip(host, "emulator-manual-app", stringResource(R.string.emu_found_other), others.map { it.key to it.name }, picked.key) { app = it }
                 ChoiceChip(host, "emulator-manual-system", stringResource(R.string.emu_group_others), systems.map { it.key to it.name }, target?.key) { system = it }
-                SecondaryButton(stringResource(R.string.emu_found_use), enabled = target != null, compact = true, modifier = Modifier.testTag("emulator-manual-use")) {
+                SecondaryButton(stringResource(R.string.emu_found_use), enabled = target != null, compact = true, icon = Icons.Filled.Link, modifier = Modifier.testTag("emulator-manual-use")) {
                     target?.let { t -> change { EmulatorLinks.assign(ctx, picked.key, t.key) } }
                 }
             }
@@ -191,7 +199,7 @@ internal fun SystemRow(row: EmulatorInventory.SystemRow, s: FrontEndState, a: Fr
         ) {
             EmulatorRowAction(row, s, a)
             EmulatorChooser(row, a, host)
-            SecondaryButton(stringResource(R.string.emu_system_settings), compact = true, modifier = Modifier.testTag("emulator-system-${row.key}")) { open(row.key) }
+            SecondaryButton(stringResource(R.string.emu_system_settings), compact = true, icon = Icons.Filled.Tune, modifier = Modifier.testTag("emulator-system-${row.key}")) { open(row.key) }
         }
     }
 }
@@ -201,7 +209,7 @@ private fun Cores(result: EmulatorInventory.Result) {
     var shown by rememberSaveable { mutableStateOf(false) }
     SettingsGroup(stringResource(R.string.emu_group_cores), detail = stringResource(R.string.emu_cores_count, result.cores.count { it.present })) {
         if (!shown) SettingsRow(stringResource(R.string.emu_cores_show), result.cores.filter { it.used }.joinToString(", ") { it.name }, hintLines = 1) {
-            SecondaryButton(stringResource(R.string.emu_cores_show), compact = true, modifier = Modifier.testTag("emulator-cores-show")) { shown = true }
+            SecondaryButton(stringResource(R.string.emu_cores_show), compact = true, icon = Icons.Filled.ExpandMore, modifier = Modifier.testTag("emulator-cores-show")) { shown = true }
         }
         else result.cores.forEach { core ->
             val plays = core.systems.joinToString(", ")

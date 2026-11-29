@@ -19,6 +19,11 @@ import com.droiddeck.launcher.R
 import com.droiddeck.launcher.frontend.EmulatorInventory
 import com.droiddeck.launcher.frontend.EmulatorInventory.State
 import com.droiddeck.launcher.stores.romm.RommFirmwareState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Download
 
 @Composable
 internal fun EmulatorsPanel(s: FrontEndState, a: FrontEndActions) {
@@ -96,6 +101,7 @@ internal fun EmulatorRowAction(row: EmulatorInventory.SystemRow, s: FrontEndStat
             stringResource(if (row.state == State.CORE_MISSING) R.string.emu_action_repair else R.string.stores_install),
             enabled = s.ready && !s.busy && s.packageBusyId == null && !s.packageCatalogLoading && !s.sessionRunning && s.packages?.any { it.id == pkg } == true,
             compact = true, modifier = Modifier.testTag("emulator-install-${row.key}"),
+            icon = if (row.state == State.CORE_MISSING) Icons.Filled.Build else Icons.Filled.Download,
         ) { a.onInstallPackage(pkg) }
     } else if (row.state == State.NEEDS_FILES) {
         val ctx = LocalContext.current
@@ -105,17 +111,17 @@ internal fun EmulatorRowAction(row: EmulatorInventory.SystemRow, s: FrontEndStat
         val held = RommFirmwareState.status[row.platformId]
         when {
             need != null && need.supplied ->
-                SecondaryButton(stringResource(R.string.emu_action_copy, need.name), compact = true, modifier = Modifier.testTag("emulator-copy-${row.key}")) {
+                SecondaryButton(stringResource(R.string.emu_action_copy, need.name), compact = true, icon = Icons.Filled.ContentCopy, short = need.name, modifier = Modifier.testTag("emulator-copy-${row.key}")) {
                     EmulatorSetupState.copy(need, a.onEmulatorsChanged)
                 }
             row.platformId.isNotEmpty() && RommFirmwareState.working == row.platformId -> ActionChip(stringResource(R.string.stores_romm_bios_getting), ok = false)
             row.platformId.isNotEmpty() && held != null && held.missing > 0 ->
-                SecondaryButton(stringResource(R.string.stores_romm_bios_get, held.missing), compact = true) { RommFirmwareState.fetch(ctx, row.slug, row.platformId) }
+                SecondaryButton(stringResource(R.string.stores_romm_bios_get, held.missing), compact = true, icon = Icons.Filled.Download, short = held.missing.toString()) { RommFirmwareState.fetch(ctx, row.slug, row.platformId) }
             need != null && need.inApp && emulator != null ->
-                SecondaryButton(stringResource(R.string.content_open_named, emulator.name), enabled = !s.busy, compact = true) { a.onEmulator(emulator) }
+                SecondaryButton(stringResource(R.string.content_open_named, emulator.name), enabled = !s.busy, compact = true, icon = Icons.AutoMirrored.Filled.OpenInNew, short = emulator.name) { a.onEmulator(emulator) }
         }
     } else if (row.state != State.READY) row.suggestions.firstOrNull()?.let { profile ->
-        SecondaryButton(stringResource(R.string.emu_action_get, profile.name), compact = true, modifier = Modifier.testTag("emulator-get-${row.key}")) {
+        SecondaryButton(stringResource(R.string.emu_action_get, profile.name), compact = true, icon = Icons.Filled.Download, short = profile.name, modifier = Modifier.testTag("emulator-get-${row.key}")) {
             com.droiddeck.launcher.store.StoreState.openRequest = profile.flatpak
             RailRequest.key = "store"
         }

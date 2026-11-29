@@ -523,6 +523,7 @@ fun SettingsGroup(title: String, compact: Boolean = false, detail: String? = nul
 @Composable
 fun SettingsRow(label: String, hint: String?, highlighted: Boolean = false, hintLines: Int? = null, stacked: Boolean = false, control: @Composable () -> Unit) {
     val compact = LocalCompactSettings.current
+    val labelled: @Composable () -> Unit = { IconLabels(narrow = LocalNarrowPane.current) { control() } }
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
     val bg by animateColorAsState(if (highlighted) pal.signal.copy(alpha = 0.10f) else Color.Transparent, Motion.tw(200), label = "rowBg")
@@ -537,7 +538,7 @@ fun SettingsRow(label: String, hint: String?, highlighted: Boolean = false, hint
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground,
                 modifier = Modifier.weight(1f))
-            control()
+            labelled()
         }
         if (hint != null || hintLines != null) hintText(11.sp)
     } else if (stacked || LocalNarrowPane.current) Column(
@@ -549,7 +550,7 @@ fun SettingsRow(label: String, hint: String?, highlighted: Boolean = false, hint
             lineHeight = if (compact) 16.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
             fontWeight = FontWeight.SemiBold, color = colors.onBackground)
         if (hint != null || hintLines != null) hintText(if (compact) 11.sp else 13.sp)
-        Box(Modifier.padding(top = if (compact) 6.dp else 8.dp)) { control() }
+        Box(Modifier.padding(top = if (compact) 6.dp else 8.dp)) { labelled() }
     } else Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().background(bg).padding(horizontal = 14.dp, vertical = 11.dp),
@@ -558,7 +559,7 @@ fun SettingsRow(label: String, hint: String?, highlighted: Boolean = false, hint
             Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
             if (hint != null || hintLines != null) hintText(12.5.sp)
         }
-        control()
+        labelled()
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
 }

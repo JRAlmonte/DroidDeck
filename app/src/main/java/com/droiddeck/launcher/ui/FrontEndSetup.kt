@@ -151,9 +151,9 @@ internal fun CheckRow(state: CheckState, title: String, detail: String?, divider
                         val gap = if (buttons.height > 0) 8.dp.roundToPx() else 0
                         layout(buttons.width, buttons.height + gap) { buttons.placeRelative(0, gap) }
                     },
-                ) { action() }
+                ) { IconLabels(narrow = true) { action() } }
             }
-            if (action != null && !stacked) action()
+            if (action != null && !stacked) IconLabels(narrow = false) { action() }
         }
     }
     if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
