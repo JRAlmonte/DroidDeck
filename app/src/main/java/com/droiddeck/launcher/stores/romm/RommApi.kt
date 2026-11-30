@@ -261,7 +261,24 @@ internal object RommApi {
 
     private fun get(server: String, path: String, token: String): RommAnswer = send(server, path, bearer(token), null)
 
+    /** The shortest pause before a read the server failed is asked again; up to twice as long, so requests that failed together part. */
+    internal var retryMs = 250L
+
     private fun send(server: String, path: String, authorization: String, body: String?, method: String? = null, type: String = "application/json", call: RommCall? = null): RommAnswer {
+        val first = sendOnce(server, path, authorization, body, method, type, call)
+        // RomM on MariaDB 11.6.2+ (snapshot isolation on) answers 500 when requests with one client token arrive together.
+        if (first.code != 500 || body != null || method != null || call?.cancelled == true) return first
+        try {
+            Thread.sleep(retryMs + (0..retryMs).random())
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return first
+        }
+        if (call?.cancelled == true) return RommAnswer(0, "", cancelled = true)
+        return sendOnce(server, path, authorization, body, method, type, call)
+    }
+
+    private fun sendOnce(server: String, path: String, authorization: String, body: String?, method: String?, type: String, call: RommCall?): RommAnswer {
         var conn: HttpURLConnection? = null
         return try {
             conn = connect(server + path, authorization).apply {

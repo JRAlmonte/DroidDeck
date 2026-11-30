@@ -20,6 +20,32 @@ class RommApiTest {
         }
     }
 
+    @Test fun aReadTheServerFailedIsAskedOnceMoreAndAChangeIsNot() {
+        RommApi.retryMs = 1
+        try {
+            var fails = 1
+            RommFakeServer { if (fails-- > 0) 500 to "{}" else 200 to "[]" }.use { server ->
+                assertEquals(200, RommApi.collections(server.address, token).code)
+                assertEquals(listOf("GET /api/collections", "GET /api/collections"), server.paths())
+            }
+            RommFakeServer { 500 to "{}" }.use { server ->
+                assertEquals(500, RommApi.platforms(server.address, token).code)
+                assertEquals(2, server.paths().size)
+            }
+            RommFakeServer { 503 to "{}" }.use { server ->
+                assertEquals(503, RommApi.stats(server.address, token).code)
+                assertEquals(1, server.paths().size)
+            }
+            RommFakeServer { 500 to "{}" }.use { server ->
+                assertEquals(500, RommApi.call(server.address, "/api/roms/7/props", token, "PUT", "{}").code)
+                assertEquals(500, RommApi.deleteToken(server.address, token, 3).code)
+                assertEquals(listOf("PUT /api/roms/7/props", "DELETE /api/client-tokens/3"), server.paths())
+            }
+        } finally {
+            RommApi.retryMs = 250
+        }
+    }
+
     @Test fun gamesAreAskedForInTheChosenOrder() {
         RommFakeServer { 200 to "{}" }.use { server ->
             RommApi.roms(server.address, token, listOf("4"), "mario kart", 60, sort = RommSort.NAME)

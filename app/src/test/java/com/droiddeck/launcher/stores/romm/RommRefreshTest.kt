@@ -168,7 +168,7 @@ class RommRefreshTest {
     }
 
     @Test fun aCheckTheServerDoesNotAnswerLeavesTheRecordsAndTheTimeAsTheyWere() {
-        val code = java.util.concurrent.atomic.AtomicInteger(500)
+        val code = java.util.concurrent.atomic.AtomicInteger(503)
         RommFakeServer { r -> if (r.path.startsWith("/api/roms?")) code.get() to page(1, rom(7, "Alpha Renamed")) else 200 to "{}" }.use { server ->
             signIn(server.address)
             firstCheck(server)
