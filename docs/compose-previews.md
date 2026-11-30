@@ -24,7 +24,8 @@ ways:
 | `app/src/testDebug/.../ui/PreviewRenderTest.kt` | The render test |
 
 Previews cover the launcher on each tab (Steam, Library, Library with no games, Stores, Downloads, Settings, Settings with
-no runtime) and the in-game menu's pages (Controller, Display, HUD, Session, and the Desktop menu).
+no runtime), the in-game menu's pages (Controller, Display, HUD, Session, and the Desktop menu), the Steam and Library tabs over
+the frosted background, and a settings step opened over frosted page text.
 
 ## Adding one
 
