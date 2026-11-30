@@ -34,6 +34,12 @@ import com.droiddeck.launcher.input.SecondScreenMode
 private fun Launcher(tab: String, games: List<com.droiddeck.launcher.frontend.Library.SteamGame> = sampleGames, ready: Boolean = true) =
     PreviewHost { FrontEndScreen(sampleState(games = games, navigate = tab, ready = ready), sampleActions) }
 
+/** The launcher at a folded phone's width (360 dp), where rows short of room show their buttons as icons. */
+@Composable
+private fun LauncherFolded(tab: String, ready: Boolean = true) = PreviewHost {
+    Box(Modifier.width(360.dp)) { FrontEndScreen(sampleState(navigate = tab, ready = ready), sampleActions) }
+}
+
 @DroidDeckPreviews @Composable private fun SteamTabPreview() = Launcher("steam")
 @DroidDeckPreviews @Composable private fun SteamEmptyPreview() = Launcher("steam", games = emptyList())
 @DroidDeckPreviews @Composable private fun LibraryPreview() = Launcher("games")
@@ -667,6 +673,7 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("downloads") { Launcher("downloads") },
     PreviewCase("settings") { Launcher("setup") },
     PreviewCase("runtime-missing") { Launcher("setup", ready = false) },
+    PreviewCase("settings-folded") { LauncherFolded("setup") },
     PreviewCase("frosted-steam-tab") { FrostedLauncher("steam") },
     PreviewCase("frosted-library", storesLoaded) { FrostedLauncher("games") },
     PreviewCase("session-menu-controller") { SessionMenu(SessionDrawerPage.CONTROLLER) },
