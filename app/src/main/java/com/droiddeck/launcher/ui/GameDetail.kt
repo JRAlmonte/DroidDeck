@@ -42,6 +42,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.BookmarkRemove
+import androidx.compose.material.icons.filled.LibraryAdd
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.SystemUpdateAlt
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -312,9 +321,9 @@ internal fun GameDetail(
                             }
                             Spacer(Modifier.height(LeadGap - ActionGap))
                         }
-                        GameCapsule(scores) {
+                        GameCapsule(scores) { IconLabels(narrow = stacked) {
                             GameActions(store, id, game, item, installed, s, a, if (oneRow) Modifier.focusRequester(lead) else Modifier, compactMenu = stacked, inStore = inStore, part = if (oneRow) ActionPart.ALL else ActionPart.REST)
-                        }
+                        } }
                     }
                 }
             }
@@ -630,7 +639,7 @@ internal fun GameActions(
                     if (store == Store.GAMEJOLT && installed != null) GameJoltUpdateButton(installed, download == null && StoresState.uninstalling[installed.key] == null)
                     if (store == Store.GAMEJOLT && installed != null) GameJoltVersionButton(installed, download == null && StoresState.uninstalling[installed.key] == null)
                     if (inStore && store == Store.GAMEJOLT && installed != null) {
-                        SecondaryButton(stringResource(R.string.stores_view_on, Store.GAMEJOLT.shortLabel)) {
+                        SecondaryButton(stringResource(R.string.stores_view_on, Store.GAMEJOLT.shortLabel), icon = Icons.AutoMirrored.Filled.OpenInNew, short = Store.GAMEJOLT.shortLabel) {
                             openUrl(ctx, item?.storeUrl.orEmpty().ifBlank { GameJoltApi.pageUrl("game", installed.sidecar.id) })
                         }
                     }
@@ -649,13 +658,13 @@ internal fun GameActions(
                             LaunchedEffect(id) { BattleNetInstall.checkUpdate(ctx, installed) }
                             if (download != null) {
                                 SteadyDownloadChip(download)
-                                if (download.state != DownloadState.PAUSED) SecondaryButton(stringResource(R.string.stores_dl_pause)) { DownloadQueue.pause(download.key) }
-                                else SecondaryButton(stringResource(R.string.stores_dl_resume)) { DownloadQueue.resume(ctx, download.key) }
+                                if (download.state != DownloadState.PAUSED) SecondaryButton(stringResource(R.string.stores_dl_pause), icon = Icons.Filled.Pause) { DownloadQueue.pause(download.key) }
+                                else SecondaryButton(stringResource(R.string.stores_dl_resume), icon = Icons.Filled.PlayArrow) { DownloadQueue.resume(ctx, download.key) }
                             } else if (BattleNetInstall.updates[id] == true) {
-                                SecondaryButton(stringResource(R.string.bnet_update)) { BattleNetInstall.update(ctx, installed) }
+                                SecondaryButton(stringResource(R.string.bnet_update), icon = Icons.Filled.SystemUpdateAlt) { BattleNetInstall.update(ctx, installed) }
                             }
                         }
-                        SecondaryButton(stringResource(R.string.bnet_open)) { a.onBattleNet() }
+                        SecondaryButton(stringResource(R.string.bnet_open), icon = Icons.AutoMirrored.Filled.OpenInNew) { a.onBattleNet() }
                     }
                     if (game != null && !compactMenu) {
                         HideButton(hideKey(game), game)
@@ -713,7 +722,7 @@ internal fun GameActions(
             }
             item != null && (item.store == Store.ITCH || item.store == Store.GAMEJOLT) && item.isFree -> {
                 if (lead) InstallButton(stringResource(R.string.stores_install), leadOn) { StoresState.requestInstall(ctx, item) }
-                if (rest) SecondaryButton(stringResource(R.string.stores_view_on, item.store.shortLabel)) { openStoreUrl(ctx, item) }
+                if (rest) SecondaryButton(stringResource(R.string.stores_view_on, item.store.shortLabel), icon = Icons.AutoMirrored.Filled.OpenInNew, short = item.store.shortLabel) { openStoreUrl(ctx, item) }
             }
             item != null && item.isFree -> if (lead) {
                 val adding = StoresState.claiming[item.key] == true
@@ -775,8 +784,8 @@ private fun XboxLibraryButton(id: String, item: CatalogItem?) {
     fun refocus() { if (inputMode.inputMode == androidx.compose.ui.input.InputMode.Keyboard) scope.launch { focusSoon { slot } } }
     if (XboxCloudGames.isAdded(id)) {
         ActionChip(stringResource(R.string.library_in), ok = true)
-        SecondaryButton(stringResource(R.string.library_remove), compact = true, modifier = Modifier.focusRequester(slot)) { XboxCloudGames.remove(ctx, id); refocus() }
-    } else if (item != null) SecondaryButton(stringResource(R.string.library_add), modifier = Modifier.focusRequester(slot)) { XboxCloudGames.add(ctx, item); refocus() }
+        SecondaryButton(stringResource(R.string.library_remove), compact = true, icon = Icons.Filled.BookmarkRemove, modifier = Modifier.focusRequester(slot)) { XboxCloudGames.remove(ctx, id); refocus() }
+    } else if (item != null) SecondaryButton(stringResource(R.string.library_add), icon = Icons.Filled.LibraryAdd, modifier = Modifier.focusRequester(slot)) { XboxCloudGames.add(ctx, item); refocus() }
 }
 
 @Composable
@@ -788,7 +797,7 @@ private fun buyLabel(item: CatalogItem): String = when {
 
 @Composable
 internal fun FileButtons(game: Library.SteamGame, a: FrontEndActions) {
-    game.gameFiles?.takeIf { it.isDirectory }?.let { dir -> SecondaryButton(stringResource(R.string.games_files), compact = true) { a.onBrowseFiles(dir) } }
+    game.gameFiles?.takeIf { it.isDirectory }?.let { dir -> SecondaryButton(stringResource(R.string.games_files), compact = true, icon = Icons.Outlined.FolderOpen) { a.onBrowseFiles(dir) } }
     game.protonPrefix?.takeIf { it.isDirectory }?.let { dir -> SecondaryButton(stringResource(R.string.games_prefix), compact = true) { a.onBrowseFiles(dir) } }
 }
 
@@ -827,7 +836,7 @@ internal fun HideButton(key: String, g: Library.SteamGame?) {
     rememberHiddenSync()
     val hidden = LibraryHidden.isHidden(key, g)
     val failed = stringResource(R.string.game_hide_failed)
-    SecondaryButton(stringResource(if (hidden) R.string.game_unhide else R.string.common_hide), compact = true) { if (!LibraryHidden.set(ctx, key, g, !hidden)) Toast.makeText(ctx, failed, Toast.LENGTH_LONG).show() }
+    SecondaryButton(stringResource(if (hidden) R.string.game_unhide else R.string.common_hide), compact = true, icon = if (hidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff) { if (!LibraryHidden.set(ctx, key, g, !hidden)) Toast.makeText(ctx, failed, Toast.LENGTH_LONG).show() }
 }
 
 @Composable
@@ -845,7 +854,7 @@ private fun GameMoreMenu(g: Library.SteamGame, a: FrontEndActions) {
     val hidden = LibraryHidden.isHidden(hideKey(g), g)
     val failed = stringResource(R.string.game_hide_failed)
     Box {
-        SecondaryButton(stringResource(R.string.game_more)) { open = !open }
+        SecondaryButton(stringResource(R.string.game_more), icon = Icons.Filled.MoreHoriz) { open = !open }
         AnchoredMenu(open, onDismiss = { open = false }, title = stringResource(R.string.game_more), compact = true) { first ->
             var lead: FocusRequester? = first
             fun take(): FocusRequester? = lead.also { lead = null }

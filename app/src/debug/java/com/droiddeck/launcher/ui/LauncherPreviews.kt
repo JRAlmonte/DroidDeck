@@ -277,6 +277,23 @@ private fun IconButtons() = PreviewHost {
     }
 }
 
+/** A Steam game's secondary actions on a folded phone (More, as an icon) and with room (Shortcut, Hide). */
+@Composable
+private fun GameActionsNarrow() = PreviewHost {
+    val game = sampleGames.first()
+    val state = sampleState()
+    CompositionLocalProvider(LocalPillButtons provides true) {
+        Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.width(328.dp)) { IconLabels(narrow = true) {
+                GameActions(null, null, game, null, null, state, sampleActions, Modifier, compactMenu = true, part = ActionPart.REST)
+            } }
+            Column(Modifier.widthIn(max = 680.dp)) { IconLabels(narrow = false) {
+                GameActions(null, null, game, null, null, state, sampleActions, Modifier, compactMenu = false, part = ActionPart.REST)
+            } }
+        }
+    }
+}
+
 /** Arranging the 3DS screens over the faded on-screen buttons, started from a large top screen. */
 @Composable
 private fun ScreenArrange() = PreviewHost {
@@ -716,6 +733,7 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("check-rows-narrow") { CheckRowsNarrow() },
     PreviewCase("system-rows-chooser") { SystemRowsChooser() },
     PreviewCase("icon-buttons") { IconButtons() },
+    PreviewCase("game-actions-narrow") { GameActionsNarrow() },
     PreviewCase("screen-arrange") { ScreenArrange() },
     PreviewCase("rom-launch-ds") { RomLaunchDs() },
     PreviewCase("browse-menu-short") { BrowseMenu(8) },

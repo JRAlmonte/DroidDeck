@@ -172,7 +172,7 @@ private fun VersionActions(id: String, item: CatalogItem?, s: FrontEndState, a: 
                             Library.launchRom(ctx, runner, entry.guestPath)
                         }
                     else ->
-                        PrimaryButton(stringResource(R.string.content_install_named, emulator.name), enabled = !s.busy && s.packageBusyId == null && !s.sessionRunning, main = true, icon = Icons.Filled.Download, modifier = leadOn) {
+                        PrimaryButton(stringResource(R.string.content_install_named, emulator.name), enabled = !s.busy && s.packageBusyId == null && !s.sessionRunning, main = true, icon = Icons.Filled.Download, modifier = leadOn, iconOnly = s.rommIcons, short = emulator.name) {
                             a.onInstallPackage(pkg)
                         }
                 }
@@ -215,7 +215,7 @@ private fun VersionActions(id: String, item: CatalogItem?, s: FrontEndState, a: 
                 val held = RommFirmwareState.status[platformId]
                 when {
                     platformId.isNotEmpty() && RommFirmwareState.working == platformId -> ActionChip(stringResource(R.string.stores_romm_bios_getting), ok = false)
-                    held != null && held.missing > 0 -> PrimaryButton(stringResource(R.string.stores_romm_bios_get, held.missing), icon = Icons.Filled.Download) { RommFirmwareState.fetch(ctx, slug, platformId) }
+                    held != null && held.missing > 0 -> PrimaryButton(stringResource(R.string.stores_romm_bios_get, held.missing), icon = Icons.Filled.Download, iconOnly = s.rommIcons, short = held.missing.toString()) { RommFirmwareState.fetch(ctx, slug, platformId) }
                     else -> ActionChip(
                         stringResource(R.string.cores_bios_needed, bios.joinToString(" / "), stringResource(R.string.cores_system_folder)),
                         ok = false,
