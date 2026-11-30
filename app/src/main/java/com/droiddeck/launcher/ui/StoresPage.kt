@@ -807,7 +807,11 @@ private fun Storefront(
 }
 
 @Composable
-private fun ProfileStrip(store: Store, owned: Int, loaded: Boolean, s: FrontEndState, a: FrontEndActions, search: (@Composable () -> Unit)? = null) {
+internal fun ProfileStrip(
+    store: Store, owned: Int, loaded: Boolean, s: FrontEndState, a: FrontEndActions, search: (@Composable () -> Unit)? = null,
+    held: com.droiddeck.launcher.stores.romm.RommTotals? = if (store == Store.ROMM) com.droiddeck.launcher.stores.romm.RommBrowseState.totals else null,
+    earned: com.droiddeck.launcher.stores.romm.RommProgress? = if (store == Store.ROMM) com.droiddeck.launcher.stores.romm.RommBrowseState.progress else null,
+) {
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
     val ctx = LocalContext.current
@@ -815,6 +819,23 @@ private fun ProfileStrip(store: Store, owned: Int, loaded: Boolean, s: FrontEndS
     val name = StoresState.accounts[store] ?: ""
     val c = sourceColours(store.id)
     val shape = RoundedCornerShape(16.dp)
+    val narrow = LocalNarrowPane.current
+    val actions: @Composable () -> Unit = {
+        Actions {
+            if (store == Store.ROMM) {
+                val emulators = stringResource(R.string.stores_romm_emulators)
+                if (s.rommIcons) IconAction(RommIcons.Controller, emulators, "romm-emulators", onClick = a.onEmulatorSetup)
+                else SmallTextButton(emulators, key = "romm-emulators", onClick = a.onEmulatorSetup)
+            }
+            val refresh = stringResource(R.string.stores_refresh)
+            if (store == Store.ROMM && s.rommIcons) IconAction(RommIcons.Retry, refresh, "btn:$refresh") { StoresState.open(ctx, store, force = true) }
+            else SmallTextButton(refresh) { StoresState.open(ctx, store, force = true) }
+            if (store == Store.XBOX) SmallTextButton(stringResource(R.string.stores_xbox_cloud_settings), key = "xbox-cloud-settings") {
+                ctx.startActivity(android.content.Intent(ctx, com.droiddeck.launcher.stores.xbox.XboxCloudSettingsActivity::class.java))
+            }
+            SignOutButton(store, name)
+        }
+    }
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(shape).background(colors.surface).border(1.dp, pal.line, shape)
@@ -836,31 +857,17 @@ private fun ProfileStrip(store: Store, owned: Int, loaded: Boolean, s: FrontEndS
                     show("games")
                 }
                 else Text(store.label, fontSize = 12.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val held = if (store == Store.ROMM) com.droiddeck.launcher.stores.romm.RommBrowseState.totals else null
                 if (held != null) Text(
                     stringResource(R.string.stores_romm_totals, java.text.NumberFormat.getIntegerInstance().format(held.games), held.platforms),
                     fontSize = 12.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp).testTag("romm-totals"),
                 )
                 if (held != null && held.bytes > 0) RommSizeLine(held)
-                val earned = if (store == Store.ROMM) com.droiddeck.launcher.stores.romm.RommBrowseState.progress else null
                 if (earned != null) RommProgressLine(earned)
             }
             if (search != null) Box(Modifier.weight(1f)) { search() }
-            Actions {
-                if (store == Store.ROMM) {
-                    val emulators = stringResource(R.string.stores_romm_emulators)
-                    if (s.rommIcons) IconAction(RommIcons.Controller, emulators, "romm-emulators", onClick = a.onEmulatorSetup)
-                    else SmallTextButton(emulators, key = "romm-emulators", onClick = a.onEmulatorSetup)
-                }
-                val refresh = stringResource(R.string.stores_refresh)
-                if (store == Store.ROMM && s.rommIcons) IconAction(RommIcons.Retry, refresh, "btn:$refresh") { StoresState.open(ctx, store, force = true) }
-                else SmallTextButton(refresh) { StoresState.open(ctx, store, force = true) }
-                if (store == Store.XBOX) SmallTextButton(stringResource(R.string.stores_xbox_cloud_settings), key = "xbox-cloud-settings") {
-                    ctx.startActivity(android.content.Intent(ctx, com.droiddeck.launcher.stores.xbox.XboxCloudSettingsActivity::class.java))
-                }
-                SignOutButton(store, name)
-            }
+            if (!narrow) actions()
         }
+        if (narrow) Box(Modifier.padding(start = 48.dp)) { actions() }
         if (store == Store.EPIC) EpicLauncherRow(s, a)
         if (store == Store.BATTLENET) BattleNetLauncherRow(s, a)
     }
