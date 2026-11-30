@@ -223,13 +223,14 @@ internal val LocalIconLabels = androidx.compose.runtime.compositionLocalOf { fal
 
 /** Lets the buttons in [content] show their icons alone when the setting asks for it, or when [narrow] and it allows it. */
 @Composable
-internal fun IconLabels(narrow: Boolean, content: @Composable () -> Unit) {
-    val icons = when (LocalButtonLabels.current) {
-        ButtonLabels.WORDS -> false
-        ButtonLabels.NARROW -> narrow
-        ButtonLabels.ICONS -> true
-    }
-    androidx.compose.runtime.CompositionLocalProvider(LocalIconLabels provides icons, content = content)
+internal fun IconLabels(narrow: Boolean, content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalIconLabels provides iconLabels(narrow), content = content)
+
+@Composable
+internal fun iconLabels(narrow: Boolean): Boolean = when (LocalButtonLabels.current) {
+    ButtonLabels.WORDS -> false
+    ButtonLabels.NARROW -> narrow
+    ButtonLabels.ICONS -> true
 }
 
 @Composable

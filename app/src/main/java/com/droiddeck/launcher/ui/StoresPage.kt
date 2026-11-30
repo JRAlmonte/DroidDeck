@@ -93,6 +93,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.material.icons.filled.Settings
@@ -933,15 +934,16 @@ private fun BattleNetLauncherRow(s: FrontEndState, a: FrontEndActions) {
         }
         if (icon != null) AsyncImage(model = icon, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)))
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        val icons = iconLabels(narrow = LocalNarrowPane.current)
         Actions {
-            SecondaryButton(stringResource(R.string.bnet_open), enabled = !s.busy, compact = true) { a.onBattleNet() }
+            SecondaryButton(stringResource(R.string.bnet_open), enabled = !s.busy, compact = true, icon = Icons.AutoMirrored.Filled.OpenInNew, iconOnly = icons) { a.onBattleNet() }
             val entry = remember(s.battleNetInstalled) { com.droiddeck.launcher.runtime.BattleNet.launcherEntry(s.battleNetInstalled) }
             val scope = entry?.let { com.droiddeck.launcher.session.NoSteamLaunch.scope(it) }
             if (entry != null && scope != null) {
                 val host = rememberMenuHost()
                 val settings = rememberGameSettings(scope)
                 Box {
-                    SecondaryButton(stringResource(R.string.game_settings_card), compact = true) {
+                    SecondaryButton(stringResource(R.string.game_settings_card), compact = true, icon = Icons.Filled.Settings, iconOnly = icons) {
                         host.open = if (host.open == GAME_SETTINGS_MENU) null else GAME_SETTINGS_MENU
                     }
                     GameSettingsMenus(host, entry, settings)
@@ -972,23 +974,24 @@ private fun EpicLauncherRow(s: FrontEndState, a: FrontEndActions) {
                 fontSize = 12.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        val icons = iconLabels(narrow = LocalNarrowPane.current)
         Actions {
             if (epic.installed) {
-                SecondaryButton(stringResource(R.string.epic_client_open), enabled = !s.busy, compact = true) { a.onEpicLauncher() }
+                SecondaryButton(stringResource(R.string.epic_client_open), enabled = !s.busy, compact = true, icon = Icons.AutoMirrored.Filled.OpenInNew, iconOnly = icons) { a.onEpicLauncher() }
                 val entry = remember(epic, title) { EpicClient.launcherEntry(ctx, title, epic, null) }
                 val scope = entry?.let { com.droiddeck.launcher.session.NoSteamLaunch.scope(it) }
                 if (entry != null && scope != null) {
                     val host = rememberMenuHost()
                     val settings = rememberGameSettings(scope)
                     Box {
-                        SecondaryButton(stringResource(R.string.game_settings_card), compact = true) {
+                        SecondaryButton(stringResource(R.string.game_settings_card), compact = true, icon = Icons.Filled.Settings, iconOnly = icons) {
                             host.open = if (host.open == GAME_SETTINGS_MENU) null else GAME_SETTINGS_MENU
                         }
                         GameSettingsMenus(host, entry, settings)
                     }
                 }
                 UninstallEpicLauncher(s, a)
-            } else SecondaryButton(stringResource(R.string.epic_client_install), compact = true) {
+            } else SecondaryButton(stringResource(R.string.epic_client_install), compact = true, icon = Icons.Outlined.Download, iconOnly = icons) {
                 EpicClient.install(ctx)
                 StoresState.openDownloads = true
             }
