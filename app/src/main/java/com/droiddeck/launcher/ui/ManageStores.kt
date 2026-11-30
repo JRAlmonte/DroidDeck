@@ -192,7 +192,8 @@ internal fun SideSheet(open: Boolean, onClose: () -> Unit, returnFocus: FocusReq
             )
         }
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            val width = minOf(560.dp, maxWidth * 0.92f)
+            val phone = maxWidth < 400.dp
+            val width = if (phone) maxWidth else minOf(560.dp, maxWidth * 0.92f)
             AnimatedVisibility(open, enter = slideInHorizontally { it } + fadeIn(), exit = slideOutHorizontally { it } + fadeOut()) {
                 val inside = remember { FocusRequester() }
                 var holds by remember { mutableStateOf(false) }
@@ -213,7 +214,7 @@ internal fun SideSheet(open: Boolean, onClose: () -> Unit, returnFocus: FocusReq
                         .focusProperties { exit = { if (open && !Steps.open) FocusRequester.Cancel else FocusRequester.Default } }
                         .focusGroup()
                         .background(MaterialTheme.colorScheme.background)
-                        .border(1.dp, pal.line).padding(horizontal = 18.dp, vertical = 16.dp).testTag(tag),
+                        .border(1.dp, pal.line).padding(horizontal = if (phone) 10.dp else 18.dp, vertical = 16.dp).testTag(tag),
                     content = content,
                 )
             }
