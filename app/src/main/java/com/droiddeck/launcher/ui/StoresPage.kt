@@ -843,11 +843,13 @@ internal fun ProfileStrip(
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(shape).background(colors.surface).border(1.dp, pal.line, shape)
             .padding(horizontal = 14.dp, vertical = 10.dp).testTag("stores-profile"),
     ) {
-        ProfileRow(searchRoom = if (search == null) 0.dp else ProfileSearchRoom) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.layoutId(ProfilePart.AVATAR).size(36.dp).clip(CircleShape).background(c.dot)) {
+        val avatar: @Composable (Modifier) -> Unit = { modifier ->
+            Box(contentAlignment = Alignment.Center, modifier = modifier.size(36.dp).clip(CircleShape).background(c.dot)) {
                 Text(name.take(1).uppercase().ifEmpty { store.shortLabel.take(1) }, fontSize = 16.sp, fontWeight = FontWeight.Black, color = if (c.dot.luminance() > 0.5f) Color.Black else Color.White)
             }
-            Column(Modifier.layoutId(ProfilePart.TEXT)) {
+        }
+        val lines: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(name.ifEmpty { store.label }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (store == Store.ROMM && remember(name) { com.droiddeck.launcher.stores.romm.RommAuth.server(ctx).startsWith("http://") }) Text(
@@ -866,8 +868,16 @@ internal fun ProfileStrip(
                 if (held != null && held.bytes > 0) RommSizeLine(held)
                 if (earned != null) RommProgressLine(earned)
             }
+        }
+        if (store == Store.ROMM) ProfileRow(searchRoom = if (search == null) 0.dp else ProfileSearchRoom) {
+            avatar(Modifier.layoutId(ProfilePart.AVATAR))
+            lines(Modifier.layoutId(ProfilePart.TEXT))
             if (search != null) Box(Modifier.layoutId(ProfilePart.SEARCH)) { search() }
             Box(Modifier.layoutId(ProfilePart.ACTIONS)) { actions() }
+        } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            avatar(Modifier)
+            lines(Modifier.weight(1f))
+            actions()
         }
         if (store == Store.EPIC) EpicLauncherRow(s, a)
         if (store == Store.BATTLENET) BattleNetLauncherRow(s, a)
@@ -880,7 +890,7 @@ private enum class ProfilePart { AVATAR, TEXT, SEARCH, ACTIONS }
 private val ProfileSearchRoom = 102.dp
 
 /**
- * The account's avatar and lines, the search beside them when there is one, and its buttons. They share one line when the
+ * The RomM account's avatar and lines, the search beside them when there is one, and its buttons. They share one line when the
  * lines fit there whole; otherwise the buttons go under the name, so no width, font size or language cuts the lines short.
  */
 @Composable
