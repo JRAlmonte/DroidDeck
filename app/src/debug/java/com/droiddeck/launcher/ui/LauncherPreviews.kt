@@ -665,19 +665,29 @@ private fun RommSizeLines() = PreviewHost {
     }
 }
 
-/** The RomM profile strip at a folded phone's width, where its buttons go under the name, and with room, where they sit beside it. */
+/**
+ * The RomM profile strip at a folded phone's width and with room to spare, or with [largeFont], at an unfolded phone's
+ * width with its font a step larger and at a wide pane too tight for one line: the buttons sit beside the lines only when
+ * the lines fit there whole.
+ */
 @Composable
-private fun RommProfileStrips() = PreviewHost {
+private fun RommProfileStrips(largeFont: Boolean = false) = PreviewHost {
     val accounts = com.droiddeck.launcher.stores.StoresState.accounts
     androidx.compose.runtime.remember { accounts[com.droiddeck.launcher.stores.Store.ROMM] = "jose" }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { accounts.remove(com.droiddeck.launcher.stores.Store.ROMM) } }
     val held = com.droiddeck.launcher.stores.romm.RommTotals(19335, 26, 5_000_000_000_000L)
     val earned = com.droiddeck.launcher.stores.romm.RommProgress(12, 240, 1310)
     val state = sampleState()
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val search: @Composable () -> Unit = { ModeHeader("", "", {}, placeholder = "Search RomM", inlineWhenStacked = true, bare = true) { DisplayButton() } }
+    val strips = if (largeFont) listOf(650.dp to 1.15f, 560.dp to 1.3f) else listOf(332.dp to 1f, 700.dp to 1f)
     Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
-        for (narrow in listOf(true, false)) CompositionLocalProvider(LocalNarrowPane provides narrow) {
-            Box(Modifier.width(if (narrow) 332.dp else 700.dp)) {
-                ProfileStrip(com.droiddeck.launcher.stores.Store.ROMM, 7, true, state, sampleActions, held = held, earned = earned)
+        for ((width, fontScale) in strips) CompositionLocalProvider(
+            LocalNarrowPane provides (width < NarrowPaneWidth),
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density, fontScale),
+        ) {
+            Box(Modifier.width(width)) {
+                ProfileStrip(com.droiddeck.launcher.stores.Store.ROMM, 7, true, state, sampleActions, search = if (width < NarrowPaneWidth) null else search, held = held, earned = earned)
             }
         }
     }
@@ -719,6 +729,7 @@ private fun RommCollectionMenu() = PreviewHost {
 @DroidDeckPreviews @Composable private fun RommProgressLinesPreview() = RommProgressLines()
 @DroidDeckPreviews @Composable private fun RommSizeLinesPreview() = RommSizeLines()
 @DroidDeckPreviews @Composable private fun RommProfileStripsPreview() = RommProfileStrips()
+@DroidDeckPreviews @Composable private fun RommProfileStripsLargeFontPreview() = RommProfileStrips(largeFont = true)
 @DroidDeckPreviews @Composable private fun RommSimilarGamesPreview() = RommSimilarGames()
 @DroidDeckPreviews @Composable private fun RommSyncRefusedPreview() = RommSyncRefused()
 @DroidDeckPreviews @Composable private fun RommBrowseBarPlatformsPreview() = RommBrowseBarPlatforms()
@@ -763,7 +774,8 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("romm-sync-assets") { RommAssetList() },
     PreviewCase("romm-progress") { RommProgressLines() },
     PreviewCase("romm-server-size") { RommSizeLines() },
-    PreviewCase("romm-profile-narrow") { RommProfileStrips() },
+    PreviewCase("romm-profile") { RommProfileStrips() },
+    PreviewCase("romm-profile-large-font") { RommProfileStrips(largeFont = true) },
     PreviewCase("romm-similar") { RommSimilarGames() },
     PreviewCase("romm-sync-refused") { RommSyncRefused() },
     PreviewCase("romm-sync-notes") { RommNoteList() },

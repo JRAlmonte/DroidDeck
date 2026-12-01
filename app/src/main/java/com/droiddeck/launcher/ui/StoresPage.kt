@@ -24,7 +24,10 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
 import com.droiddeck.launcher.stores.StoreInstallRoot
@@ -819,7 +822,6 @@ internal fun ProfileStrip(
     val name = StoresState.accounts[store] ?: ""
     val c = sourceColours(store.id)
     val shape = RoundedCornerShape(16.dp)
-    val narrow = LocalNarrowPane.current
     val actions: @Composable () -> Unit = {
         Actions {
             if (store == Store.ROMM) {
@@ -841,11 +843,11 @@ internal fun ProfileStrip(
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(shape).background(colors.surface).border(1.dp, pal.line, shape)
             .padding(horizontal = 14.dp, vertical = 10.dp).testTag("stores-profile"),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp).clip(CircleShape).background(c.dot)) {
+        ProfileRow(searchRoom = if (search == null) 0.dp else ProfileSearchRoom) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.layoutId(ProfilePart.AVATAR).size(36.dp).clip(CircleShape).background(c.dot)) {
                 Text(name.take(1).uppercase().ifEmpty { store.shortLabel.take(1) }, fontSize = 16.sp, fontWeight = FontWeight.Black, color = if (c.dot.luminance() > 0.5f) Color.Black else Color.White)
             }
-            Column(if (search == null) Modifier.weight(1f) else Modifier.widthIn(max = 220.dp)) {
+            Column(Modifier.layoutId(ProfilePart.TEXT)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(name.ifEmpty { store.label }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (store == Store.ROMM && remember(name) { com.droiddeck.launcher.stores.romm.RommAuth.server(ctx).startsWith("http://") }) Text(
@@ -864,12 +866,43 @@ internal fun ProfileStrip(
                 if (held != null && held.bytes > 0) RommSizeLine(held)
                 if (earned != null) RommProgressLine(earned)
             }
-            if (search != null) Box(Modifier.weight(1f)) { search() }
-            if (!narrow) actions()
+            if (search != null) Box(Modifier.layoutId(ProfilePart.SEARCH)) { search() }
+            Box(Modifier.layoutId(ProfilePart.ACTIONS)) { actions() }
         }
-        if (narrow) Box(Modifier.padding(start = 48.dp)) { actions() }
         if (store == Store.EPIC) EpicLauncherRow(s, a)
         if (store == Store.BATTLENET) BattleNetLauncherRow(s, a)
+    }
+}
+
+private enum class ProfilePart { AVATAR, TEXT, SEARCH, ACTIONS }
+
+/** The search and display buttons beside the account's lines: two touch targets and the gap between them. */
+private val ProfileSearchRoom = 102.dp
+
+/**
+ * The account's avatar and lines, the search beside them when there is one, and its buttons. They share one line when the
+ * lines fit there whole; otherwise the buttons go under the name, so no width, font size or language cuts the lines short.
+ */
+@Composable
+private fun ProfileRow(searchRoom: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxWidth()) { parts, constraints ->
+    fun part(id: ProfilePart) = parts.firstOrNull { it.layoutId == id }
+    val width = constraints.maxWidth
+    val gap = 12.dp.roundToPx()
+    val avatar = part(ProfilePart.AVATAR)!!.measure(Constraints())
+    val lead = avatar.width + gap
+    val searchPart = part(ProfilePart.SEARCH)
+    val room = if (searchPart == null) 0 else searchRoom.roundToPx() + gap
+    val text = part(ProfilePart.TEXT)!!.measure(Constraints(maxWidth = (width - lead - room).coerceAtLeast(0)))
+    val actions = part(ProfilePart.ACTIONS)!!.measure(Constraints(maxWidth = (width - lead).coerceAtLeast(0)))
+    val oneLine = lead + text.width + room + gap + actions.width <= width
+    val search = searchPart?.measure(Constraints.fixedWidth((width - lead - text.width - gap - if (oneLine) gap + actions.width else 0).coerceAtLeast(0)))
+    val top = maxOf(avatar.height, text.height, search?.height ?: 0, if (oneLine) actions.height else 0)
+    layout(width, if (oneLine) top else top + 10.dp.roundToPx() + actions.height) {
+        avatar.placeRelative(0, (top - avatar.height) / 2)
+        text.placeRelative(lead, (top - text.height) / 2)
+        search?.placeRelative(lead + text.width + gap, (top - search.height) / 2)
+        if (oneLine) actions.placeRelative(width - actions.width, (top - actions.height) / 2)
+        else actions.placeRelative(lead, top + 10.dp.roundToPx())
     }
 }
 
