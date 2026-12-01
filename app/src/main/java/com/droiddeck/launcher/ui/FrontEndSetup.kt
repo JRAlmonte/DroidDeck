@@ -109,7 +109,7 @@ internal object SetupTabs {
 }
 
 @Composable
-internal fun CheckRow(state: CheckState, title: String, detail: String?, divider: Boolean = true, action: (@Composable () -> Unit)? = null) {
+internal fun CheckRow(state: CheckState, title: String, detail: String?, divider: Boolean = true, detailLines: Int = 2, action: (@Composable () -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
     val tint = when (state) {
@@ -146,7 +146,7 @@ internal fun CheckRow(state: CheckState, title: String, detail: String?, divider
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
-                if (detail != null) Text(detail, fontSize = 13.sp, color = colors.onSurfaceVariant, maxLines = if (stacked) 4 else 2, overflow = TextOverflow.Ellipsis)
+                if (detail != null) Text(detail, fontSize = 13.sp, color = colors.onSurfaceVariant, maxLines = if (stacked) maxOf(detailLines, 4) else detailLines, overflow = TextOverflow.Ellipsis)
                 // An action can draw nothing, and then it takes no room.
                 if (stacked && action != null) Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
