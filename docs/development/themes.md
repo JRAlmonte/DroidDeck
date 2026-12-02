@@ -44,17 +44,33 @@ app only when the colour visibly moves; a slow cycle costs few recompositions.
 
 ## Frosted background
 
-Setup › Launcher › Frosted background (`SessionPrefs.launcherFrost`, off by default) shows the device's wallpaper,
-blurred, behind the launcher. Android draws it: the launcher's window is see-through and carries
-`FLAG_SHOW_WALLPAPER` and `FLAG_BLUR_BEHIND`, so the app never reads the wallpaper and needs no permission
-(`ui/LauncherFrost.kt`). It works with any theme except True black, which keeps the page unlit.
+Setup › Launcher › Frosted (`SessionPrefs.launcherFrost`, off by default) is the master switch. Under it, while it is
+on, sit Frosted wallpaper and Frosted cards (`frostWallpaper`, `frostCards`, both on by default, so the first time
+Frosted is turned on both apply at their defaults), each with its own transparency from 0 to 100 % in steps of 10
+(`frostTransparency`, `frostCardTransparency`, default 50 %). Frosted cards is greyed out while Frosted wallpaper is
+off, since a card can only show the wallpaper the page behind it shows; each slider stays in place and is greyed out
+while it has nothing to set.
 
-Over the wallpaper sits one veil of the theme's `background`, the game page's tint (0.58 on a dark theme, 0.7 on the
-light one), made stronger only as far as the wallpaper's main colour needs for secondary text to keep 4.5:1
-(`frostVeil`). `LocalFrost` carries it: the launcher's root steps aside, the rail and the bottom bar draw their
-surface at the glass tint, and the theme hands out `surface` and `surfaceVariant` slightly see-through
-(`Palette.frosted`), so cards and groups let a little of it through. Menus and dialogs stay solid (`SolidSurfaces`).
+Frosted wallpaper shows the device's wallpaper, blurred, behind the launcher. Android draws it: the launcher's window
+is see-through and carries `FLAG_SHOW_WALLPAPER` and `FLAG_BLUR_BEHIND`, so the app never reads the wallpaper and needs
+no permission (`ui/LauncherFrost.kt`). It works with any theme except True black, which keeps the page unlit.
 
-The row shows on Android 12 and later when the system can blur behind windows. A window is see-through or not from
-its first frame, so turning the frost on restarts the launcher once; turning it off, and Battery Saver pausing the
-blur, fall back to the plain background at once.
+Over the wallpaper sits one veil of the theme's `background` (`frostLook`). At 50 % it is the game page's tint (0.58 on
+a dark theme, 0.7 on the light one); 0 % is nearly solid and 100 % shows the most wallpaper. While the frost shows, the
+theme moves `onSurfaceVariant` toward `onBackground` (`Palette.frosted`): halfway up to 50 %, and further above it, all
+the way at 100 %. The veil grows past the chosen transparency only as far as that hint text needs to keep 4.5:1, on the
+page, on a card and on the rail, against the wallpaper's main colour. A wallpaper whose colours Android does not report counts as
+the brightest one under a dark theme and the darkest under a light one; at the default even that keeps the veil under
+three quarters.
+
+`LocalFrost` carries the veil: the launcher's root steps aside and the rail and the bottom bar draw their surface at
+the glass tint. With Frosted cards on, the theme hands out `surface` and `surfaceVariant` see-through by the card
+transparency (0.6 on a dark theme and 0.74 on the light one at 50 %, solid at 0 %), and dialogs, popups, menus and
+settings steps take the solid palette back (`SolidSurfaces`), so no page text shows through them.
+
+The rows show on Android 12 and later when the system can blur behind windows, and also while Battery Saver pauses the
+blur, when the page shows the plain background until the blur returns. A window is see-through or not from its first
+frame, so the launcher prepares its window whenever the wallpaper frost is on at start, whether or not the blur is
+available then. Turning the wallpaper frost on restarts the launcher once only if the window was not prepared at start;
+otherwise turning it off and on, and the blur pausing and coming back, switch between the frost and the plain
+background at once.

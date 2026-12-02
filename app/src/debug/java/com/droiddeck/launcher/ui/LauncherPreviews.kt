@@ -51,22 +51,21 @@ private fun LauncherFolded(tab: String, ready: Boolean = true) = PreviewHost {
 @DroidDeckPreviews @Composable private fun SettingsPreview() = Launcher("setup")
 @DroidDeckPreviews @Composable private fun RuntimeMissingPreview() = Launcher("setup", ready = false)
 
-/** [content] over a stand-in wallpaper, as the frosted background shows it. */
+/** [content] over a stand-in wallpaper as the frost shows it, with see-through [cards] or solid ones. */
 @Composable
-private fun Frosted(content: @Composable () -> Unit) = DroidDeckTheme(frosted = true) {
-    val wallpaper = Color(0xFF7A4BC2)
-    val veil = frostVeil(LocalPalette.current, wallpaper)
-    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFE2725B), wallpaper, Color(0xFF2A9D8F)))).background(veil)) {
-        CompositionLocalProvider(LocalFrost provides veil, content = content)
+private fun Frosted(transparency: Int = FROST_DEFAULT, cards: Boolean = false, cardTransparency: Int = FROST_DEFAULT, content: @Composable () -> Unit) =
+    DroidDeckTheme(frost = FrostChoice(Color(0xFF7A4BC2), transparency, cards, cardTransparency)) {
+        val wallpaper = Brush.linearGradient(listOf(Color(0xFFE2725B), Color(0xFF7A4BC2), Color(0xFF2A9D8F)))
+        Box(Modifier.fillMaxSize().background(wallpaper).background(LocalFrost.current ?: Color.Transparent)) { content() }
     }
-}
 
 @Composable
-private fun FrostedLauncher(tab: String) = Frosted { FrontEndScreen(sampleState(navigate = tab), sampleActions) }
+private fun FrostedLauncher(tab: String, transparency: Int = FROST_DEFAULT, cards: Boolean = false, cardTransparency: Int = FROST_DEFAULT) =
+    Frosted(transparency, cards, cardTransparency) { FrontEndScreen(sampleState(navigate = tab), sampleActions) }
 
-/** A settings step opened over frosted page text: the step is solid, so none of the text shows through it. */
+/** A settings step opened over frosted page text with see-through cards: the step is solid, so none of the text shows through it. */
 @Composable
-private fun FrostedStepOut() = Frosted {
+private fun FrostedStepOut() = Frosted(cards = true) {
     val text: @Composable (Int) -> String = { androidx.compose.ui.res.stringResource(it) }
     Column(Modifier.padding(24.dp)) {
         val line = List(8) { text(R.string.stores_shelf_new) }.joinToString("  ")
@@ -92,6 +91,8 @@ private fun FrostedStepOut() = Frosted {
 
 @DroidDeckPreviews @Composable private fun FrostedSteamTabPreview() = FrostedLauncher("steam")
 @DroidDeckPreviews @Composable private fun FrostedLibraryPreview() = FrostedLauncher("games")
+@DroidDeckPreviews @Composable private fun FrostedSettingsCardsPreview() = FrostedLauncher("setup", cards = true)
+@DroidDeckPreviews @Composable private fun FrostedSettingsClearestPreview() = FrostedLauncher("setup", transparency = FROST_MAX, cards = true, cardTransparency = FROST_MAX)
 @DroidDeckPreviews @Composable private fun FrostedStepOutPreview() = FrostedStepOut()
 
 /** The in-game menu on one page, as a session shows it. */
@@ -753,6 +754,8 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("settings-folded") { LauncherFolded("setup") },
     PreviewCase("frosted-steam-tab") { FrostedLauncher("steam") },
     PreviewCase("frosted-library", storesLoaded) { FrostedLauncher("games") },
+    PreviewCase("frosted-settings-cards") { FrostedLauncher("setup", cards = true) },
+    PreviewCase("frosted-settings-clearest") { FrostedLauncher("setup", transparency = FROST_MAX, cards = true, cardTransparency = FROST_MAX) },
     PreviewCase("frosted-step-out") { FrostedStepOut() },
     PreviewCase("session-menu-controller") { SessionMenu(SessionDrawerPage.CONTROLLER) },
     PreviewCase("session-menu-display") { SessionMenu(SessionDrawerPage.DISPLAY) },

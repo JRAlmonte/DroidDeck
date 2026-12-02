@@ -228,25 +228,27 @@ object Themes {
 
 val LocalPalette = staticCompositionLocalOf { Themes.byId(Themes.GRAPHITE) }
 
-internal val LocalSolidPalette = staticCompositionLocalOf<Palette?> { null }
-
 val Palette.onSignal: Color get() = if (signal.luminance() > 0.18f) Color(0xFF03111F) else Color.White
 
+internal val LocalSolidPalette = staticCompositionLocalOf<Palette?> { null }
+
 @Composable
-fun DroidDeckTheme(theme: String? = null, appScale: Int = AppUiPrefs.DEFAULT_SCALE, frosted: Boolean = false, content: @Composable () -> Unit) {
+fun DroidDeckTheme(theme: String? = null, appScale: Int = AppUiPrefs.DEFAULT_SCALE, frost: FrostChoice? = null, content: @Composable () -> Unit) {
     val context = LocalContext.current
     remember(context) { Themes.loadGradient(context) }
     val id = theme ?: SessionPrefs.theme(context)
     if (id == Themes.INNER_GAMER) InnerGamerHue(Themes.rgbSpeed)
     val solid = Themes.byId(id)
-    val p = if (frosted) solid.frosted() else solid
+    val look = frost?.let { frostLook(solid, it) }
+    val p = if (look == null) solid else solid.frosted(look)
     val baseDensity = LocalDensity.current
     val baseConfiguration = LocalConfiguration.current
     val density = remember(baseDensity, appScale) { scaledAppDensity(baseDensity, appScale) }
     val configuration = remember(baseConfiguration, appScale) { scaledAppConfiguration(baseConfiguration, appScale) }
     CompositionLocalProvider(
         LocalPalette provides p,
-        LocalSolidPalette provides solid.takeIf { frosted },
+        LocalSolidPalette provides solid.takeIf { look != null },
+        LocalFrost provides look?.veil,
         LocalDensity provides density,
         LocalConfiguration provides configuration,
     ) {
