@@ -1630,6 +1630,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             systemPowerVr = com.droiddeck.launcher.gpu.SystemVulkanDriver.usesDefault(
                 SessionPrefs.linuxDriver(this@SessionActivity)),
             direct = noSteamSession(),
+            romScope = romScope(),
             title = if (SessionState.mode == SessionService.MODE_RUN)
                 com.droiddeck.launcher.frontend.Library.nameForProgram(SessionState.program) ?: getString(R.string.session_title_game) else null,
             isHomeApp = isHomeApp,
@@ -5058,13 +5059,16 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     fun inputWindowShown(displayId: Int) { inputWindowDisplays += displayId }
 
+    internal fun romScope(): List<String> = if (SessionState.mode != SessionService.MODE_RUN) emptyList()
+        else com.droiddeck.launcher.frontend.RomScope.of(SessionState.program, SessionState.programArgs)?.keys.orEmpty()
+
     fun inputWindowClosed(displayId: Int) {
         inputWindowDisplays -= displayId
         if (started && displayId !in inputWindowDisplays && secondScreenMode != SecondScreenMode.NONE && secondScreenPresentation == null) showSecondScreen(secondScreenMode)
     }
 
     private fun refreshInputProfile() {
-        val library = com.droiddeck.launcher.input.InputLibraries.read(this)
+        val library = com.droiddeck.launcher.input.InputLibraries.read(this).forScope(romScope())
         val desktop = loadingMode() == SessionService.MODE_DESKTOP
         inputProfile = library.compileActive(desktop, secondScreenMode.panel(this))
         stockInputProfile = library.compileStock(desktop, secondScreenMode.panel(this))
