@@ -1,11 +1,8 @@
 package com.droiddeck.launcher.ui
 
 import android.app.Activity
-import android.app.WallpaperManager
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.PowerManager
 import android.view.WindowManager
 import androidx.compose.runtime.getValue
@@ -23,6 +20,7 @@ internal val LocalFrost = staticCompositionLocalOf<Color?> { null }
 internal const val FROST_MAX = 100
 internal const val FROST_STEP = 10
 internal const val FROST_DEFAULT = 50
+internal const val FROST_WALLPAPER_DEFAULT = 80
 private const val FROST_TEXT_LIFT = 0.5f
 private const val FROST_LIFT_STEPS = 5
 private const val FROST_TINT_MAX = 0.9f
@@ -43,8 +41,7 @@ private val CARD_LIGHT = FrostScale(1f, 0.74f, 0.45f)
 private val TEXT_LIFT_MAX = FrostScale(FROST_TEXT_LIFT, FROST_TEXT_LIFT, 1f)
 
 class FrostChoice(
-    val wallpaper: Color?,
-    val transparency: Int = FROST_DEFAULT,
+    val transparency: Int = FROST_WALLPAPER_DEFAULT,
     val cards: Boolean = false,
     val cardTransparency: Int = FROST_DEFAULT,
 )
@@ -53,25 +50,27 @@ internal class FrostLook(val veil: Color, val lift: Float, val cardAlpha: Float)
 
 internal fun frostLook(palette: Palette, choice: FrostChoice): FrostLook {
     val light = palette.background.luminance() > 0.5f
-    val behind = choice.wallpaper ?: if (light) Color.Black else Color.White
     val cardAlpha = if (!choice.cards) 1f else (if (light) CARD_LIGHT else CARD_DARK).at(choice.cardTransparency)
     val maxLift = maxOf(TEXT_LIFT_MAX.at(choice.transparency), if (choice.cards) TEXT_LIFT_MAX.at(choice.cardTransparency) else 0f)
-    fun readable(alpha: Float, lift: Float): Boolean {
+    // Android reports only the wallpaper's main colours, and any part of it can sit behind text.
+    fun readable(alpha: Float, lift: Float): Boolean = listOf(Color.Black, Color.White).all { behind ->
         val page = palette.background.copy(alpha = alpha).compositeOver(behind)
         val card = palette.surface.copy(alpha = cardAlpha).compositeOver(page)
         val hint = lerp(palette.onSurfaceVariant, palette.onBackground, lift)
-        return minOf(ThemeColors.contrast(hint, page), ThemeColors.contrast(hint, card)) >= ThemeColors.MIN_CONTRAST
+        minOf(ThemeColors.contrast(hint, page), ThemeColors.contrast(hint, card)) >= ThemeColors.MIN_CONTRAST
     }
     var low = 0f
     var high = FROST_TINT_MAX
     if (readable(low, maxLift)) high = low
-    else if (readable(high, maxLift)) repeat(FROST_SEARCH_STEPS) {
+    else if (!readable(high, maxLift)) high = 1f
+    else repeat(FROST_SEARCH_STEPS) {
         val mid = (low + high) / 2
         if (readable(mid, maxLift)) high = mid else low = mid
     }
-    val alpha = maxOf((if (light) TINT_LIGHT else TINT_DARK).at(choice.transparency), kotlin.math.ceil(high * 255f) / 255f)
-    val lift = (0..FROST_LIFT_STEPS).map { FROST_TEXT_LIFT + (maxLift - FROST_TEXT_LIFT) * it / FROST_LIFT_STEPS }
-        .firstOrNull { readable(alpha, it) } ?: maxLift
+    val lifts = (0..FROST_LIFT_STEPS).map { FROST_TEXT_LIFT + (maxLift - FROST_TEXT_LIFT) * it / FROST_LIFT_STEPS }
+    val tint = maxOf((if (light) TINT_LIGHT else TINT_DARK).at(choice.transparency), kotlin.math.ceil(high * 255f) / 255f)
+    val alpha = if (lifts.any { readable(tint, it) }) tint else 1f
+    val lift = lifts.firstOrNull { readable(alpha, it) } ?: maxLift
     return FrostLook(palette.background.copy(alpha = alpha), lift, cardAlpha)
 }
 
@@ -90,8 +89,6 @@ internal fun Palette.frosted(look: FrostLook): Palette = Palette(
 internal class LauncherFrost(private val activity: Activity) {
     var available by mutableStateOf(false)
         private set
-    var wallpaper by mutableStateOf<Color?>(null)
-        private set
     var prepared = false
         private set
 
@@ -104,19 +101,10 @@ internal class LauncherFrost(private val activity: Activity) {
     fun start() {
         if (Build.VERSION.SDK_INT < 31 || stopListening != null) return
         val windows = activity.windowManager
-        val walls = WallpaperManager.getInstance(activity)
         val blur = Consumer<Boolean> { available = it }
-        val colors = WallpaperManager.OnColorsChangedListener { changed, which ->
-            if (which and WallpaperManager.FLAG_SYSTEM != 0) wallpaper = changed?.primaryColor?.let { Color(it.toArgb()) }
-        }
         available = windows.isCrossWindowBlurEnabled
         windows.addCrossWindowBlurEnabledListener(blur)
-        walls.addOnColorsChangedListener(colors, Handler(Looper.getMainLooper()))
-        wallpaper = runCatching { walls.getWallpaperColors(WallpaperManager.FLAG_SYSTEM) }.getOrNull()?.primaryColor?.let { Color(it.toArgb()) }
-        stopListening = {
-            windows.removeCrossWindowBlurEnabledListener(blur)
-            walls.removeOnColorsChangedListener(colors)
-        }
+        stopListening = { windows.removeCrossWindowBlurEnabledListener(blur) }
     }
 
     fun stop() {

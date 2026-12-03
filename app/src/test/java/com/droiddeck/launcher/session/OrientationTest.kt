@@ -91,20 +91,38 @@ class OrientationTest {
         val unfolded = screen(724)
         for ((value, _) in SessionPrefs.orientationOptions) {
             SessionPrefs.setOrientation(context, value)
-            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.windowOrientation(folded, true, 360, switch))
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.windowOrientation(folded, true, 360, romScope = switch))
             assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.sessionOrientation(folded, switch))
-            assertFalse(SessionPrefs.portrait(folded, switch))
-            assertEquals(value, SessionPrefs.windowOrientation(unfolded, true, 724, switch))
+            assertFalse(SessionPrefs.portrait(folded, romScope = switch))
+            assertEquals(value, SessionPrefs.windowOrientation(unfolded, true, 724, romScope = switch))
             assertEquals(value, SessionPrefs.sessionOrientation(unfolded, switch))
-            assertEquals(value, SessionPrefs.windowOrientation(folded, false, 360, ds))
+            assertEquals(value, SessionPrefs.windowOrientation(folded, false, 360, romScope = ds))
             assertEquals(value, SessionPrefs.sessionOrientation(folded, ds))
         }
         SessionPrefs.setOrientation(context, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
-        assertTrue(SessionPrefs.portrait(unfolded, switch))
-        assertTrue(SessionPrefs.portrait(folded, ds))
+        assertTrue(SessionPrefs.portrait(unfolded, romScope = switch))
+        assertTrue(SessionPrefs.portrait(folded, romScope = ds))
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, SessionPrefs.orientation(context))
         assertTrue(SessionPrefs.landscapeGame(switch))
         assertFalse(SessionPrefs.landscapeGame(ds))
+    }
+
+    @Test fun modeOrientationControlsWindowFollowAndPortraitResolution() {
+        SessionPrefs.setOrientation(context, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, SessionPrefs.windowOrientation(context, true, 700, SessionService.MODE_STEAM))
+
+        SessionPrefs.setOrientation(context, "steam", ActivityInfo.SCREEN_ORIENTATION_USER)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_USER, SessionPrefs.windowOrientation(context, true, 700, SessionService.MODE_STEAM))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_USER, SessionPrefs.windowOrientation(context, false, 400, SessionService.MODE_RUN))
+
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.orientation = android.content.res.Configuration.ORIENTATION_PORTRAIT
+        val portrait = context.createConfigurationContext(config)
+        config.orientation = android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val landscape = context.createConfigurationContext(config)
+        assertTrue(SessionPrefs.portrait(portrait, SessionService.MODE_STEAM))
+        assertFalse(SessionPrefs.portrait(landscape, SessionService.MODE_STEAM))
+        assertTrue(SessionPrefs.portrait(landscape, SessionService.MODE_DESKTOP))
     }
 
     @Test fun invalidLauncherOrientationFallsBackAndInvalidChoicePreservesPreference() {
@@ -113,6 +131,22 @@ class OrientationTest {
         AppUiPrefs.setOrientation(context, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         assertThrows(IllegalArgumentException::class.java) { AppUiPrefs.setOrientation(context, 999) }
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, AppUiPrefs.orientation(context))
+    }
+
+    @Test fun steamAndDesktopOrientationsAreIndependentAndFallBackToLegacyChoice() {
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.orientation(context, "steam"))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.orientation(context, "desktop"))
+
+        SessionPrefs.setOrientation(context, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        SessionPrefs.setOrientation(context, "steam", ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        SessionPrefs.setOrientation(context, "desktop", ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE)
+
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, SessionPrefs.orientation(context, "steam"))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, SessionPrefs.orientation(context, SessionService.MODE_STEAM))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, SessionPrefs.orientation(context, SessionService.MODE_RUN))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE, SessionPrefs.orientation(context, "desktop"))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE, SessionPrefs.orientation(context, SessionService.MODE_DESKTOP))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, SessionPrefs.orientation(context))
     }
 
 }

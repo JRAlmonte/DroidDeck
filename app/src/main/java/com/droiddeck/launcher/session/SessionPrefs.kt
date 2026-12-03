@@ -63,6 +63,24 @@ object SessionPrefs {
             .takeIf { value -> orientationOptions.any { it.first == value } }
             ?: ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 
+    fun orientation(context: Context, mode: String?): Int {
+        val key = when (mode) {
+            "steam", SessionService.MODE_STEAM, SessionService.MODE_RUN -> "orientation.steam"
+            "desktop", SessionService.MODE_DESKTOP -> "orientation.desktop"
+            else -> null
+        } ?: return orientation(context)
+        val stored = prefs(context).getInt(key, Int.MIN_VALUE)
+        return if (stored == Int.MIN_VALUE) orientation(context)
+            else stored.takeIf { value -> orientationOptions.any { it.first == value } } ?: orientation(context)
+    }
+
+    fun setOrientation(context: Context, mode: String, orientation: Int) {
+        require(mode == "steam" || mode == "desktop")
+        require(orientationOptions.any { it.first == orientation })
+        val key = if (mode == "steam") "orientation.steam" else "orientation.desktop"
+        prefs(context).edit().putInt(key, orientation).apply()
+    }
+
     /** The session menu's width in dp the user dragged it to; null keeps the default. */
     fun drawerWidthDp(context: Context): Int? = prefs(context).getInt("drawerWidthDp", 0).takeIf { it > 0 }
 
@@ -83,17 +101,27 @@ object SessionPrefs {
     private fun landscapeLocked(romScope: List<String>, smallestWidthDp: Int) =
         landscapeGame(romScope) && smallestWidthDp < SessionDisplay.UNFOLDED_MIN_DP
 
-    /** The orientation of a session playing [romScope]: the setting, or landscape for a [landscapeGame] on a narrow screen. */
-    fun sessionOrientation(context: Context, romScope: List<String>): Int =
+    /** The orientation of a session playing [romScope]: the [mode]'s setting, or landscape for a [landscapeGame] on a narrow screen. */
+    fun sessionOrientation(context: Context, romScope: List<String>, mode: String? = null): Int =
         if (landscapeLocked(romScope, context.resources.configuration.smallestScreenWidthDp)) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        else orientation(context)
+        else orientation(context, mode)
 
-    fun windowOrientation(context: Context, followScreen: Boolean, smallestWidthDp: Int, romScope: List<String> = emptyList()): Int =
-        if (landscapeLocked(romScope, smallestWidthDp)) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        else if (followScreen && smallestWidthDp >= SessionDisplay.UNFOLDED_MIN_DP && !prefs(context).contains("orientation"))
+    fun windowOrientation(
+        context: Context, followScreen: Boolean, smallestWidthDp: Int, mode: String? = null, romScope: List<String> = emptyList(),
+    ): Int {
+        if (landscapeLocked(romScope, smallestWidthDp)) return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        val modeKey = when (mode) {
+            "steam", SessionService.MODE_STEAM, SessionService.MODE_RUN -> "orientation.steam"
+            "desktop", SessionService.MODE_DESKTOP -> "orientation.desktop"
+            else -> null
+        }
+        val preferences = prefs(context)
+        if (modeKey != null && preferences.contains(modeKey)) return orientation(context, mode)
+        return if (followScreen && smallestWidthDp >= SessionDisplay.UNFOLDED_MIN_DP && !preferences.contains("orientation"))
             ActivityInfo.SCREEN_ORIENTATION_USER else orientation(context)
+    }
 
-    fun portrait(context: Context, romScope: List<String> = emptyList()): Boolean = when (sessionOrientation(context, romScope)) {
+    fun portrait(context: Context, mode: String? = null, romScope: List<String> = emptyList()): Boolean = when (sessionOrientation(context, romScope, mode)) {
         ActivityInfo.SCREEN_ORIENTATION_PORTRAIT -> true
         ActivityInfo.SCREEN_ORIENTATION_USER ->
             context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
@@ -124,16 +152,16 @@ object SessionPrefs {
         prefs(context).edit().putBoolean("frostCards", on).apply()
     }
 
-    fun frostTransparency(context: Context): Int = frostPercent(context, "frostTransparency")
+    fun frostTransparency(context: Context): Int = frostPercent(context, "frostTransparency", com.droiddeck.launcher.ui.FROST_WALLPAPER_DEFAULT)
 
     fun setFrostTransparency(context: Context, percent: Int) = setFrostPercent(context, "frostTransparency", percent)
 
-    fun frostCardTransparency(context: Context): Int = frostPercent(context, "frostCardTransparency")
+    fun frostCardTransparency(context: Context): Int = frostPercent(context, "frostCardTransparency", com.droiddeck.launcher.ui.FROST_DEFAULT)
 
     fun setFrostCardTransparency(context: Context, percent: Int) = setFrostPercent(context, "frostCardTransparency", percent)
 
-    private fun frostPercent(context: Context, key: String): Int =
-        prefs(context).getInt(key, com.droiddeck.launcher.ui.FROST_DEFAULT).coerceIn(0, com.droiddeck.launcher.ui.FROST_MAX)
+    private fun frostPercent(context: Context, key: String, default: Int): Int =
+        prefs(context).getInt(key, default).coerceIn(0, com.droiddeck.launcher.ui.FROST_MAX)
 
     private fun setFrostPercent(context: Context, key: String, percent: Int) {
         prefs(context).edit().putInt(key, percent.coerceIn(0, com.droiddeck.launcher.ui.FROST_MAX)).apply()
@@ -554,6 +582,17 @@ object SessionPrefs {
 
     fun setDrawerPageHidden(context: Context, keys: Set<String>) {
         prefs(context).edit().putString("drawerPageHidden", keys.joinToString(",")).apply()
+    }
+
+    fun drawerSections(context: Context): Map<String, Boolean> =
+        idList(prefs(context).getString("drawerSections", null)).mapNotNull { entry ->
+            val at = entry.lastIndexOf('=').takeIf { it > 0 } ?: return@mapNotNull null
+            entry.substring(0, at) to (entry.substring(at + 1) == "1")
+        }.toMap()
+
+    fun setDrawerSections(context: Context, sections: Map<String, Boolean>) {
+        prefs(context).edit().putString("drawerSections", sections.entries.filter { ',' !in it.key }
+            .joinToString(",") { "${it.key}=${if (it.value) 1 else 0}" }).apply()
     }
 
     fun setNavTabHidden(context: Context, keys: Set<String>) {
@@ -1166,8 +1205,18 @@ object SessionPrefs {
 
     fun nativeUserland(context: Context): Boolean = prefs(context).getBoolean("nativeUserland", true)
 
+    /** The session's long-lived programs run in worker processes Android does not count (GuestWorkers). */
+    fun childProcessHandoff(context: Context): Boolean = prefs(context).getBoolean("childProcessHandoff", true)
+
     fun setNativeUserland(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean("nativeUserland", on).apply()
+    }
+
+    /** Whether the Plasma desktop, and so its apps and shells, runs as an ordinary user instead of root (native userland only). */
+    fun desktopAsUser(context: Context): Boolean = prefs(context).getBoolean("desktopAsUser", false)
+
+    fun setDesktopAsUser(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("desktopAsUser", on).apply()
     }
 
     fun prootFastPath(context: Context): Boolean = prefs(context).getBoolean("prootFastPath", true)
@@ -1873,15 +1922,14 @@ object SessionPrefs {
 
     const val PIP_FPS = 30
 
-    fun compositorFpsLimit(mirrorRefreshLimit: Int, sessionLimit: Int = 0, pip: Boolean = false): Int {
-        val limit = when {
-            mirrorRefreshLimit <= 0 && sessionLimit <= 0 -> FPS_UNPACED
-            mirrorRefreshLimit <= 0 -> sessionLimit
-            sessionLimit <= 0 -> mirrorRefreshLimit
-            else -> minOf(mirrorRefreshLimit, sessionLimit)
-        }
+    fun compositorFpsLimit(mirrorRefreshLimit: Int, sessionLimit: Int = 0, pip: Boolean = false, hostCap: Int = 0): Int {
+        val limit = listOf(mirrorRefreshLimit, sessionLimit, hostCap).filter { it > 0 }.minOrNull() ?: FPS_UNPACED
         return if (pip && mirrorRefreshLimit <= 0 && (limit <= 0 || limit > PIP_FPS)) PIP_FPS else limit
     }
+
+    /** The per-app rate Android holds this window to (Game Mode's FPS override), or 0 when the panel's rate applies. */
+    fun hostFrameCap(overrideHz: Float, panelHz: Float): Int =
+        if (overrideHz > 1f && panelHz - overrideHz > 1f) Math.round(overrideHz) else 0
 
     val upscalerChoices = listOf(
         2 to "Nearest", 0 to "Linear", 4 to "AMD FSR 1", 3 to "Snapdragon GSR",
@@ -2182,6 +2230,12 @@ object SessionPrefs {
         if (mode == SessionService.MODE_RUN && com.droiddeck.launcher.runtime.UserApps.launches(program) &&
             (resolutionChosen(context, SessionService.MODE_DESKTOP) || resolutionChosen(context, SessionService.MODE_DESKTOP, true))) SessionService.MODE_DESKTOP
         else prefMode(mode)
+
+    fun showGlassesShortcut(context: Context): Boolean = prefs(context).getBoolean("showGlassesShortcut", true)
+
+    fun setShowGlassesShortcut(context: Context, show: Boolean) {
+        prefs(context).edit().putBoolean("showGlassesShortcut", show).apply()
+    }
 
     fun pipAutoEnter(context: Context): Boolean = prefs(context).getBoolean("pipAutoEnter", true)
 
