@@ -1,0 +1,69 @@
+package com.droiddeck.launcher.frontend
+
+object RetroArchCores {
+    class System(val name: String, val folders: List<String>, val exts: Set<String>, val core: String, val covers: String? = null)
+
+    const val CORES_DIR = "/usr/lib/aarch64-linux-gnu/libretro"
+    private const val SUFFIX = "_libretro.so"
+    const val CHOICE = "retroarch:"
+    const val SYSTEM_DIR = "root/.config/retroarch/system"
+
+    // Only systems whose cores droiddeck-emulators installs.
+    val systems = listOf(
+        System("NES", listOf("nes", "famicom"), setOf("nes", "fds", "unf", "unif", "zip"), "nestopia", "Nintendo_-_Nintendo_Entertainment_System"),
+        System("SNES", listOf("snes", "sfc"), setOf("sfc", "smc", "fig", "swc", "zip"), "snes9x", "Nintendo_-_Super_Nintendo_Entertainment_System"),
+        System("Game Boy", listOf("gb"), setOf("gb", "zip"), "gambatte", "Nintendo_-_Game_Boy"),
+        System("Game Boy Color", listOf("gbc"), setOf("gbc", "gb", "zip"), "gambatte", "Nintendo_-_Game_Boy_Color"),
+        System("Game Boy Advance", listOf("gba"), setOf("gba", "zip"), "mgba", "Nintendo_-_Game_Boy_Advance"),
+        System("Genesis", listOf("genesis", "megadrive", "md"), setOf("md", "gen", "smd", "bin", "zip"), "genesis_plus_gx", "Sega_-_Mega_Drive_-_Genesis"),
+        System("Master System", listOf("mastersystem", "sms"), setOf("sms", "zip"), "genesis_plus_gx", "Sega_-_Master_System_-_Mark_III"),
+        System("Game Gear", listOf("gamegear", "gg"), setOf("gg", "zip"), "genesis_plus_gx", "Sega_-_Game_Gear"),
+        System("SG-1000", listOf("sg1000"), setOf("sg", "zip"), "genesis_plus_gx", "Sega_-_SG-1000"),
+        System("PC Engine", listOf("pcengine", "pce", "tg16"), setOf("pce", "zip"), "mednafen_pce_fast", "NEC_-_PC_Engine_-_TurboGrafx_16"),
+        System("Sega CD", listOf("segacd", "megacd"), setOf("cue", "chd", "iso", "m3u"), "genesis_plus_gx", "Sega_-_Mega-CD_-_Sega_CD"),
+        System("PC Engine CD", listOf("pcenginecd", "pcecd", "tgcd"), setOf("cue", "chd", "ccd", "m3u"), "mednafen_pce_fast", "NEC_-_PC_Engine_CD_-_TurboGrafx-CD"),
+        System("Virtual Boy", listOf("virtualboy", "vb"), setOf("vb", "vboy", "zip"), "mednafen_vb", "Nintendo_-_Virtual_Boy"),
+        System("WonderSwan", listOf("wonderswan", "wswan"), setOf("ws", "zip"), "mednafen_wswan", "Bandai_-_WonderSwan"),
+        System("WonderSwan Color", listOf("wonderswancolor", "wsc"), setOf("wsc", "zip"), "mednafen_wswan", "Bandai_-_WonderSwan_Color"),
+    )
+
+    val alternatives = listOf(
+        System("SNES", listOf("snes", "sfc"), setOf("sfc", "smc"), "bsnes_mercury_performance"),
+        System("Game Boy", listOf("gb"), setOf("gb"), "sameboy"),
+        System("Game Boy Color", listOf("gbc"), setOf("gbc", "gb"), "sameboy"),
+        System("DS", listOf("ds", "nds"), setOf("nds"), "desmume"),
+        System("PS1", listOf("ps1", "psx"), setOf("cue", "chd", "m3u", "pbp", "ccd"), "mednafen_psx"),
+    )
+
+    val folders: Set<String> = systems.flatMap { it.folders }.toSet()
+
+    private val firmware = mapOf(
+        "Sega CD" to listOf("bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"),
+        "PC Engine CD" to listOf("syscard3.pce"),
+    )
+
+    private val coreFirmware = mapOf("mednafen_psx" to listOf("scph5501.bin", "scph5500.bin", "scph5502.bin"))
+
+    fun firmware(system: System): List<String>? = coreFirmware[system.core] ?: firmware[system.name]
+
+    fun forFolder(folder: String): System? = folder.lowercase().let { name -> systems.firstOrNull { name in it.folders } }
+
+    fun chosen(folder: String, choice: String?): System? =
+        choice?.takeIf { it.startsWith(CHOICE) }?.removePrefix(CHOICE)?.let { core ->
+            val name = folder.lowercase()
+            (systems + alternatives).firstOrNull { it.core == core && name in it.folders }
+        }
+
+    fun forGame(guestPath: String, choice: String?): System? {
+        if (!guestPath.startsWith(RomScope.ROMS)) return null
+        val path = guestPath.removePrefix(RomScope.ROMS)
+        val folder = path.substringBefore('/', "")
+        val ext = path.substringAfterLast('.', "").lowercase()
+        return chosen(folder, choice)?.takeIf { ext in it.exts } ?: forFolder(folder)
+    }
+
+    fun corePath(core: String): String = "$CORES_DIR/$core$SUFFIX"
+
+    fun launchArgs(guestPath: String, core: String?): List<String> =
+        core?.let { listOf("-f", "-L", corePath(it), guestPath) } ?: listOf(guestPath)
+}

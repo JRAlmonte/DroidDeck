@@ -917,6 +917,11 @@ input_r_y_minus_axis = "-3"
 """
 
 
+RETROARCH_FOLDERS = {
+    "system_directory": "~/.config/retroarch/system",
+}
+
+
 RETROARCH_SYSTEM_CFG = "/etc/retroarch.cfg"
 RETROARCH_PACKAGED = {
     "assets_directory": "~/.config/retroarch/assets",
@@ -960,6 +965,7 @@ def retroarch():
         if retroarch_installed_cores(d):
             system.pop("libretro_directory", None)
         text = 'input_joypad_driver = "sdl2"\ninput_autodetect_enable = "true"\n'
+        text += "".join(f'{k} = "{v}"\n' for k, v in RETROARCH_FOLDERS.items())
         text += "".join(f'{k} = "{v}"\n' for k, v in system.items())
         seed(cfg, text, "RetroArch")
         return
@@ -992,6 +998,8 @@ def retroarch():
             lines[i] = 'input_joypad_driver = "sdl2"'
             changed = True
         key, value = cfg_value(l)
+        if key in RETROARCH_FOLDERS:
+            seen.add(key)
         if key in system and value is not None:
             seen.add(key)
         if (
@@ -1009,11 +1017,15 @@ def retroarch():
                 continue
             lines.append(f'{key} = "{value}"')
             changed = True
+    for key, value in RETROARCH_FOLDERS.items():
+        if key not in seen:
+            lines.append(f'{key} = "{value}"')
+            changed = True
     if changed:
         with open(cfg + ".tmp", "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
         os.replace(cfg + ".tmp", cfg)
-        print(f"droiddeck-pad-defaults: RetroArch: controller driver and packaged paths ({cfg})")
+        print(f"droiddeck-pad-defaults: RetroArch: controller driver, packaged paths and BIOS folder ({cfg})")
 
 
 SWITCH_PAD = "engine:sdl,port:0,guid:030000005e0400008e02000010010000,"

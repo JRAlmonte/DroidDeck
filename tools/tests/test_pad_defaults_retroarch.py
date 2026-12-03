@@ -209,13 +209,18 @@ class RetroArchDefaults(unittest.TestCase):
         self.run_script()
         self.assertEqual(config.read_text(), "custom controls\n")
 
-    def test_without_a_system_config_nothing_changes(self):
+    def test_without_a_system_config_only_the_system_folder_is_added(self):
         (self.tmp / "retroarch.system.cfg").unlink()
         self.cfg.parent.mkdir(parents=True)
         self.cfg.write_text(SAVED_DEFAULTS.replace("udev", "sdl2"))
         before = self.cfg.read_text()
         self.run_script()
-        self.assertEqual(self.cfg.read_text(), before)
+        after = self.cfg.read_text()
+        self.assertTrue(after.startswith(before), after)
+        added = {line.partition("=")[0].strip() for line in after[len(before):].splitlines()}
+        self.assertEqual({"system_directory"}, added)
+        self.run_script()
+        self.assertEqual(self.cfg.read_text(), after)
 
 
 if __name__ == "__main__":
