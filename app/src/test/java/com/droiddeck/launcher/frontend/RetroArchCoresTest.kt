@@ -25,12 +25,11 @@ class RetroArchCoresTest {
         assertEquals(listOf("/root/ROMs/misc/Game.bin"), Library.launchArgs("retroarch", "/root/ROMs/misc/Game.bin"))
     }
 
-    @Test fun aPickedCorePlaysTheGamesItTakes() {
-        assertEquals("sameboy", RetroArchCores.forGame("/root/ROMs/gb/Game.gb", "retroarch:sameboy")?.core)
-        assertEquals("gambatte", RetroArchCores.forGame("/root/ROMs/gb/Game.zip", "retroarch:sameboy")?.core)
-        assertEquals("gambatte", RetroArchCores.forGame("/root/ROMs/gb/Game.gb", "duckstation")?.core)
-        assertEquals("mednafen_psx", RetroArchCores.forGame("/root/ROMs/psx/Game.chd", "retroarch:mednafen_psx")?.core)
-        assertNull(RetroArchCores.forGame("/root/Storage/Game.sfc", null))
+    @Test fun aPickedCoreMustPlayTheFolder() {
+        assertEquals("sameboy", RetroArchCores.chosen("gb", "retroarch:sameboy")?.core)
+        assertEquals("mednafen_psx", RetroArchCores.chosen("PSX", "retroarch:mednafen_psx")?.core)
+        assertNull(RetroArchCores.chosen("gba", "retroarch:sameboy"))
+        assertNull(RetroArchCores.chosen("gb", "duckstation"))
     }
 
     @Test fun aSystemNamesTheBiosItsGamesNeed() {

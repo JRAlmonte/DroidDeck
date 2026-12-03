@@ -54,14 +54,6 @@ object RetroArchCores {
             (systems + alternatives).firstOrNull { it.core == core && name in it.folders }
         }
 
-    fun forGame(guestPath: String, choice: String?): System? {
-        if (!guestPath.startsWith(RomScope.ROMS)) return null
-        val path = guestPath.removePrefix(RomScope.ROMS)
-        val folder = path.substringBefore('/', "")
-        val ext = path.substringAfterLast('.', "").lowercase()
-        return chosen(folder, choice)?.takeIf { ext in it.exts } ?: forFolder(folder)
-    }
-
     fun corePath(core: String): String = "$CORES_DIR/$core$SUFFIX"
 
     fun launchArgs(guestPath: String, core: String?): List<String> =

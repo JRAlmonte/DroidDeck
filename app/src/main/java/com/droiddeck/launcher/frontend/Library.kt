@@ -45,7 +45,7 @@ object Library {
     class Emulator(
         val id: String, val name: String, val system: String, val program: String, val installed: Boolean, val games: List<Rom>,
         val args: List<String> = emptyList(), val romArgs: List<String> = emptyList(), val icon: Any? = null, val appKey: String? = null,
-        val flatpak: String? = null,
+        val flatpak: String? = null, val plays: List<SystemPlay> = emptyList(),
     ) {
         val builtIn: Boolean get() = appKey == null && flatpak == null
         val art: Any? get() = if (builtIn) iconRes else icon
@@ -359,34 +359,88 @@ object Library {
     fun emulators(context: Context, apps: List<com.droiddeck.launcher.runtime.UserApps.App> = emptyList(), installedPackage: (String) -> Boolean): List<Emulator> {
         val romsRoot = SessionPrefs.romsDir(context).takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isDirectory }
         val linked = appEmulators(apps)
-        val appFolders = linked.flatMap { it.system.folders }.filter { folder ->
-            specs.none { s -> (folder in s.folders || (s.id == "retroarch" && folder in RetroArchCores.folders)) && installedPackage(installedIds.getValue(s.id)) }
-        }.toSet()
-        return specs.map { spec ->
-            val games = ArrayList<Rom>()
-            if (romsRoot != null && spec.exts.isNotEmpty()) {
-                val systemDirs = romsRoot.listFiles { f -> f.isDirectory && f.name.lowercase() in spec.folders && f.name.lowercase() !in appFolders }.orEmpty().toList()
-                val dirs = LinkedHashSet<File>()
-                for (top in systemDirs) top.walkTopDown().maxDepth(3).onEnter { it.name.lowercase() !in firmwareFolders }
-                    .filter { it.isDirectory }.forEach { dirs.add(it) }
-                dirs.add(romsRoot)
-                romsRoot.listFiles { f -> f.isDirectory && f.name.lowercase() !in systemFolders }?.forEach { dirs.add(it) }
-                games.addAll(scan(romsRoot, spec.id, dirs.associateWith { spec.exts }))
+        val ready = { id: String -> installedPackage(installedIds.getValue(id)) }
+        val listed = LinkedHashMap<String, MutableList<Rom>>()
+        specs.forEach { listed[it.id] = ArrayList() }
+        linked.forEach { listed[appEmulatorId(it.app.key)] = ArrayList() }
+        val plays = HashMap<String, MutableList<SystemPlay>>()
+        if (romsRoot != null) {
+            for (top in romsRoot.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name.lowercase() }) {
+                val system = systemFor(top.name) ?: continue
+                val key = system.folders.first()
+                val runners = runners(top.name, linked, ready)
+                val choice = RomPrefs.get(context, EMULATOR_CHOICE, "system:$key")
+                val owner = runners.firstOrNull { it.key == choice } ?: runners.firstOrNull() ?: fallbackRunner(top.name) ?: continue
+                plays.getOrPut(owner.emulatorId) { ArrayList() }.let { list -> if (list.none { it.key == key }) list.add(SystemPlay(key, system.name, runners, owner.key)) }
+                val exts = runners.flatMap { it.exts }.toSet() + owner.exts
+                for (dir in below(top)) {
+                    if (key == "ps3" && File(dir, "PS3_GAME").isDirectory) {
+                        listed.getValue(owner.emulatorId).add(Rom(displayTitle(dir.name), dir, ROMS + dir.relativeTo(romsRoot).path, owner.emulatorId,
+                            art = File(dir, "PS3_GAME/ICON0.PNG").takeIf { it.isFile }))
+                        continue
+                    }
+                    for (f in gameFiles(dir, exts)) {
+                        val rel = f.relativeTo(romsRoot).path
+                        val ext = f.extension.lowercase()
+                        val runner = RomPrefs.get(context, EMULATOR_CHOICE, "rom:$rel")?.let { k -> runners.firstOrNull { it.key == k } }?.takeIf { ext in it.exts }
+                            ?: owner.takeIf { ext in it.exts } ?: continue
+                        listed.getValue(runner.emulatorId).add(Rom(gameTitle(f), f, ROMS + rel, runner.emulatorId, core = runner.core))
+                    }
+                }
             }
-            if (romsRoot != null && spec.id == "retroarch") games.addAll(retroArchGames(context, romsRoot, appFolders))
-            if (spec.id == "rpcs3") games.addAll(rpcs3Installed(context))
-            val withArt = games.map { g -> if (g.art != null) g else CoverArt.cached(context, g)?.let { Rom(g.name, g.hostPath, g.guestPath, g.emulatorId, it, g.core) } ?: g }
-            Emulator(spec.id, spec.name, spec.system, spec.program, installedPackage(installedIds.getValue(spec.id)), withArt)
+            val loose = listOf(romsRoot) + romsRoot.listFiles { f -> f.isDirectory && f.name.lowercase() !in systemFolders }.orEmpty()
+            for (spec in specs.filter { it.exts.isNotEmpty() }) for (dir in loose) {
+                if (spec.id == "rpcs3" && dir != romsRoot && File(dir, "PS3_GAME").isDirectory) {
+                    listed.getValue(spec.id).add(Rom(displayTitle(dir.name), dir, ROMS + dir.relativeTo(romsRoot).path, spec.id,
+                        art = File(dir, "PS3_GAME/ICON0.PNG").takeIf { it.isFile }))
+                    continue
+                }
+                gameFiles(dir, spec.exts).forEach { f -> listed.getValue(spec.id).add(Rom(gameTitle(f), f, ROMS + f.relativeTo(romsRoot).path, spec.id)) }
+            }
+        }
+        listed.getValue("rpcs3").addAll(rpcs3Installed(context))
+        fun withArt(games: List<Rom>) = games.map { g -> if (g.art != null) g else CoverArt.cached(context, g)?.let { Rom(g.name, g.hostPath, g.guestPath, g.emulatorId, it, g.core) } ?: g }
+        return specs.map { spec ->
+            Emulator(spec.id, spec.name, spec.system, spec.program, ready(spec.id), withArt(listed.getValue(spec.id)), plays = plays[spec.id].orEmpty())
         } + linked.map { l ->
-            val dirs = LinkedHashMap<File, Set<String>>()
-            romsRoot?.listFiles { f -> f.isDirectory && f.name.lowercase() in l.system.folders && f.name.lowercase() in appFolders }.orEmpty()
-                .sortedBy { it.name.lowercase() }.forEach { top -> below(top).forEach { dirs[it] = l.system.exts } }
             val id = appEmulatorId(l.app.key)
-            val games = romsRoot?.let { scan(it, id, dirs) }.orEmpty()
-                .map { g -> CoverArt.cached(context, g)?.let { Rom(g.name, g.hostPath, g.guestPath, g.emulatorId, it) } ?: g }
-            Emulator(id, l.app.name, l.system.name, l.app.program, true, games, l.app.args, l.romArgs, l.app.icon, l.app.key)
+            Emulator(id, l.app.name, l.system.name, l.app.program, true, withArt(listed.getValue(id)), l.app.args, l.romArgs, l.app.icon, l.app.key,
+                plays = plays[id].orEmpty())
         } + flathubOffers(linked)
     }
+
+    class Runner(val key: String, val emulatorId: String, val name: String, val exts: Set<String>, val core: String? = null)
+
+    class SystemPlay(val key: String, val name: String, val runners: List<Runner>, val chosen: String)
+
+    internal fun runners(folder: String, linked: List<AppEmulator>, ready: (String) -> Boolean): List<Runner> {
+        val name = folder.lowercase()
+        fun cores(list: List<RetroArchCores.System>) = if (!ready("retroarch")) emptyList() else list.filter { name in it.folders }
+            .map { Runner(RetroArchCores.CHOICE + it.core, "retroarch", "RetroArch · ${it.core}", it.exts, it.core) }
+        return specs.filter { it.exts.isNotEmpty() && name in it.folders && ready(it.id) }.map { Runner(it.id, it.id, it.name, it.exts) } +
+            cores(RetroArchCores.systems) +
+            linked.filter { name in it.system.folders }.map { Runner(appEmulatorId(it.app.key), appEmulatorId(it.app.key), it.app.name, it.system.exts) } +
+            cores(RetroArchCores.alternatives)
+    }
+
+    private fun fallbackRunner(folder: String): Runner? {
+        val name = folder.lowercase()
+        specs.firstOrNull { it.exts.isNotEmpty() && name in it.folders }?.let { return Runner(it.id, it.id, it.name, it.exts) }
+        return RetroArchCores.forFolder(name)?.let { Runner(RetroArchCores.CHOICE + it.core, "retroarch", "RetroArch · ${it.core}", it.exts, it.core) }
+    }
+
+    fun chooseForSystem(context: Context, systemKey: String, runnerKey: String?) =
+        RomPrefs.set(context, EMULATOR_CHOICE, "system:$systemKey", runnerKey)
+
+    fun chooseForGame(context: Context, rom: Rom, runnerKey: String?) =
+        RomScope.forGame(rom.guestPath).game?.let { RomPrefs.set(context, EMULATOR_CHOICE, it, runnerKey) }
+
+    fun gameChoice(context: Context, rom: Rom): String? =
+        RomScope.forGame(rom.guestPath).game?.let { RomPrefs.get(context, EMULATOR_CHOICE, it) }
+
+    private const val ROMS = "/root/ROMs/"
+
+    private fun gameTitle(f: File) = displayTitle(f.nameWithoutExtension.removeSuffix(".dec"))
 
     private fun flathubOffers(linked: List<AppEmulator>): List<Emulator> =
         EmulatorCatalog.all.filter { entry -> linked.none { it.catalogId == entry.id } && specs.none { it.name.equals(entry.name, ignoreCase = true) } }
@@ -423,39 +477,12 @@ object Library {
 
     private fun below(top: File) = top.walkTopDown().maxDepth(3).onEnter { it.name.lowercase() !in firmwareFolders }.filter { it.isDirectory }
 
-    private fun scan(romsRoot: File, emulatorId: String, dirs: Map<File, Set<String>>): List<Rom> {
-        val games = ArrayList<Rom>()
-        for ((dir, exts) in dirs) {
-            if (emulatorId == "rpcs3" && File(dir, "PS3_GAME").isDirectory) {
-                val rel = dir.relativeTo(romsRoot).path
-                games.add(Rom(displayTitle(dir.name), dir, "/root/ROMs/$rel", emulatorId,
-                    art = File(dir, "PS3_GAME/ICON0.PNG").takeIf { it.isFile }))
-                continue
-            }
-            val files = dir.listFiles()?.sortedBy { it.name.lowercase() }.orEmpty()
-            val parts = files.filter { it.isFile && it.extension.lowercase() in sheetExts }.flatMap(::sheetParts).toSet()
-            files.forEach { f ->
-                val ext = f.extension.lowercase()
-                if (f.isFile && ext in exts && f.name.lowercase() !in parts &&
-                    !(ext == "bin" && File(dir, f.nameWithoutExtension + ".cue").isFile)) {
-                    val rel = f.relativeTo(romsRoot).path
-                    games.add(Rom(displayTitle(f.nameWithoutExtension.removeSuffix(".dec")), f, "/root/ROMs/$rel", emulatorId))
-                }
-            }
-        }
-        return games
-    }
-
-    private fun retroArchGames(context: Context, romsRoot: File, appFolders: Set<String>): List<Rom> {
-        val dirs = LinkedHashMap<File, Set<String>>()
-        romsRoot.listFiles { f -> f.isDirectory && f.name.lowercase() !in appFolders }.orEmpty().sortedBy { it.name.lowercase() }.forEach { top ->
-            val system = RetroArchCores.forFolder(top.name) ?: return@forEach
-            below(top).forEach { dirs[it] = system.exts + RetroArchCores.alternatives.filter { a -> a.folders == system.folders }.flatMap { a -> a.exts } }
-        }
-        return scan(romsRoot, "retroarch", dirs).mapNotNull { rom ->
-            val choice = RomPrefs.resolve(context, EMULATOR_CHOICE, RomScope.forGame(rom.guestPath).keys)
-            val core = RetroArchCores.forGame(rom.guestPath, choice)?.takeIf { rom.hostPath.extension.lowercase() in it.exts } ?: return@mapNotNull null
-            Rom(rom.name, rom.hostPath, rom.guestPath, rom.emulatorId, rom.art, core.core)
+    private fun gameFiles(dir: File, exts: Set<String>): List<File> {
+        val files = dir.listFiles()?.sortedBy { it.name.lowercase() }.orEmpty()
+        val parts = files.filter { it.isFile && it.extension.lowercase() in sheetExts }.flatMap(::sheetParts).toSet()
+        return files.filter { f ->
+            val ext = f.extension.lowercase()
+            f.isFile && ext in exts && f.name.lowercase() !in parts && !(ext == "bin" && File(dir, f.nameWithoutExtension + ".cue").isFile)
         }
     }
 

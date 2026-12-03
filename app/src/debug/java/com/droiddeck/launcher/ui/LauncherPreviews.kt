@@ -160,6 +160,8 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("bottom-panel-bar") { BottomPanelBar() },
     PreviewCase("performance") { Performance() },
     PreviewCase("desktop-emulators") { Launcher("desktop", emulators = sampleEmulators) },
+    PreviewCase("emulator-page-systems") { Launcher("emu:duckstation", emulators = sampleEmulators) },
+    PreviewCase("rom-page-emulator") { Launcher("rom:duckstation:1", emulators = sampleEmulators) },
     PreviewCase("emulator-page-flathub") { Launcher("emu:flathub-azahar", emulators = sampleEmulators) },
     PreviewCase("emulator-page-linked-app") { Launcher("emu:" + com.droiddeck.launcher.frontend.Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), emulators = sampleEmulators) },
 )
