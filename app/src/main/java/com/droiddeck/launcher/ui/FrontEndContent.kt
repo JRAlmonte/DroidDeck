@@ -379,13 +379,16 @@ private fun Content(
                                     SheetChips(labels, if (system == null) 0 else systems.indexOf(system) + 1) { i -> system = if (i == 0) null else systems[i - 1] }
                                 }
                                 val shown = e.games.withIndex().filter { system == null || romSystem(it.value) == system }
+                                var all by rememberSaveable(e.id) { mutableStateOf(false) }
                                 ArtGrid(shown.map { (index, g) ->
                                     val key = "rom:${e.id}:$index"
                                     Tile(g.name, if (g.art != null) stringResource(R.string.content_rom_installed) else g.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, g.art, key, e.iconRes.takeIf { e.builtIn }) {
                                         TileBounds.mark(key, g.art ?: e.art, 12f * density)
                                         onSelect(key)
                                     }
-                                }, wide = e.games.none { it.art != null })
+                                }, wide = e.games.none { it.art != null }, rows = if (all) Int.MAX_VALUE else 2, more = {
+                                    SecondaryButton(stringResource(R.string.emu_games_all, shown.size)) { all = true }
+                                })
                             }
                         }
                         if (e.plays.any { it.runners.size > 1 }) Rise(6) { EmulatorSystemsGroup(e, a, onSelect) }
