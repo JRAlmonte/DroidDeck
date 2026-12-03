@@ -122,4 +122,25 @@ class OrientationTest {
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, SessionPrefs.orientation(context))
     }
 
+    @Test fun aSwitchGameIsLandscapeOnANarrowScreenWhateverTheSetting() {
+        val switch = listOf("rom:switch/Ikaruga.nsp", "system:switch")
+        val ds = listOf("rom:nds/Game.nds", "system:ds")
+        fun screen(smallestWidthDp: Int) = context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply {
+            orientation = android.content.res.Configuration.ORIENTATION_PORTRAIT
+            this.smallestScreenWidthDp = smallestWidthDp
+        })
+        val folded = screen(360)
+        val unfolded = screen(724)
+        for ((value, _) in SessionPrefs.orientationOptions) {
+            SessionPrefs.setOrientation(context, value)
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.windowOrientation(folded, true, 360, romScope = switch))
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.sessionOrientation(folded, switch))
+            assertFalse(SessionPrefs.portrait(folded, romScope = switch))
+            assertEquals(value, SessionPrefs.windowOrientation(unfolded, true, 724, romScope = switch))
+            assertEquals(value, SessionPrefs.windowOrientation(folded, false, 360, romScope = ds))
+        }
+        SessionPrefs.setOrientation(context, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        assertTrue(SessionPrefs.portrait(unfolded, romScope = switch))
+        assertTrue(SessionPrefs.portrait(folded, romScope = ds))
+    }
 }

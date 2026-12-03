@@ -93,7 +93,19 @@ object SessionPrefs {
         prefs(context).edit().putInt("orientation", orientation).apply()
     }
 
-    fun windowOrientation(context: Context, followScreen: Boolean, smallestWidthDp: Int, mode: String? = null): Int {
+    // A narrow portrait screen shows a fixed-shape picture as a strip. An unfolded inner screen is nearly square: Android
+    // letterboxes a landscape request there instead of rotating.
+    private fun landscapeLocked(romScope: List<String>, smallestWidthDp: Int) =
+        SessionDisplay.gameSize(romScope) != null && smallestWidthDp < SessionDisplay.UNFOLDED_MIN_DP
+
+    fun sessionOrientation(context: Context, romScope: List<String>, mode: String? = null): Int =
+        if (landscapeLocked(romScope, context.resources.configuration.smallestScreenWidthDp)) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else orientation(context, mode)
+
+    fun windowOrientation(
+        context: Context, followScreen: Boolean, smallestWidthDp: Int, mode: String? = null, romScope: List<String> = emptyList(),
+    ): Int {
+        if (landscapeLocked(romScope, smallestWidthDp)) return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         val modeKey = when (mode) {
             "steam", SessionService.MODE_STEAM, SessionService.MODE_RUN -> "orientation.steam"
             "desktop", SessionService.MODE_DESKTOP -> "orientation.desktop"
@@ -105,7 +117,7 @@ object SessionPrefs {
             ActivityInfo.SCREEN_ORIENTATION_USER else orientation(context)
     }
 
-    fun portrait(context: Context, mode: String? = null): Boolean = when (orientation(context, mode)) {
+    fun portrait(context: Context, mode: String? = null, romScope: List<String> = emptyList()): Boolean = when (sessionOrientation(context, romScope, mode)) {
         ActivityInfo.SCREEN_ORIENTATION_PORTRAIT -> true
         ActivityInfo.SCREEN_ORIENTATION_USER ->
             context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
@@ -946,7 +958,7 @@ object SessionPrefs {
     }
 
 
-    private val picturePositions = setOf("center", "top", "bottom", "left", "right")
+    val picturePositions = setOf("center", "top", "bottom", "left", "right")
 
     private fun picturePositionKey(portrait: Boolean) =
         if (portrait) "picturePosition.portrait" else "picturePosition.landscape"
@@ -961,6 +973,13 @@ object SessionPrefs {
     fun setPicturePosition(context: Context, portrait: Boolean, position: String) {
         require(position in picturePositions)
         prefs(context).edit().putString(picturePositionKey(portrait), position).apply()
+    }
+
+    fun runPicturePosition(context: Context): String =
+        prefs(context).getString("picturePosition.run", null)?.takeIf { it in picturePositions } ?: "center"
+
+    fun setRunPicturePosition(context: Context, position: String) {
+        prefs(context).edit().putString("picturePosition.run", position.takeIf { it in picturePositions } ?: "center").apply()
     }
 
     fun integerScaling(context: Context): Boolean =

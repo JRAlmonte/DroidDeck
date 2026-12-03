@@ -67,4 +67,17 @@ class RomPrefsTest {
         assertEquals(listOf("DROIDDECK_3DS_LAYOUT=6", "DROIDDECK_3DS_CUSTOM=$rects"), RomPrefs.env(saved::get, keys))
         assertFalse(RomPrefs.Setting.N3DS_SCREENS.hasChooser)
     }
+
+    @Test fun aGamesPicturePositionComesBeforeItsSystemsAndTheRunDefault() {
+        assertEquals("center", RomPrefs.picturePosition(app, keys))
+        com.droiddeck.launcher.session.SessionPrefs.setRunPicturePosition(app, "left")
+        assertEquals("center", com.droiddeck.launcher.session.SessionPrefs.picturePosition(app))
+        assertEquals("left", RomPrefs.picturePosition(app, keys))
+        RomPrefs.set(app, RomPrefs.PICTURE, "system:ps1", "top")
+        assertEquals("top", RomPrefs.picturePosition(app, keys))
+        RomPrefs.set(app, RomPrefs.PICTURE, "rom:psx/Doom.chd", "bottom")
+        assertEquals("bottom", RomPrefs.picturePosition(app, keys))
+        RomPrefs.set(app, RomPrefs.PICTURE, "rom:psx/Doom.chd", "sideways")
+        assertEquals("top", RomPrefs.picturePosition(app, keys))
+    }
 }

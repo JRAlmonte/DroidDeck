@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.droiddeck.launcher.R
@@ -129,6 +130,13 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("frosted-step-out") { FrostedStepOut() },
     PreviewCase("session-menu-controller") { SessionMenu(SessionDrawerPage.CONTROLLER) },
     PreviewCase("session-menu-display") { SessionMenu(SessionDrawerPage.DISPLAY) },
+    PreviewCase("session-menu-run-picture") {
+        PreviewHost {
+            SettingsGroup(stringResource(R.string.display_image_scaling)) {
+                RunPicturePositionRows(rememberMenuHost(), listOf("rom:snes/Chrono Trigger.sfc", "system:snes"), { Modifier }) {}
+            }
+        }
+    },
     PreviewCase("session-menu-hud") { SessionMenu(SessionDrawerPage.HUD) },
     PreviewCase("session-menu-session") { SessionMenu(SessionDrawerPage.SESSION) },
     PreviewCase("session-menu-desktop") { SessionMenu(SessionDrawerPage.CONTROLLER, steam = false, desktop = true) },

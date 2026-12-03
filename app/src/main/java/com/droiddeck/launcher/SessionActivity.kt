@@ -183,6 +183,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     private fun picturePortrait(config: android.content.res.Configuration = resources.configuration): Boolean =
         config.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+    private var runPicturePosition by mutableStateOf("center")
     private var integerScaling by mutableStateOf(false)
     private var gameZoom by mutableStateOf(SessionState.gameZoom)
     private var avoidNotch = false
@@ -220,9 +221,11 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     private fun applyGameAlignment() {
         if (!CompositorHost.isStarted) return
-        val active = SessionState.mode == SessionService.MODE_STEAM &&
+        val steam = SessionState.mode == SessionService.MODE_STEAM
+        val placed = (steam || SessionState.mode == SessionService.MODE_RUN) &&
             !pipUi && !isInPictureInPictureMode && !activeCardboard.enabled
-        val alignment = if (!active) ALIGN_CENTER else when (picturePosition) {
+        val active = steam && placed
+        val alignment = if (!placed) ALIGN_CENTER else when (if (steam) picturePosition else runPicturePosition) {
             "top" -> ALIGN_PICTURE_TOP
             "bottom" -> ALIGN_PICTURE_BOTTOM
             "left" -> ALIGN_PICTURE_LEFT
@@ -1246,7 +1249,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
                     dismissFieldKeyboard()
                 }
             }
-            androidx.compose.runtime.LaunchedEffect(picturePosition, integerScaling, SessionState.running, pipUi, cardboard.enabled) { applyGameAlignment() }
+            androidx.compose.runtime.LaunchedEffect(picturePosition, runPicturePosition, integerScaling, SessionState.running, pipUi, cardboard.enabled) { applyGameAlignment() }
             DroidDeckTheme {
             if (pipUi) {
                 if (SessionState.suspended) androidx.compose.foundation.layout.Box(
@@ -1631,6 +1634,11 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
                 SessionPrefs.linuxDriver(this@SessionActivity)),
             direct = noSteamSession(),
             romScope = romScope(),
+            runPictureOn = SessionState.mode == SessionService.MODE_RUN,
+            onRunPicture = {
+                runPicturePosition = com.droiddeck.launcher.frontend.RomPrefs.picturePosition(this@SessionActivity, romScope())
+                applyGameAlignment()
+            },
             title = if (SessionState.mode == SessionService.MODE_RUN)
                 com.droiddeck.launcher.frontend.Library.nameForProgram(SessionState.program) ?: getString(R.string.session_title_game) else null,
             isHomeApp = isHomeApp,
@@ -2803,6 +2811,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         unfoldedControls = SessionPrefs.unfoldedControls(this)
         unfoldedControlsWithController = SessionPrefs.unfoldedControlsWithController(this)
         picturePosition = SessionPrefs.picturePosition(this, picturePortrait())
+        runPicturePosition = com.droiddeck.launcher.frontend.RomPrefs.picturePosition(this, romScope())
         integerScaling = SessionPrefs.integerScaling(this)
         avoidNotch = SessionPrefs.avoidNotch(this)
         applyNotchInset()
@@ -3224,7 +3233,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         WaylandCompositor.nativeResizeOutput(size.first, size.second)
     }
 
-    private fun followPortrait(): Boolean = glassesScreen == null && SessionPrefs.portrait(this, SessionState.mode)
+    private fun followPortrait(): Boolean = glassesScreen == null && SessionPrefs.portrait(this, SessionState.mode, romScope())
 
     private fun applyFollowChoice() {
         val scale = SessionState.followScales.let { if (followPortrait()) it.second else it.first }
@@ -3233,7 +3242,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     }
 
     private fun applyFollowOrientation(config: android.content.res.Configuration) {
-        val wanted = SessionPrefs.windowOrientation(this, SessionState.followScreen, config.smallestScreenWidthDp, SessionState.mode)
+        val wanted = SessionPrefs.windowOrientation(this, SessionState.followScreen, config.smallestScreenWidthDp, SessionState.mode, romScope())
         if (requestedOrientation != wanted) requestedOrientation = wanted
     }
 
@@ -3297,17 +3306,19 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     private fun displayMode(): String = SessionPrefs.displayMode(this,
         intent.getStringExtra(SessionService.EXTRA_MODE) ?: SessionService.MODE_STEAM, intent.getStringExtra(SessionService.EXTRA_PROGRAM))
 
-    private fun portraitOutput(): Boolean = SessionPrefs.portrait(this, SessionState.mode) && !controlsBelowWanted()
+    private fun portraitOutput(): Boolean = SessionPrefs.portrait(this, SessionState.mode, romScope()) && !controlsBelowWanted()
 
     private fun outputSize(): Pair<Int, Int> =
         com.droiddeck.launcher.session.SessionDisplay.resolveChoice(com.droiddeck.launcher.session.SessionDisplay.panelSize(this),
             resolutionChoice(), portraitOutput())
 
-    private fun resolutionChoice(portrait: Boolean = SessionPrefs.portrait(this, SessionState.mode)): String {
+    private fun resolutionChoice(portrait: Boolean = SessionPrefs.portrait(this, SessionState.mode, romScope())): String {
         val mode = displayMode()
         val program = intent.getStringExtra(SessionService.EXTRA_PROGRAM)
-        return if (intent.getStringExtra(SessionService.EXTRA_MODE) == SessionService.MODE_RUN &&
-            Library.drawsAtPanel(program) && !SessionPrefs.resolutionChosen(this, mode, portrait))
+        val run = intent.getStringExtra(SessionService.EXTRA_MODE) == SessionService.MODE_RUN
+        val game = com.droiddeck.launcher.session.SessionDisplay.gameSize(romScope())
+        return if (run && game != null && !SessionPrefs.resolutionChosen(this, mode, portrait)) "${game.first}x${game.second}"
+        else if (run && Library.drawsAtPanel(program) && !SessionPrefs.resolutionChosen(this, mode, portrait))
             com.droiddeck.launcher.session.SessionDisplay.MATCH_SCREEN
         else SessionPrefs.resolutionChoice(this, mode, com.droiddeck.launcher.session.SessionDisplay.panelSize(this), portrait)
     }
@@ -5059,8 +5070,15 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     fun inputWindowShown(displayId: Int) { inputWindowDisplays += displayId }
 
-    internal fun romScope(): List<String> = if (SessionState.mode != SessionService.MODE_RUN) emptyList()
-        else com.droiddeck.launcher.frontend.RomScope.of(SessionState.program, SessionState.programArgs)?.keys.orEmpty()
+    // SessionEvents.begin clears the program until the service starts, so a session starting now reads it from the intent.
+    internal fun romScope(): List<String> {
+        val starting = SessionState.program == null
+        val mode = if (starting) intent.getStringExtra(SessionService.EXTRA_MODE) else SessionState.mode
+        if (mode != SessionService.MODE_RUN) return emptyList()
+        val program = if (starting) intent.getStringExtra(SessionService.EXTRA_PROGRAM) else SessionState.program
+        val args = if (starting) intent.getStringArrayExtra(SessionService.EXTRA_PROGRAM_ARGS)?.toList().orEmpty() else SessionState.programArgs
+        return com.droiddeck.launcher.frontend.RomScope.of(program, args)?.keys.orEmpty()
+    }
 
     fun inputWindowClosed(displayId: Int) {
         inputWindowDisplays -= displayId

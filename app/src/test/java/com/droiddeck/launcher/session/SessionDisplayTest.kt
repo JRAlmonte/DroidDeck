@@ -189,4 +189,16 @@ class SessionDisplayTest {
         assertFalse(SessionPrefs.upscalerHasSharpness(2))
         for (mode in 3..8) assertTrue(SessionPrefs.upscalerHasSharpness(mode))
     }
+
+    @Test fun aOneScreenSystemRunsOnAScreenOfItsPictureShape() {
+        assertEquals(1920 to 1080, SessionDisplay.gameSize(listOf("rom:switch/Ikaruga.nsp", "system:switch")))
+        assertEquals(1440 to 1080, SessionDisplay.gameSize(com.droiddeck.launcher.frontend.RomScope.forGame("/root/ROMs/psx/Crisis.chd").keys))
+        assertEquals(1620 to 1080, SessionDisplay.gameSize(listOf("system:gba")))
+        assertEquals(1200 to 1080, SessionDisplay.gameSize(listOf("system:gbc")))
+        assertEquals(1852 to 1080, SessionDisplay.gameSize(listOf("system:virtualboy")))
+        assertNull(SessionDisplay.gameSize(listOf("rom:ds/Game.nds", "system:ds")))
+        assertNull(SessionDisplay.gameSize(listOf("system:3ds")))
+        assertNull(SessionDisplay.gameSize(listOf("rom:switch")))
+        assertNull(SessionDisplay.gameSize(emptyList()))
+    }
 }
