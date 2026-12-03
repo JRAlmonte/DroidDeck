@@ -1,0 +1,51 @@
+package com.droiddeck.launcher.frontend
+
+import java.io.File
+import java.nio.file.Files
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class EmulatorFilesTest {
+    private val rootfs = Files.createTempDirectory("rootfs").toFile()
+    private val roms = Files.createTempDirectory("roms").toFile()
+
+    private fun put(base: File, path: String) = File(base, path).apply { parentFile!!.mkdirs(); writeText("x") }
+
+    private fun ryujinx(flatpak: Boolean) = Library.Emulator(
+        "app-x", "Ryujinx", "Switch", "", true, emptyList(),
+        appKey = if (flatpak) "flatpak:io.github.ryubing.Ryujinx" else "appimage:ryujinx", catalog = "ryujinx",
+    )
+
+    private fun states(e: Library.Emulator): List<Triple<String?, Boolean, Boolean>> = EmulatorFiles.status(rootfs, roms, e).map { Triple(it.need.name, it.found, it.installed) }
+
+    @Test fun aSwitchEmulatorShowsWhatTheBiosFolderHoldsAndWhatItHasAlready() {
+        assertEquals(listOf(Triple("prod.keys", false, false), Triple(null, false, false)), states(ryujinx(true)))
+        put(roms, "Switch/BIOS/prod.keys")
+        put(roms, "switch/bios/Firmware.zip")
+        assertEquals(listOf(Triple("prod.keys", true, false), Triple(null, true, false)), states(ryujinx(true)))
+        put(rootfs, "root/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx/system/prod.keys")
+        put(rootfs, "root/.config/Ryujinx/bis/system/Contents/registered/a.nca/00")
+        assertEquals(listOf(Triple("prod.keys", true, true), Triple(null, true, false)), states(ryujinx(true)))
+        assertEquals(listOf(Triple("prod.keys", true, false), Triple(null, true, true)), states(ryujinx(false)))
+    }
+
+    @Test fun aForkOfEdenKeepsItsFilesUnderItsOwnName() {
+        val citron = Library.Emulator("app-c", "Citron", "Switch", "", true, emptyList(), appKey = "appimage:citron", catalog = "eden")
+        assertEquals("root/.local/share/citron/keys", EmulatorFiles.needs(citron).first().target)
+    }
+
+    @Test fun rpcs3sFirmwareIsInstalledFromInsideIt() {
+        put(roms, "ps3/bios/PS3UPDAT.PUP")
+        val rpcs3 = Library.Emulator("rpcs3", "RPCS3", "PS3", "", true, emptyList())
+        assertEquals(listOf(Triple(null, false, false)), states(rpcs3))
+        assertEquals(true, EmulatorFiles.needs(rpcs3).single().inApp)
+    }
+
+    @Test fun retroArchNeedsTheBiosOfTheSystemsItPlays() {
+        val play = Library.SystemPlay("segacd", "Sega CD", listOf(Library.Runner("retroarch:genesis_plus_gx", "retroarch", "RetroArch", setOf("cue"), "genesis_plus_gx")), "retroarch:genesis_plus_gx")
+        val snes = Library.SystemPlay("snes", "SNES", listOf(Library.Runner("retroarch:snes9x", "retroarch", "RetroArch", setOf("sfc"), "snes9x")), "retroarch:snes9x")
+        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(snes, play))
+        put(roms, "megacd/bios/bios_CD_E.bin")
+        assertEquals(listOf(Triple("Sega CD", true, false)), states(e))
+    }
+}

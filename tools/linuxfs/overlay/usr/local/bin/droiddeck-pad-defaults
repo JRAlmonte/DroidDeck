@@ -2,8 +2,11 @@
 import glob
 import json
 import os
+import re
+import shutil
 import sys
 import time
+import zipfile
 
 HOME = os.environ.get("HOME", "/root")
 CONFIG = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
@@ -1538,8 +1541,180 @@ def tuning():
             print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
 
 
+BIOS_NAMES = ("bios", "BIOS", "firmware")
+
+
+def held_folders(names):
+    found = []
+    tops = sorted(os.listdir(ROMS)) if os.path.isdir(ROMS) else []
+    for top in tops:
+        if top.lower() not in names:
+            continue
+        for b in BIOS_NAMES:
+            d = os.path.join(ROMS, top, b)
+            if os.path.isdir(d) and d not in found:
+                found.append(d)
+    return found
+
+
+def held_file(held, name):
+    for d in held:
+        p = os.path.join(d, name)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def same_file(a, b):
+    if not os.path.isfile(b) or os.path.getsize(a) != os.path.getsize(b):
+        return False
+    with open(a, "rb") as fa, open(b, "rb") as fb:
+        while True:
+            x, y = fa.read(1 << 20), fb.read(1 << 20)
+            if x != y:
+                return False
+            if not x:
+                return True
+
+
+def put_file(src, target):
+    if same_file(src, target):
+        return False
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    part = os.path.join(os.path.dirname(target), "." + os.path.basename(target) + ".part")
+    shutil.copyfile(src, part)
+    os.replace(part, target)
+    return True
+
+
+NCA = re.compile(r"(?i)^[0-9a-f]{32}(\.cnmt)?\.nca$")
+
+
+def nca_name(entry):
+    parts = entry.rstrip("/").split("/")
+    last = parts[-1]
+    if last == "00" and len(parts) >= 2:
+        last = parts[-2]
+    return last if NCA.match(last) else None
+
+
+def firmware_zip(held):
+    zips = []
+    for d in held:
+        zips += [os.path.join(d, n) for n in sorted(os.listdir(d), key=str.lower) if n.lower().endswith(".zip")]
+    zips.sort(key=lambda p: "firmware" not in os.path.basename(p).lower())
+    for z in zips:
+        try:
+            with zipfile.ZipFile(z) as f:
+                if any(nca_name(n) for n in f.namelist()):
+                    return z
+        except (OSError, zipfile.BadZipFile):
+            continue
+    return None
+
+
+# Ryujinx keeps each NCA as <id>.nca/00 without ".cnmt" (Ryubing ContentManager.InstallFromZip); the yuzu family copies
+# each <id>.nca as it is (Eden InstallFirmware).
+def unpack_firmware(zip_path, target, split):
+    if os.path.isdir(target) and os.listdir(target):
+        return 0
+    parent = os.path.dirname(target)
+    temp = os.path.join(parent, "." + os.path.basename(target) + ".droiddeck")
+    shutil.rmtree(temp, ignore_errors=True)
+    count = 0
+    try:
+        with zipfile.ZipFile(zip_path) as z:
+            for info in z.infolist():
+                if info.is_dir():
+                    continue
+                name = nca_name(info.filename)
+                if not name:
+                    continue
+                out = os.path.join(temp, re.sub(r"(?i)\.cnmt", "", name), "00") if split else os.path.join(temp, name)
+                if os.path.exists(out):
+                    continue
+                os.makedirs(os.path.dirname(out), exist_ok=True)
+                with z.open(info) as src, open(out, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                count += 1
+        if count == 0:
+            return 0
+        if os.path.isdir(target):
+            os.rmdir(target)
+        os.replace(temp, target)
+        return count
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
+
+
+SWITCH_KEYS = ("prod.keys", "title.keys")
+RYUJINX_FLATPAK = "io.github.ryubing.Ryujinx"
+
+
+def switch_targets():
+    found = []
+    for base in config_files(os.path.join(CONFIG, "Ryujinx", "Config.json"), RYUJINX_FLATPAK, "Ryujinx/Config.json"):
+        d = os.path.dirname(base)
+        found.append(("Ryujinx", os.path.join(d, "system"), os.path.join(d, "bis/system/Contents/registered"), True))
+    for name, app_id in SWITCH_FORKS:
+        for base in config_files(os.path.join(HOME, ".local/share", name, "keys"), app_id, f"{name}/keys", data=True):
+            d = os.path.dirname(base)
+            if name != "eden" and not os.path.isdir(d):
+                continue
+            found.append((name, os.path.join(d, "keys"), os.path.join(d, "nand/system/Contents/registered"), False))
+    return found
+
+
+def switch_files():
+    held = held_folders(("switch",))
+    if not held:
+        return
+    zip_path = firmware_zip(held)
+    for name, keys, firmware, split in switch_targets():
+        done = [k for k in SWITCH_KEYS if held_file(held, k) and put_file(held_file(held, k), os.path.join(keys, k))]
+        if zip_path and SWITCH_KEYS[0] in done + [k for k in SWITCH_KEYS if os.path.isfile(os.path.join(keys, k))]:
+            count = unpack_firmware(zip_path, firmware, split)
+            if count:
+                done.append(f"firmware ({count} NCAs)")
+        if done:
+            print(f"droiddeck-pad-defaults: {name}: {', '.join(done)} from the BIOS folder")
+
+
+def cemu_keys():
+    src = held_file(held_folders(("wiiu", "wii u")), "keys.txt")
+    target = os.path.join(HOME, ".local/share/Cemu/keys.txt")
+    if src and os.path.isdir(os.path.dirname(target)) and put_file(src, target):
+        print(f"droiddeck-pad-defaults: Cemu: keys.txt from the BIOS folder ({target})")
+
+
+RETROARCH_BIOS = {
+    ("segacd", "megacd"): ("bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"),
+    ("pcenginecd", "pcecd", "tgcd"): ("syscard3.pce",),
+    ("ps1", "psx"): ("scph5501.bin", "scph5500.bin", "scph5502.bin"),
+}
+
+
+def retroarch_bios():
+    system = os.path.join(CONFIG, "retroarch/system")
+    if not os.path.isdir(os.path.join(CONFIG, "retroarch")):
+        return
+    for folders, names in RETROARCH_BIOS.items():
+        held = held_folders(folders)
+        done = [n for n in names if held_file(held, n) and put_file(held_file(held, n), os.path.join(system, n))]
+        if done:
+            print(f"droiddeck-pad-defaults: RetroArch: {', '.join(done)} from the BIOS folder ({system})")
+
+
+def emulator_files():
+    for step in (switch_files, cemu_keys, retroarch_bios):
+        try:
+            step()
+        except Exception as e:
+            print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
+
+
 def run_all():
-    for step in (rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, switch_emulators, ryujinx, tuning):
+    for step in (rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, switch_emulators, ryujinx, tuning, emulator_files):
         try:
             step()
         except Exception as e:

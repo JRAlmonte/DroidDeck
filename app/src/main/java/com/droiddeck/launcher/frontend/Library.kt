@@ -45,7 +45,7 @@ object Library {
     class Emulator(
         val id: String, val name: String, val system: String, val program: String, val installed: Boolean, val games: List<Rom>,
         val args: List<String> = emptyList(), val romArgs: List<String> = emptyList(), val icon: Any? = null, val appKey: String? = null,
-        val flatpak: String? = null, val plays: List<SystemPlay> = emptyList(),
+        val flatpak: String? = null, val plays: List<SystemPlay> = emptyList(), val catalog: String? = null,
     ) {
         val builtIn: Boolean get() = appKey == null && flatpak == null
         val art: Any? get() = if (builtIn) iconRes else icon
@@ -405,7 +405,7 @@ object Library {
         } + linked.map { l ->
             val id = appEmulatorId(l.app.key)
             Emulator(id, l.app.name, l.system.name, l.app.program, true, withArt(listed.getValue(id)), l.app.args, l.romArgs, l.app.icon, l.app.key,
-                plays = plays[id].orEmpty())
+                plays = plays[id].orEmpty(), catalog = l.catalogId)
         } + flathubOffers(linked)
     }
 

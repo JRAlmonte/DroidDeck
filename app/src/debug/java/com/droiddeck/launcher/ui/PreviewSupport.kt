@@ -74,7 +74,7 @@ internal val sampleEmulators: List<Library.Emulator> = listOf(
     Library.Emulator("rpcs3", "RPCS3", "PS3", "/opt/appimages/rpcs3.AppImage", false, emptyList()),
     Library.Emulator(Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), "Ryujinx", "Switch", "/usr/local/bin/droiddeck-flatpak-run", true,
         listOf("switch/Celeste.nsp").map { sampleRom(Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), it) },
-        listOf("io.github.ryubing.Ryujinx"), listOf("--fullscreen"), appKey = "flatpak:io.github.ryubing.Ryujinx"),
+        listOf("io.github.ryubing.Ryujinx"), listOf("--fullscreen"), appKey = "flatpak:io.github.ryubing.Ryujinx", catalog = "ryujinx"),
     Library.Emulator("flathub-azahar", "Azahar", "3DS", "", false, emptyList(), flatpak = "org.azahar_emu.Azahar"),
 )
 

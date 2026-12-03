@@ -363,6 +363,7 @@ private fun Content(
                             }
                         }
                         if (e.plays.any { it.runners.size > 1 }) Rise(4) { EmulatorSystemsGroup(e, a, onSelect) }
+                        if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(4) { EmulatorFilesGroup(e, s) }
                         Rise(4) { SectionTitle(stringResource(R.string.content_games), e.games.size.toString()) }
                         if (e.games.isEmpty()) Rise(5) {
                             Note(
