@@ -23,7 +23,11 @@ class LibraryRomScanTest {
 
     private fun put(path: String) = File(roms, path).apply { parentFile!!.mkdirs(); writeText("x") }
 
-    private fun games(emulator: String) = Library.emulators(app) { true }.first { it.id == emulator }.games
+    private fun games(emulator: String, apps: List<com.droiddeck.launcher.runtime.UserApps.App> = emptyList(), installed: Boolean = true) =
+        Library.emulators(app, apps) { installed }.first { it.id == emulator }.games
+
+    private fun flatpak(id: String, name: String, plays: String? = null) = com.droiddeck.launcher.runtime.UserApps.App(
+        "flatpak:$id", com.droiddeck.launcher.runtime.UserApps.Kind.FLATPAK, name, null, null, "/usr/local/bin/droiddeck-flatpak-run", listOf(id), plays = plays)
 
     @Test fun aSystemFolderListsItsGamesAndSkipsBiosFolders() {
         put("psx/Game A (USA).chd")
@@ -71,5 +75,33 @@ class LibraryRomScanTest {
         assertEquals(listOf("sameboy"), games("retroarch").map { it.core })
         RomPrefs.set(app, Library.EMULATOR_CHOICE, "rom:gb/Game.gb", "retroarch:gambatte")
         assertEquals(listOf("gambatte"), games("retroarch").map { it.core })
+    }
+
+    @Test fun aLinkedAppListsTheGamesOfItsSystemFolder() {
+        put("switch/Game A [0100000000010000].nsp")
+        put("switch/updates/Game B.xci")
+        put("switch/notes.txt")
+        put("misc/Loose.nsp")
+        val ryujinx = listOf(flatpak("io.github.ryubing.Ryujinx", "Ryujinx"))
+        assertEquals(listOf("/root/ROMs/switch/Game A [0100000000010000].nsp", "/root/ROMs/switch/updates/Game B.xci"),
+            games(Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), ryujinx).map { it.guestPath })
+        val e = Library.emulators(app, ryujinx) { true }.first { it.appKey != null }
+        assertEquals(listOf("io.github.ryubing.Ryujinx"), e.args)
+        assertEquals(listOf("--fullscreen"), e.romArgs)
+    }
+
+    @Test fun anInstalledDroidDeckEmulatorKeepsItsSystemFromALinkedApp() {
+        put("ps3/Game.iso")
+        val rpcs3 = listOf(flatpak("net.rpcs3.RPCS3", "RPCS3"))
+        assertEquals(listOf("/root/ROMs/ps3/Game.iso"), games("rpcs3", rpcs3).map { it.guestPath })
+        assertEquals(emptyList<String>(), games(Library.appEmulatorId("flatpak:net.rpcs3.RPCS3"), rpcs3).map { it.guestPath })
+        assertEquals(listOf("/root/ROMs/ps3/Game.iso"), games(Library.appEmulatorId("flatpak:net.rpcs3.RPCS3"), rpcs3, installed = false).map { it.guestPath })
+    }
+
+    @Test fun anAppSetToPlayARetroArchSystemTakesItWhileTheEmulatorsAreNotInstalled() {
+        put("snes/Game.sfc")
+        val mine = listOf(flatpak("org.example.Snes", "Snes", plays = "snes"))
+        assertEquals(listOf("/root/ROMs/snes/Game.sfc"), games("retroarch", mine).map { it.guestPath })
+        assertEquals(listOf("/root/ROMs/snes/Game.sfc"), games(Library.appEmulatorId("flatpak:org.example.Snes"), mine, installed = false).map { it.guestPath })
     }
 }

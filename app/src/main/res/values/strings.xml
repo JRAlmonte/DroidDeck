@@ -4620,4 +4620,9 @@
     </plurals>
     <string name="shader_prep_failed">Failed: %1$s</string>
     <string name="shader_prep_clear">Clear shader cache</string>
+    <string name="emu_app_use">Emulator</string>
+    <string name="emu_app_plays">Plays games of</string>
+    <string name="emu_app_use_hint">Lists that system\'s games from your ROMs folder under this app.</string>
+    <string name="emu_app_none">Nothing</string>
+    <string name="emulators_manage_app">App details</string>
 </resources>
