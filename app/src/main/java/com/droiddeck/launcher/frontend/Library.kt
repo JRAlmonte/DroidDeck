@@ -45,8 +45,10 @@ object Library {
     class Emulator(
         val id: String, val name: String, val system: String, val program: String, val installed: Boolean, val games: List<Rom>,
         val args: List<String> = emptyList(), val romArgs: List<String> = emptyList(), val icon: Any? = null, val appKey: String? = null,
+        val flatpak: String? = null,
     ) {
-        val art: Any? get() = if (appKey != null) icon else iconRes
+        val builtIn: Boolean get() = appKey == null && flatpak == null
+        val art: Any? get() = if (builtIn) iconRes else icon
         val systemRes: Int get() = if (id == "retroarch") R.string.content_system_many else 0
         val iconRes: Int get() = when (id) {
             "rpcs3" -> R.drawable.emu_rpcs3; "armsx2" -> R.drawable.emu_pcsx2; "dolphin" -> R.drawable.emu_dolphin
@@ -383,8 +385,12 @@ object Library {
             val games = romsRoot?.let { scan(it, id, dirs) }.orEmpty()
                 .map { g -> CoverArt.cached(context, g)?.let { Rom(g.name, g.hostPath, g.guestPath, g.emulatorId, it) } ?: g }
             Emulator(id, l.app.name, l.system.name, l.app.program, true, games, l.app.args, l.romArgs, l.app.icon, l.app.key)
-        }
+        } + flathubOffers(linked)
     }
+
+    private fun flathubOffers(linked: List<AppEmulator>): List<Emulator> =
+        EmulatorCatalog.all.filter { entry -> linked.none { it.catalogId == entry.id } && specs.none { it.name.equals(entry.name, ignoreCase = true) } }
+            .map { Emulator("flathub-${it.id}", it.name, it.system, "", false, emptyList(), icon = com.droiddeck.launcher.store.FlathubApi.iconUrl(it.flatpak), flatpak = it.flatpak) }
 
     class RomSystem(val name: String, val folders: List<String>, val exts: Set<String>)
 
@@ -396,7 +402,7 @@ object Library {
 
     fun systemFor(folder: String): RomSystem? = folder.lowercase().let { name -> systems.firstOrNull { name in it.folders } }
 
-    class AppEmulator(val app: com.droiddeck.launcher.runtime.UserApps.App, val system: RomSystem, val romArgs: List<String>)
+    class AppEmulator(val app: com.droiddeck.launcher.runtime.UserApps.App, val system: RomSystem, val romArgs: List<String>, val catalogId: String? = null)
 
     internal fun appEmulators(apps: List<com.droiddeck.launcher.runtime.UserApps.App>): List<AppEmulator> {
         val matched = HashSet<String>()
@@ -404,8 +410,11 @@ object Library {
             val entry = EmulatorCatalog.of(app)
             when (val plays = app.plays) {
                 com.droiddeck.launcher.runtime.UserApps.PLAYS_NONE -> null
-                null -> entry?.takeIf { matched.add(it.id) }?.let { AppEmulator(app, RomSystem(it.system, it.folders, it.exts), it.romArgs) }
-                else -> systemFor(plays)?.let { s -> AppEmulator(app, s, entry?.takeIf { plays in it.folders }?.romArgs.orEmpty()) }
+                null -> entry?.takeIf { matched.add(it.id) }?.let { AppEmulator(app, RomSystem(it.system, it.folders, it.exts), it.romArgs, it.id) }
+                else -> systemFor(plays)?.let { s ->
+                    val own = entry?.takeIf { plays in it.folders && matched.add(it.id) }
+                    AppEmulator(app, s, own?.romArgs.orEmpty(), own?.id)
+                }
             }
         }
     }

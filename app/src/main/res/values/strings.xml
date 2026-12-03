@@ -4625,4 +4625,5 @@
     <string name="emu_app_use_hint">Lists that system\'s games from your ROMs folder under this app.</string>
     <string name="emu_app_none">Nothing</string>
     <string name="emulators_manage_app">App details</string>
+    <string name="emu_store_note">Installs from Flathub into the Linux desktop, then plays %1$s games from your ROMs folder.</string>
 </resources>

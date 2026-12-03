@@ -50,10 +50,28 @@ internal fun sampleState(
     games: List<Library.SteamGame> = sampleGames,
     navigate: String? = null,
     ready: Boolean = true,
+    emulators: List<Library.Emulator> = emptyList(),
+    romsDir: String? = null,
 ): FrontEndState = FrontEndState(
     installed = "ubuntu-r1", ready = ready, available = "ubuntu-r1", busy = false, stage = "", percent = 0,
-    desktopInstalled = true, offlineAccount = null, frameGenLabel = "Off", romsDir = null, logsEnabled = true,
-    steamGames = games, emulators = emptyList(), running = null, navigate = navigate,
+    desktopInstalled = true, offlineAccount = null, frameGenLabel = "Off", romsDir = romsDir, logsEnabled = true,
+    steamGames = games, emulators = emulators, running = null, navigate = navigate,
+)
+
+private fun sampleRom(emulator: String, path: String) =
+    Library.Rom(path.substringAfterLast('/').substringBeforeLast('.'), java.io.File("/sdcard/ROMs/$path"), "/root/ROMs/$path", emulator)
+
+internal val sampleEmulators: List<Library.Emulator> = listOf(
+    Library.Emulator("retroarch", "RetroArch", "many systems", "/usr/bin/retroarch", true,
+        listOf("snes/Chrono Trigger.sfc", "snes/Super Metroid.sfc", "gba/Advance Wars.gba", "genesis/Sonic the Hedgehog.md")
+            .map { sampleRom("retroarch", it) }),
+    Library.Emulator("duckstation", "DuckStation", "PS1", "/opt/appimages/duckstation.AppImage", true,
+        listOf("psx/Final Fantasy VII.m3u", "psx/Vagrant Story.chd").map { sampleRom("duckstation", it) }),
+    Library.Emulator("rpcs3", "RPCS3", "PS3", "/opt/appimages/rpcs3.AppImage", false, emptyList()),
+    Library.Emulator(Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), "Ryujinx", "Switch", "/usr/local/bin/droiddeck-flatpak-run", true,
+        listOf("switch/Celeste.nsp").map { sampleRom(Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), it) },
+        listOf("io.github.ryubing.Ryujinx"), listOf("--fullscreen"), appKey = "flatpak:io.github.ryubing.Ryujinx"),
+    Library.Emulator("flathub-azahar", "Azahar", "3DS", "", false, emptyList(), flatpak = "org.azahar_emu.Azahar"),
 )
 
 internal val sampleActions: FrontEndActions = FrontEndActions(

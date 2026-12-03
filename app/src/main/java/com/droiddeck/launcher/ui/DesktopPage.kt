@@ -176,6 +176,7 @@ private fun DesktopDock(
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
     val narrow = LocalNarrowPane.current
+    val ctx = LocalContext.current
     val available = s.emulators.filter { !it.installed }
     val flatpaks = com.droiddeck.launcher.store.StoreState.installed.filter { f -> apps.none { it.key == "flatpak:${f.id}" } }
     val keys = installed.map { "emu:${it.id}" } + apps.map { "user:${it.key}" } + flatpaks.map { "flatpak:${it.id}" }
@@ -228,24 +229,44 @@ private fun DesktopDock(
             if (keys.isNotEmpty()) Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(120.dp).background(pal.line2))
             available.forEach { e ->
                 key(e.id) {
-                    val pkg = Library.packageId(e.id)?.let { id -> s.packages?.firstOrNull { it.id == id } }
-                    val busyHere = pkg != null && s.packageBusyId == pkg.id
-                    val canGet = pkg != null && !s.busy && s.packageBusyId == null && s.ready && !s.packageCatalogLoading && !s.sessionRunning
-                    val system = if (e.systemRes != 0) stringResource(e.systemRes) else e.system.replaceFirstChar { c -> c.uppercase() }
-                    DesktopCard(
-                        "emu:${e.id}", e.name, if (busyHere) (s.packageStage ?: stringResource(R.string.store_installing)) else system,
-                        art = e.iconRes, badge = if (busyHere) null else stringResource(R.string.comp_get),
-                        progress = if (busyHere) s.packagePercent else null, first = keys.isEmpty() && e == available.first(),
-                    ) { at ->
-                        if (canGet && pkg != null && at != null) {
-                            a.onInstallPackage(pkg.id)
-                            val end = lastAt
-                            val row = dockAt
-                            Flights.fly(Flight(at, to = {
-                                val r = row ?: return@Flight null
-                                Offset((end?.right ?: r.left) + 70.dp.toPx(), r.center.y)
-                            }))
-                        } else openFrom(at, e.iconRes, "emu:${e.id}")
+                    if (e.flatpak != null) {
+                        val busyHere = UserAppsState.working == e.name
+                        val canGet = !s.busy && s.ready && UserAppsState.working == null && !s.sessionRunning
+                        DesktopCard(
+                            "emu:${e.id}", e.name, if (busyHere) (UserAppsState.stage ?: stringResource(R.string.store_installing)) else e.system,
+                            art = e.art, badge = if (busyHere) null else stringResource(R.string.comp_get),
+                            progress = if (busyHere) UserAppsState.percent else null, first = keys.isEmpty() && e == available.first(),
+                        ) { at ->
+                            if (canGet && at != null) {
+                                getFlathubEmulator(ctx, e)
+                                val end = lastAt
+                                val row = dockAt
+                                Flights.fly(Flight(at, to = {
+                                    val r = row ?: return@Flight null
+                                    Offset((end?.right ?: r.left) + 70.dp.toPx(), r.center.y)
+                                }))
+                            } else openFrom(at, e.art, "emu:${e.id}")
+                        }
+                    } else {
+                        val pkg = Library.packageId(e.id)?.let { id -> s.packages?.firstOrNull { it.id == id } }
+                        val busyHere = pkg != null && s.packageBusyId == pkg.id
+                        val canGet = pkg != null && !s.busy && s.packageBusyId == null && s.ready && !s.packageCatalogLoading && !s.sessionRunning
+                        val system = if (e.systemRes != 0) stringResource(e.systemRes) else e.system.replaceFirstChar { c -> c.uppercase() }
+                        DesktopCard(
+                            "emu:${e.id}", e.name, if (busyHere) (s.packageStage ?: stringResource(R.string.store_installing)) else system,
+                            art = e.iconRes, badge = if (busyHere) null else stringResource(R.string.comp_get),
+                            progress = if (busyHere) s.packagePercent else null, first = keys.isEmpty() && e == available.first(),
+                        ) { at ->
+                            if (canGet && pkg != null && at != null) {
+                                a.onInstallPackage(pkg.id)
+                                val end = lastAt
+                                val row = dockAt
+                                Flights.fly(Flight(at, to = {
+                                    val r = row ?: return@Flight null
+                                    Offset((end?.right ?: r.left) + 70.dp.toPx(), r.center.y)
+                                }))
+                            } else openFrom(at, e.iconRes, "emu:${e.id}")
+                        }
                     }
                 }
             }
