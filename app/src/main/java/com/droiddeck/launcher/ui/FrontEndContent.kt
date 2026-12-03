@@ -362,9 +362,6 @@ private fun Content(
                                 ) { a.onRemovePackage(pkg.id) }
                             }
                         }
-                        if (e.plays.any { it.runners.size > 1 }) Rise(4) { EmulatorSystemsGroup(e, a, onSelect) }
-                        if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(4) { EmulatorFilesGroup(e, s) }
-                        Rise(4) { EmulatorSettingsGroup(e, a) }
                         Rise(4) { SectionTitle(stringResource(R.string.content_games), e.games.size.toString()) }
                         if (e.games.isEmpty()) Rise(5) {
                             Note(
@@ -391,6 +388,9 @@ private fun Content(
                                 }, wide = e.games.none { it.art != null })
                             }
                         }
+                        if (e.plays.any { it.runners.size > 1 }) Rise(6) { EmulatorSystemsGroup(e, a, onSelect) }
+                        if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(6) { EmulatorFilesGroup(e, s) }
+                        Rise(6) { EmulatorSettingsGroup(e, a) }
                     } else if (e.flatpak != null) {
                         FlathubEmulatorGet(e, s)
                     } else {
