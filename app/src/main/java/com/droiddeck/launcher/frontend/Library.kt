@@ -323,7 +323,10 @@ object Library {
             ?: entries.firstOrNull { it.isFile && STEAM_ICON.matches(it.name) }
     }
 
-    private class Spec(val id: String, val name: String, val system: String, val program: String, val folders: List<String>, val exts: Set<String>, val atPanel: Boolean = false)
+    private class Spec(
+        val id: String, val name: String, val system: String, val program: String, val folders: List<String>, val exts: Set<String>,
+        val atPanel: Boolean = false, val flatpak: String? = null,
+    )
     private val specs = listOf(
         Spec("rpcs3", "RPCS3", "PS3", "/opt/appimages/rpcs3.AppImage", listOf("ps3"), setOf("iso")),
         Spec("armsx2", "ARMSX2", "PS2", "/opt/appimages/armsx2.AppImage", listOf("ps2"), setOf("iso", "chd", "cso", "gz")),
@@ -331,7 +334,7 @@ object Library {
         Spec("duckstation", "DuckStation", "PS1", "/opt/appimages/duckstation.AppImage", listOf("ps1", "psx"), setOf("cue", "chd", "pbp", "iso", "bin", "img", "ecm", "m3u")),
         Spec("melonds", "melonDS", "DS", "/opt/appimages/melonds.AppImage", listOf("ds", "nds"), setOf("nds", "dsi"), atPanel = true),
         Spec("cemu", "Cemu", "Wii U", "/opt/appimages/cemu.AppImage", listOf("wiiu", "wii u"), setOf("wua", "wud", "wux", "rpx")),
-        Spec("ppsspp", "PPSSPP", "PSP", "/usr/local/bin/PPSSPPSDL", listOf("psp"), setOf("iso", "cso", "pbp", "chd")),
+        Spec("ppsspp", "PPSSPP", "PSP", "/usr/local/bin/PPSSPPSDL", listOf("psp"), setOf("iso", "cso", "pbp", "chd"), flatpak = "org.ppsspp.PPSSPP"),
         Spec("retroarch", "RetroArch", "many systems", "/usr/bin/retroarch", emptyList(), emptySet()),
     )
     private fun displayTitle(name: String): String =
@@ -355,6 +358,8 @@ object Library {
     fun drawsAtPanel(program: String?): Boolean = specs.any { it.program == program && it.atPanel }
 
     fun packageId(emulatorId: String): String? = installedIds[emulatorId]
+
+    fun bundledFlatpak(emulatorId: String): String? = specs.firstOrNull { it.id == emulatorId }?.flatpak
 
     fun emulators(context: Context, apps: List<com.droiddeck.launcher.runtime.UserApps.App> = emptyList(), installedPackage: (String) -> Boolean): List<Emulator> {
         val romsRoot = SessionPrefs.romsDir(context).takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isDirectory }
