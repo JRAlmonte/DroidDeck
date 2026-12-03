@@ -64,3 +64,52 @@ internal fun FlathubEmulatorGet(e: Library.Emulator, s: FrontEndState) {
     }
     if (UserAppsState.working != null || UserAppsState.lastError != null) Rise(4) { UserAppsProgress() }
 }
+
+@Composable
+internal fun EmulatorSystemsGroup(e: Library.Emulator, a: FrontEndActions, onSelect: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val host = rememberMenuHost()
+    Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(top = 8.dp)) {
+        SettingsGroup(stringResource(R.string.emu_page_systems)) {
+            e.plays.filter { it.runners.size > 1 }.forEach { play ->
+                ChoiceRow(
+                    host, "emu-system-${play.key}", play.name, stringResource(R.string.emu_system_hint),
+                    play.runners.map { it.key to it.name }, play.chosen,
+                ) { key ->
+                    Library.chooseForSystem(ctx, play.key, key)
+                    a.onEmulatorsChanged()
+                    val to = play.runners.firstOrNull { it.key == key }?.emulatorId
+                    if (to != null && to != e.id) onSelect("emu:$to")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RomEmulatorRow(e: Library.Emulator, g: Library.Rom, s: FrontEndState, a: FrontEndActions, onSelect: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val host = rememberMenuHost()
+    val folder = g.guestPath.removePrefix(com.droiddeck.launcher.frontend.RomScope.ROMS).substringBefore('/', "")
+    if (folder.isEmpty() || !g.guestPath.startsWith(com.droiddeck.launcher.frontend.RomScope.ROMS)) return
+    val key = Library.systemKey(folder)
+    val play = s.emulators.flatMap { it.plays }.firstOrNull { it.key == key } ?: return
+    val ext = g.hostPath.extension.lowercase()
+    val runners = play.runners.filter { ext in it.exts }
+    if (runners.size < 2) return
+    val chosen = remember(g.guestPath, s.emulators) { Library.gameChoice(ctx, g) }?.takeIf { k -> runners.any { it.key == k } }
+    val owner = play.runners.firstOrNull { it.key == play.chosen }?.name ?: e.name
+    Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(top = 12.dp)) {
+        SettingsGroup(stringResource(R.string.rom_settings)) {
+            ChoiceRow(
+                host, "rom-emulator", stringResource(R.string.rom_emulator), stringResource(R.string.rom_emulator_hint),
+                listOf<Pair<String?, String>>(null to stringResource(R.string.rom_emulator_default, owner)) + runners.map { it.key to it.name }, chosen,
+            ) { picked ->
+                Library.chooseForGame(ctx, g, picked)
+                a.onEmulatorsChanged()
+                val to = picked?.let { k -> runners.firstOrNull { it.key == k }?.emulatorId } ?: play.runners.firstOrNull { it.key == play.chosen }?.emulatorId
+                if (to != null && to != e.id) onSelect("emu:$to")
+            }
+        }
+    }
+}

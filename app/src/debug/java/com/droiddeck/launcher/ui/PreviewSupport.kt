@@ -66,7 +66,11 @@ internal val sampleEmulators: List<Library.Emulator> = listOf(
         listOf("snes/Chrono Trigger.sfc", "snes/Super Metroid.sfc", "gba/Advance Wars.gba", "genesis/Sonic the Hedgehog.md")
             .map { sampleRom("retroarch", it) }),
     Library.Emulator("duckstation", "DuckStation", "PS1", "/opt/appimages/duckstation.AppImage", true,
-        listOf("psx/Final Fantasy VII.m3u", "psx/Vagrant Story.chd").map { sampleRom("duckstation", it) }),
+        listOf("psx/Final Fantasy VII.m3u", "psx/Vagrant Story.chd").map { sampleRom("duckstation", it) },
+        plays = listOf(Library.SystemPlay("ps1", "PS1", listOf(
+            Library.Runner("duckstation", "duckstation", "DuckStation", setOf("chd", "m3u")),
+            Library.Runner("retroarch:mednafen_psx", "retroarch", "RetroArch · mednafen_psx", setOf("chd", "m3u"), "mednafen_psx"),
+        ), "duckstation"))),
     Library.Emulator("rpcs3", "RPCS3", "PS3", "/opt/appimages/rpcs3.AppImage", false, emptyList()),
     Library.Emulator(Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), "Ryujinx", "Switch", "/usr/local/bin/droiddeck-flatpak-run", true,
         listOf("switch/Celeste.nsp").map { sampleRom(Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), it) },

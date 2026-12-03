@@ -362,6 +362,7 @@ private fun Content(
                                 ) { a.onRemovePackage(pkg.id) }
                             }
                         }
+                        if (e.plays.any { it.runners.size > 1 }) Rise(4) { EmulatorSystemsGroup(e, a, onSelect) }
                         Rise(4) { SectionTitle(stringResource(R.string.content_games), e.games.size.toString()) }
                         if (e.games.isEmpty()) Rise(5) {
                             Note(
@@ -446,6 +447,7 @@ private fun Content(
                             if (g.art != null && !narrow) Poster(g.art, g.name, Modifier.width(detailPosterWidth))
                         }
                     }
+                    Rise(3) { RomEmulatorRow(e, g, s, a, onSelect) }
                     val others = e.games.filter { it !== g }
                     if (others.isNotEmpty()) {
                         Rise(3) { SectionTitle(stringResource(R.string.content_also_in, e.name), null) }

@@ -4536,4 +4536,10 @@
     <string name="emu_app_none">Nothing</string>
     <string name="emulators_manage_app">App details</string>
     <string name="emu_store_note">Installs from Flathub into the Linux desktop, then plays %1$s games from your ROMs folder.</string>
+    <string name="emu_page_systems">Systems</string>
+    <string name="emu_system_hint">Plays this system\'s games. A game can still have its own on its page.</string>
+    <string name="rom_settings">This game</string>
+    <string name="rom_emulator">Emulator</string>
+    <string name="rom_emulator_default">System default (%1$s)</string>
+    <string name="rom_emulator_hint">Only this game. The others keep the emulator picked for their system.</string>
 </resources>

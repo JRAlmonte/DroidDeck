@@ -257,6 +257,7 @@ class FrontEndActions(
     val onPerformance: () -> Unit,
     val performancePanel: @Composable () -> Unit = {},
     val onRoms: () -> Unit,
+    val onEmulatorsChanged: () -> Unit = {},
     val onFiles: () -> Unit,
     val onBrowseFiles: (File) -> Unit = {},
     val onLogs: () -> Unit,
