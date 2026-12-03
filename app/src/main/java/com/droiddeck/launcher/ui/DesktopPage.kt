@@ -108,7 +108,7 @@ internal fun DesktopPage(s: FrontEndState, a: FrontEndActions, modifier: Modifie
     LaunchedEffect(Unit) { UserAppsState.refresh(ctx) }
     LaunchedEffect(s.ready) { com.droiddeck.launcher.store.StoreState.refresh(ctx) }
     val installed = s.emulators.filter { it.installed }
-    val apps = UserAppsState.items
+    val apps = UserAppsState.items.filter { app -> installed.none { it.appKey == app.key } }
     var adding by rememberSaveable { mutableStateOf(false) }
     val mode = SessionService.MODE_DESKTOP
     val tabs = DESKTOP_TABS.map { it to sheetTabLabel(it) }
@@ -124,7 +124,7 @@ internal fun DesktopPage(s: FrontEndState, a: FrontEndActions, modifier: Modifie
         modifier = modifier.clipToBounds(),
         start = if (narrow) 20.dp else 44.dp, bottom = 44.dp,
         background = {
-            DesktopWall(installed.map { it.iconRes } + apps.mapNotNull { it.icon })
+            DesktopWall(installed.mapNotNull { it.art } + apps.mapNotNull { it.icon })
         },
         scrim = { lifted ->
             WallFade()
@@ -210,8 +210,8 @@ private fun DesktopDock(
                                 DesktopCard(
                                     k, e.name,
                                     if (e.id == "retroarch") system else "$system · " + pluralStringResource(R.plurals.mode_added_count, e.games.size, e.games.size),
-                                    art = e.iconRes, first = i == 0,
-                                ) { at -> openFrom(at, e.iconRes, k) }
+                                    art = e.art, first = i == 0,
+                                ) { at -> openFrom(at, e.art, k) }
                             } else if (flatpak != null) DesktopCard(
                                 k, flatpak.name, flatpak.summary ?: stringResource(R.string.flathub_name),
                                 art = flatpak.icon ?: com.droiddeck.launcher.store.FlathubApi.iconUrl(flatpak.id), first = i == 0,

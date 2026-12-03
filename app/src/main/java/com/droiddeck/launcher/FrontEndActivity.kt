@@ -1400,6 +1400,8 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
             }
             val appsTabShown = "android-apps" !in com.droiddeck.launcher.ui.NavTabs.hidden
             androidx.compose.runtime.LaunchedEffect(appsTabShown) { if (appsTabShown && androidApps.isEmpty()) refreshAndroidApps() }
+            val userApps = com.droiddeck.launcher.store.UserAppsState.items
+            androidx.compose.runtime.LaunchedEffect(userApps) { if (userApps.isNotEmpty() || emulatorList.any { it.appKey != null }) rescanEmulators() }
             val frostShown = frostShown()
             androidx.compose.runtime.LaunchedEffect(frostShown) { frost.show(frostShown) }
             val frostChoice = if (frostShown) com.droiddeck.launcher.ui.FrostChoice(frostTransparency, frostCards, frostCardTransparency) else null
@@ -1593,14 +1595,8 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                             startSession(Intent(this, SessionActivity::class.java)
                                 .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_DESKTOP))
                         },
-                        onEmulator = { e -> launchProgram(e.program) },
-                        onUserApp = { app ->
-                            app.args.firstOrNull()?.let { Library.flatpakNames[it] = app.name }
-                            startActivity(Intent(this, SessionActivity::class.java)
-                                .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_RUN)
-                                .putExtra(SessionService.EXTRA_PROGRAM, app.program)
-                                .putExtra(SessionService.EXTRA_PROGRAM_ARGS, app.args.toTypedArray()))
-                        },
+                        onEmulator = { e -> if (e.appKey != null) launchUserApp(e.name, e.program, e.args) else launchProgram(e.program) },
+                        onUserApp = { app -> launchUserApp(app.name, app.program, app.args) },
                         onBattleNet = { openBattleNet() },
                         onFlatpakApp = { id, name ->
                             Library.flatpakNames[id] = name
@@ -1612,10 +1608,11 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                         onRom = { g ->
                             val e = emulatorList.first { it.id == g.emulatorId }
                             if (!SessionPrefs.soundtracksIngame(this)) com.droiddeck.launcher.playback.SoundtrackController.pause(this)
+                            if (e.appKey != null) e.args.firstOrNull()?.let { Library.flatpakNames[it] = e.name }
                             startActivity(Intent(this, SessionActivity::class.java)
                                 .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_RUN)
                                 .putExtra(SessionService.EXTRA_PROGRAM, e.program)
-                                .putExtra(SessionService.EXTRA_PROGRAM_ARGS, Library.launchArgs(e.id, g.guestPath, g.core).toTypedArray()))
+                                .putExtra(SessionService.EXTRA_PROGRAM_ARGS, (e.args + e.romArgs + Library.launchArgs(e.id, g.guestPath, g.core)).toTypedArray()))
                         },
                         onResume = { startActivity(Intent(this, SessionActivity::class.java)) },
                         onSteamSettings = { loadModeSettings(SessionService.MODE_STEAM) },
@@ -2844,6 +2841,26 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         return true
     }
 
+    private fun scanEmulators(): List<Library.Emulator> =
+        Library.emulators(this, runCatching { com.droiddeck.launcher.runtime.UserApps.list(this) }.getOrDefault(emptyList())) { id ->
+            DesktopCatalog.installed(this, id) != null
+        }
+
+    private fun rescanEmulators() {
+        Thread({
+            val emus = scanEmulators()
+            ui.post { emulatorList = emus }
+        }, "emulators").start()
+    }
+
+    private fun launchUserApp(name: String, program: String, args: List<String>) {
+        args.firstOrNull()?.let { Library.flatpakNames[it] = name }
+        startActivity(Intent(this, SessionActivity::class.java)
+            .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_RUN)
+            .putExtra(SessionService.EXTRA_PROGRAM, program)
+            .putExtra(SessionService.EXTRA_PROGRAM_ARGS, args.toTypedArray()))
+    }
+
     private fun launchProgram(path: String) {
         startActivity(Intent(this, SessionActivity::class.java)
             .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_RUN)
@@ -3540,7 +3557,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
             Thread({ com.droiddeck.launcher.session.FexCatalog.refresh(this) }, "fex-catalog").start()
         }
         Thread({
-            val emus = Library.emulators(this) { id -> DesktopCatalog.installed(this, id) != null }
+            val emus = scanEmulators()
             ui.post { if (scanGeneration == libraryScanGeneration) emulatorList = emus }
             if (ready) {
                 val quick = runCatching { Library.steamGames(this) }.getOrNull()
@@ -3610,7 +3627,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                 }
             }
             if (!OfflineMode.enabled(this) && CoverArt.fetchMissing(this, emus.flatMap { it.games })) {
-                val refreshed = Library.emulators(this) { id -> DesktopCatalog.installed(this, id) != null }
+                val refreshed = scanEmulators()
                 ui.post { emulatorList = refreshed }
             }
         }, "library").start()

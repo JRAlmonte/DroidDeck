@@ -332,7 +332,7 @@ private fun Content(
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                         ) {
-                            Image(painterResource(e.iconRes), null, modifier = Modifier.size(64.dp))
+                            EmulatorIcon(e, 64)
                             Column {
                                 Text(e.name, fontSize = if (narrow) 24.sp else 30.sp, fontWeight = FontWeight.Black, color = colors.onBackground)
                                 Text(
@@ -355,6 +355,7 @@ private fun Content(
                                 PrimaryButton(stringResource(R.string.content_open_named, e.name), enabled = !s.busy, main = true) { a.onEmulator(e) }
                                 BusyChip(s)
                                 SecondaryButton(stringResource(R.string.setup_tool_roms), onClick = a.onRoms)
+                                e.appKey?.let { key -> SecondaryButton(stringResource(R.string.emulators_manage_app)) { onSelect("user:$key") } }
                                 if (pkg != null) SecondaryButton(
                                     if (pkg.kind == "appimage") stringResource(R.string.store_remove) else stringResource(R.string.common_hide),
                                     enabled = !s.busy && s.packageBusyId == null && !s.sessionRunning,
@@ -380,8 +381,8 @@ private fun Content(
                                 val shown = e.games.withIndex().filter { system == null || romSystem(it.value) == system }
                                 ArtGrid(shown.map { (index, g) ->
                                     val key = "rom:${e.id}:$index"
-                                    Tile(g.name, if (g.art != null) stringResource(R.string.content_rom_installed) else g.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, g.art, key, e.iconRes) {
-                                        TileBounds.mark(key, g.art ?: e.iconRes, 12f * density)
+                                    Tile(g.name, if (g.art != null) stringResource(R.string.content_rom_installed) else g.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, g.art, key, e.iconRes.takeIf { e.appKey == null }) {
+                                        TileBounds.mark(key, g.art ?: e.art, 12f * density)
                                         onSelect(key)
                                     }
                                 }, wide = e.games.none { it.art != null })
@@ -435,7 +436,7 @@ private fun Content(
                                 Text(g.guestPath, fontSize = 12.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(colors.surface).padding(horizontal = 10.dp, vertical = 6.dp))
                                 Spacer(Modifier.height(14.dp))
                                 Actions {
-                                    Image(painterResource(e.iconRes), null, modifier = Modifier.size(40.dp))
+                                    EmulatorIcon(e, 40)
                                     PrimaryButton(stringResource(R.string.content_launch_in, e.name), enabled = !s.busy, main = true) { a.onRom(g) }
                                     if (s.busy) BusyChip(s) else ActionChip(g.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, ok = false)
                                 }
@@ -449,8 +450,8 @@ private fun Content(
                         Rise(4, Modifier.fillMaxWidth()) {
                             ArtGrid(others.map { x ->
                                 val index = e.games.indexOf(x)
-                                Tile(x.name, if (x.art != null) stringResource(R.string.content_rom_installed) else x.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, x.art, "rom:${e.id}:$index", e.iconRes) {
-                                    TileBounds.mark("rom:${e.id}:$index", x.art ?: e.iconRes, 12f * density)
+                                Tile(x.name, if (x.art != null) stringResource(R.string.content_rom_installed) else x.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, x.art, "rom:${e.id}:$index", e.iconRes.takeIf { e.appKey == null }) {
+                                    TileBounds.mark("rom:${e.id}:$index", x.art ?: e.art, 12f * density)
                                     onSelect("rom:${e.id}:$index")
                                 }
                             }, wide = others.none { it.art != null })
@@ -546,6 +547,7 @@ private fun UserAppPage(app: UserApps.App, s: FrontEndState, a: FrontEndActions,
     if (fexReady == false) Rise(4) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Note(stringResource(R.string.app_fex_not_ready, app.arch.orEmpty())) }
     }
+    Rise(5) { AppPlaysRow(app) }
     if (editing) EditAppDialog(app, onDismiss = { editing = false }) { name, icon, fex -> UserAppsState.edit(ctx, app, name, icon, fex) }
     val detail = app.detail
     if (detail != null) Rise(4) {
@@ -602,6 +604,12 @@ private fun UpdateButton(app: UserApps.App, s: FrontEndState) {
             }
         }
     }
+}
+
+@Composable
+private fun EmulatorIcon(e: Library.Emulator, size: Int) {
+    if (e.appKey == null) Image(painterResource(e.iconRes), null, modifier = Modifier.size(size.dp))
+    else AppIcon(e.icon, e.name, size)
 }
 
 @Composable

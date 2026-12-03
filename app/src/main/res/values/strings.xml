@@ -4530,4 +4530,9 @@
     <string name="steam_store_linux_build">This game installs its Linux build. Install it from Steam.</string>
     <string name="producer_acquire_fences">Direct game frames (experimental)</string>
     <string name="producer_acquire_fences_summary">With Zero-copy enabled, compatible Steam games can avoid a frame copy. Takes effect next session.</string>
+    <string name="emu_app_use">Emulator</string>
+    <string name="emu_app_plays">Plays games of</string>
+    <string name="emu_app_use_hint">Lists that system\'s games from your ROMs folder under this app.</string>
+    <string name="emu_app_none">Nothing</string>
+    <string name="emulators_manage_app">App details</string>
 </resources>

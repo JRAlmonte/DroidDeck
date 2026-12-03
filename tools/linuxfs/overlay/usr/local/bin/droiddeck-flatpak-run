@@ -12,6 +12,9 @@ if [ -n "${DD_INSIDE:-}" ] || [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
   export XDG_SESSION_TYPE=x11
   socket=(--nosocket=wayland --socket=x11)
 fi
+for arg in "$@"; do
+  case $arg in /root/ROMs/*) socket+=(--filesystem=/root/ROMs); break ;; esac
+done
 app=
 for arg in "$@"; do
   case $arg in -*) ;; *) app=$arg; break ;; esac

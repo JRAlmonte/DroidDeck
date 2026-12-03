@@ -38,6 +38,8 @@ object UserApps {
     private const val GITHUB_PUBLISHED = "github-published"
     private const val GITHUB_ASSET = "github-asset"
     private const val FEED = "update-feed"
+    private const val PLAYS = "plays"
+    const val PLAYS_NONE = "none"
 
     enum class Kind { SCRIPT, APPIMAGE, FLATPAK }
 
@@ -45,7 +47,7 @@ object UserApps {
         val key: String, val kind: Kind, val name: String, val icon: Any?, val detail: String?,
         val program: String, val args: List<String>, val copied: Boolean = false,
         val repo: String? = null, val version: String? = null,
-        val fex: String = LinuxFex.AUTO, val arch: String? = null, val feed: String? = null,
+        val fex: String = LinuxFex.AUTO, val arch: String? = null, val feed: String? = null, val plays: String? = null,
     ) {
         val updatable get() = repo != null || feed != null
     }
@@ -90,7 +92,7 @@ object UserApps {
                 "script:${dir.name}", Kind.SCRIPT, readName(dir) ?: dir.name, File(dir, "icon.png").takeIf { it.isFile },
                 FileUtils.readString(File(dir, "source"))?.trim(), SCRIPT_LAUNCHER, listOf("$GUEST_DIR/${dir.name}"),
                 copied = !java.nio.file.Files.isSymbolicLink(File(dir, "files").toPath()),
-                fex = LinuxFex.mode(dir),
+                fex = LinuxFex.mode(dir), plays = readPlays(dir),
             )
         }.orEmpty()
         val images = AppImageManager.list(context).map { item ->
@@ -99,7 +101,7 @@ object UserApps {
                 "appimage:${item.id}", Kind.APPIMAGE, item.name, item.icon, item.comment, AppImageManager.LAUNCHER, listOf(item.guestDir),
                 repo = FileUtils.readString(File(dir, GITHUB_REPO))?.trim(), version = FileUtils.readString(File(dir, GITHUB_TAG))?.trim(),
                 fex = LinuxFex.mode(dir), arch = FileUtils.readString(File(dir, "arch"))?.trim()?.takeIf { it.isNotEmpty() },
-                feed = FileUtils.readString(File(dir, FEED))?.trim()?.takeIf { it.isNotEmpty() },
+                feed = FileUtils.readString(File(dir, FEED))?.trim()?.takeIf { it.isNotEmpty() }, plays = readPlays(dir),
             )
         }
         val flatpaks = FlatpakManager.installedApps(context).map { app ->
@@ -108,13 +110,27 @@ object UserApps {
                 "flatpak:${app.id}", Kind.FLATPAK, readName(custom) ?: app.name,
                 File(custom, "icon.png").takeIf { it.isFile } ?: app.icon ?: FlathubApi.iconUrl(app.id),
                 app.summary, FlatpakManager.LAUNCHER, FlatpakManager.launchArgs(app),
-                arch = app.arch.takeIf { FlatpakManager.foreign(app) },
+                arch = app.arch.takeIf { FlatpakManager.foreign(app) }, plays = readPlays(custom),
             )
         }
         return (scripts + images + flatpaks).sortedBy { it.name.lowercase() }
     }
 
     private fun readName(dir: File) = FileUtils.readString(File(dir, "name"))?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun readPlays(dir: File) = FileUtils.readString(File(dir, PLAYS))?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+
+    fun setPlays(context: Context, app: App, folder: String?): Boolean {
+        val id = app.key.substringAfter(':')
+        if (id.isEmpty() || '/' in id || id.startsWith(".")) return false
+        val dir = when (app.kind) {
+            Kind.SCRIPT -> File(root(context), id)
+            Kind.APPIMAGE -> AppImageManager.dir(context, id)
+            Kind.FLATPAK -> overrides(context, id)
+        }
+        val file = File(dir, PLAYS)
+        return if (folder == null) !file.exists() || file.delete() else dir.apply { mkdirs() }.isDirectory && FileUtils.writeString(file, folder.lowercase())
+    }
 
     fun add(context: Context, request: Request, onProgress: (String, Int) -> Unit): String? {
         if (!LinuxRuntime.isInstalled(context)) return context.getString(R.string.user_apps_runtime_required)
