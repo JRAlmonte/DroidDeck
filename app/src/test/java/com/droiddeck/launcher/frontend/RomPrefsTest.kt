@@ -46,4 +46,25 @@ class RomPrefsTest {
         RomPrefs.resetAll(app)
         assertNull(RomPrefs.resolve(app, "ps1Pad", keys))
     }
+
+    @Test fun aGamesSettingComesBeforeItsSystemsAndReachesTheEmulator() {
+        val saved = mapOf("ps1Pad.system:ps1" to "DigitalController", "ps1Pad.rom:psx/Doom.chd" to "AnalogController", "analogDpad.system:ps1" to "7")
+        assertEquals(listOf("DROIDDECK_PS1_PAD=AnalogController"), RomPrefs.env(saved::get, keys))
+        assertEquals(listOf("DROIDDECK_PS1_PAD=DigitalController"), RomPrefs.env(saved::get, listOf("rom:psx/Quake.chd", "system:ps1")))
+        assertTrue(RomPrefs.env(saved::get, emptyList()).isEmpty())
+    }
+
+    @Test fun eachEmulatorIsOfferedItsOwnSettings() {
+        assertEquals(listOf(RomPrefs.Setting.PS1_PAD, RomPrefs.Setting.PS1_ASPECT), RomPrefs.settings("duckstation"))
+        assertEquals(listOf(RomPrefs.Setting.N3DS_LAYOUT, RomPrefs.Setting.N3DS_SWAP, RomPrefs.Setting.N3DS_SCREENS), RomPrefs.settings("azahar"))
+        assertTrue(RomPrefs.settings("dolphin").isEmpty())
+    }
+
+    @Test fun arrangedScreensReachAzaharOnlyInTheirOwnShape() {
+        val keys = listOf("rom:3ds/Zelda.3ds", "system:3ds")
+        val rects = "2400,1080,0,0,1500,900,1600,540,720,540"
+        val saved = mapOf("3dsLayout.system:3ds" to "6", "3dsScreens.system:3ds" to rects, "3dsScreens.rom:3ds/Zelda.3ds" to "1,2,3")
+        assertEquals(listOf("DROIDDECK_3DS_LAYOUT=6", "DROIDDECK_3DS_CUSTOM=$rects"), RomPrefs.env(saved::get, keys))
+        assertFalse(RomPrefs.Setting.N3DS_SCREENS.hasChooser)
+    }
 }

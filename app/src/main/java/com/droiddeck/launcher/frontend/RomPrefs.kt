@@ -3,6 +3,38 @@ package com.droiddeck.launcher.frontend
 import android.content.Context
 
 object RomPrefs {
+    // Values are the ones each emulator keeps in its own settings file; droiddeck-pad-defaults writes them there for one game.
+    enum class Setting(val key: String, val env: String, val values: List<String>, val emulator: String, val screen: Boolean = false,
+        val pattern: Regex? = null) {
+        PS1_PAD("ps1Pad", "DROIDDECK_PS1_PAD", listOf("AnalogController", "DigitalController"), "duckstation"),
+        ANALOG_DPAD("analogDpad", "DROIDDECK_RA_ANALOG_DPAD", listOf("0", "1", "2"), "retroarch"),
+        DS_LAYOUT("dsLayout", "DROIDDECK_DS_LAYOUT", listOf("0", "1", "2", "3"), "melonds", true),
+        DS_SIZING("dsSizing", "DROIDDECK_DS_SIZING", listOf("0", "1", "2", "4", "5"), "melonds", true),
+        DS_SWAP("dsSwap", "DROIDDECK_DS_SWAP", listOf("false", "true"), "melonds", true),
+        N3DS_LAYOUT("3dsLayout", "DROIDDECK_3DS_LAYOUT", listOf("0", "1", "2", "3", "5", ScreenRects.LAYOUT), "azahar", true),
+        N3DS_SWAP("3dsSwap", "DROIDDECK_3DS_SWAP", listOf("false", "true"), "azahar", true),
+        N3DS_SCREENS("3dsScreens", "DROIDDECK_3DS_CUSTOM", emptyList(), "azahar", true, ScreenRects.PATTERN),
+        PS1_ASPECT("ps1Aspect", "DROIDDECK_PS1_ASPECT", listOf("4:3", "16:9"), "duckstation", true),
+        RA_INTEGER("raInteger", "DROIDDECK_RA_INTEGER", listOf("false", "true"), "retroarch", true);
+
+        fun accepts(value: String) = pattern?.matches(value) ?: (value in values)
+        val hasChooser get() = pattern == null
+    }
+
+    fun settings(emulator: String): List<Setting> = Setting.entries.filter { it.emulator == emulator }
+
+    fun env(lookup: (String) -> String?, keys: List<String>): List<String> = Setting.entries.mapNotNull { setting ->
+        keys.firstNotNullOfOrNull { lookup(name(setting.key, it))?.takeIf(setting::accepts) }?.let { "${setting.env}=$it" }
+    }
+
+    fun env(context: Context, keys: List<String>): List<String> = prefs(context).let { saved -> env({ saved.getString(it, null) }, keys) }
+
+    fun get(context: Context, setting: Setting, scope: String) = get(context, setting.key, scope)
+
+    fun resolve(context: Context, setting: Setting, keys: List<String>) = resolve(context, setting.key, keys, setting::accepts)
+
+    fun set(context: Context, setting: Setting, scope: String, value: String?) = set(context, setting.key, scope, value)
+
     private fun prefs(context: Context) = context.getSharedPreferences("roms", Context.MODE_PRIVATE)
 
     private fun name(setting: String, scope: String) = "$setting.$scope"
