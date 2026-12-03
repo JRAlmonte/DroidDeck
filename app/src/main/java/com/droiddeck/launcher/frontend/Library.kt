@@ -467,7 +467,10 @@ object Library {
     internal fun appEmulators(apps: List<com.droiddeck.launcher.runtime.UserApps.App>, ready: (String) -> Boolean = { false }): List<AppEmulator> {
         val matched = HashSet<String>()
         val bundled = specs.filter { it.flatpak != null && ready(it.id) }.map { "flatpak:${it.flatpak}" }.toSet()
-        return apps.filter { it.key !in bundled }.sortedBy { it.key }.mapNotNull { app ->
+        val rank = { app: com.droiddeck.launcher.runtime.UserApps.App ->
+            EmulatorCatalog.of(app)?.let { EmulatorCatalog.all.indexOf(it) } ?: EmulatorCatalog.all.size
+        }
+        return apps.filter { it.key !in bundled }.sortedWith(compareBy<com.droiddeck.launcher.runtime.UserApps.App>(rank).thenBy { it.key }).mapNotNull { app ->
             val entry = EmulatorCatalog.of(app)
             when (val plays = app.plays) {
                 com.droiddeck.launcher.runtime.UserApps.PLAYS_NONE -> null
