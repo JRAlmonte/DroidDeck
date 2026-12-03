@@ -22,6 +22,7 @@ object EmulatorCatalog {
             Regex("(?i)\\bRMG\\b|rosalie"), listOf("--nogui", "-q")),
         Entry("simple64", "simple64", "N64", listOf("n64"), setOf("z64", "n64", "v64"), "io.github.simple64.simple64", Regex("(?i)simple64"), listOf("--nogui")),
         Entry("rpcs3-flatpak", "RPCS3", "PS3", listOf("ps3"), setOf("iso"), "net.rpcs3.RPCS3", Regex("(?i)rpcs3"), listOf("--no-gui")),
+        Entry("ppsspp-flatpak", "PPSSPP", "PSP", listOf("psp"), setOf("iso", "cso", "pbp", "chd"), "org.ppsspp.PPSSPP", Regex("(?i)ppsspp")),
         Entry("xemu", "xemu", "Xbox", listOf("xbox"), setOf("iso", "xiso"), "app.xemu.xemu", Regex("(?i)xemu"), listOf("-dvd_path")),
     )
 
