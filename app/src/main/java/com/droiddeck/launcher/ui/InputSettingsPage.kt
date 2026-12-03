@@ -73,21 +73,24 @@ private data class InputConfirmation(val title: String, val detail: String, val 
 private data class InputReuseRequest(val name: String, val layoutOnly: Boolean, val apply: (Boolean) -> Unit)
 
 @Composable
-fun InputSettingsPage(onBack: () -> Unit, onChanged: () -> Unit = {}, embedded: Boolean = false, onSurfaceEditing: (Boolean) -> Unit = {}) {
+fun InputSettingsPage(onBack: () -> Unit, onChanged: () -> Unit = {}, embedded: Boolean = false, onSurfaceEditing: (Boolean) -> Unit = {},
+    start: InputSettingsStart? = null) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-        InputSettingsContent(onBack, onChanged, embedded, onSurfaceEditing)
+        InputSettingsContent(onBack, onChanged, embedded, onSurfaceEditing, start)
     }
 }
 
+data class InputSettingsStart(val profile: String, val role: InputRole = InputRole.PHYSICAL)
+
 @Composable
-private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embedded: Boolean, onSurfaceEditing: (Boolean) -> Unit) {
+private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embedded: Boolean, onSurfaceEditing: (Boolean) -> Unit, start: InputSettingsStart?) {
     val context = LocalContext.current
     val host = rememberMenuHost()
     var library by remember { mutableStateOf(InputLibraries.read(context)) }
-    var page by remember { mutableStateOf(InputPage.HOME) }
+    var page by remember { mutableStateOf(if (start != null) InputPage.SOURCE else InputPage.HOME) }
     var bindingsTab by remember { mutableIntStateOf(0) }
-    var profileId by remember { mutableStateOf(InputProfile.GAME) }
-    var role by remember { mutableStateOf(InputRole.PHYSICAL) }
+    var profileId by remember { mutableStateOf(start?.profile ?: InputProfile.GAME) }
+    var role by remember { mutableStateOf(start?.role ?: InputRole.PHYSICAL) }
     var edit by remember { mutableStateOf<InputBindingEdit?>(null) }
     var naming by remember { mutableStateOf<InputNameRequest?>(null) }
     var confirmation by remember { mutableStateOf<InputConfirmation?>(null) }
@@ -103,12 +106,12 @@ private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embe
     val controller = rememberControllerSettings()
     var oscMode by remember { mutableStateOf(SessionPrefs.oscMode(context)) }
     fun update(change: (InputLibrary) -> InputLibrary): Boolean = runCatching { InputLibraries.update(context, change) }
-        .onSuccess { library = it; onChanged() }.onFailure { error = it.message ?: context.getString(R.string.input_save_failed) }.isSuccess
+        .onSuccess { library = it; onChanged() }.onFailure { error = it.inputFailure(context) }.isSuccess
     fun go(next: InputPage) { page = next; host.open = null }
     fun back() {
         when {
             edit != null -> edit = null
-            page == InputPage.HOME -> onBack()
+            page == InputPage.HOME || (start != null && page == InputPage.SOURCE) -> onBack()
             page == InputPage.PROFILE -> go(InputPage.HOME)
             page == InputPage.SOURCE -> go(InputPage.PROFILE)
             else -> go(InputPage.SOURCE)
@@ -205,6 +208,13 @@ private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embe
                             library.profiles.map { it.id to it.name }, library.desktop) { id -> update { it.copy(desktop = id) } }
                         ChoiceRow(host, "auto-game", stringResource(R.string.input_game_mode), null,
                             library.profiles.map { it.id to it.name }, library.steam) { id -> update { it.copy(steam = id) } }
+                        for ((key, chosen) in library.scoped.filterKeys { it.startsWith("system:") }.toSortedMap()) {
+                            ChoiceRow(host, "auto-$key", scopeLabel(key), null,
+                                listOf("" to stringResource(R.string.input_game_mode)) + library.profiles.map { it.id to it.name },
+                                chosen.profile.takeIf { id -> library.profiles.any { it.id == id } }.orEmpty()) { id ->
+                                update { if (id.isEmpty()) it.clearScope(key) else it.selectScopedProfile(key, id) }
+                            }
+                        }
                         for (desktop in listOf(true, false)) {
                             val selection = library.selection(desktop)
                             if (selection.profile != InputProfiles.AUTO || selection.parts.isNotEmpty()) InputHint(stringResource(R.string.input_quick_override_hint,

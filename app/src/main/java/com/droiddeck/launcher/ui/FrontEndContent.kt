@@ -364,7 +364,7 @@ private fun Content(
                         }
                         if (e.plays.any { it.runners.size > 1 }) Rise(4) { EmulatorSystemsGroup(e, a, onSelect) }
                         if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(4) { EmulatorFilesGroup(e, s) }
-                        Rise(4) { EmulatorSettingsGroup(e) }
+                        Rise(4) { EmulatorSettingsGroup(e, a) }
                         Rise(4) { SectionTitle(stringResource(R.string.content_games), e.games.size.toString()) }
                         if (e.games.isEmpty()) Rise(5) {
                             Note(
@@ -450,7 +450,7 @@ private fun Content(
                         }
                     }
                     Rise(3) { RomEmulatorRow(e, g, s, a, onSelect) }
-                    Rise(3) { RomSettingsGroup(e, g) }
+                    Rise(3) { RomSettingsGroup(e, g, a) }
                     val others = e.games.filter { it !== g }
                     if (others.isNotEmpty()) {
                         Rise(3) { SectionTitle(stringResource(R.string.content_also_in, e.name), null) }

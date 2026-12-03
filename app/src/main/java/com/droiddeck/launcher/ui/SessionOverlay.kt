@@ -376,6 +376,7 @@ class DrawerActions(
     val onTouch: (String) -> Unit,
     val onInputSettings: () -> Unit = {},
     val onInputSelection: (com.droiddeck.launcher.input.InputRole?) -> Unit = {},
+    val romScope: List<String> = emptyList(),
     val onGestureSettings: () -> Unit = {},
     val touchActive: String = "",
     val directHoldBehavior: String = MOUSE_BEHAVIOR_CLICK,
@@ -784,7 +785,7 @@ private fun DrawerControllerPage(host: MenuHost, a: DrawerActions, padConnected:
     val padTag = if (padConnected) stringResource(R.string.drawer_tag_controller) else null
     val noPadTag = if (padConnected) null else stringResource(R.string.drawer_tag_no_controller)
     SettingsGroup(stringResource(R.string.drawer_section_input), key = "controller-input") {
-        InputQuickSettings(host, desktop = a.desktop, onChanged = a.onInputSelection, onEdit = a.onInputSettings, track = track)
+        InputQuickSettings(host, desktop = a.desktop, onChanged = a.onInputSelection, onEdit = a.onInputSettings, scope = a.romScope, track = track)
     }
     val c = a.controller
     val padTypes = listOf(SessionPrefs.CONTROLLER_DECK to stringResource(R.string.mode_controller_deck),

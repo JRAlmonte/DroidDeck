@@ -74,6 +74,7 @@ data class InputLibrary(
     val selected: String = InputProfiles.AUTO,
     val steam: String = InputProfile.GAME, val desktop: String = InputProfile.DESKTOP,
     val selections: Map<String, InputSelection> = emptyMap(),
+    val scoped: Map<String, InputSelection> = emptyMap(),
 ) {
     fun profile(id: String) = profiles.first { it.id == id }
     fun preset(id: String) = bindings.first { it.id == id }
@@ -90,6 +91,45 @@ data class InputLibrary(
         val previous = selection(isDesktop)
         return copy(selections = selections + (mode(isDesktop) to previous.copy(parts = previous.parts + (role to bindingsId))))
     }
+    fun scopedSelection(keys: List<String>): InputSelection? {
+        val found = keys.mapNotNull { scoped[it] }
+        val first = found.firstOrNull() ?: return null
+        if (first.profile != InputProfiles.AUTO) return first
+        return found.firstOrNull { it.profile != InputProfiles.AUTO }?.let { first.copy(profile = it.profile) } ?: first
+    }
+    fun forScope(keys: List<String>): InputLibrary =
+        scopedSelection(keys)?.let { copy(selections = selections + (InputProfile.GAME to it)) } ?: this
+    fun selectScopedProfile(key: String, id: String) = copy(scoped = scoped + (key to InputSelection(id, profileSelected = true)))
+    fun selectScopedPart(key: String, inherited: List<String>, role: InputRole, bindingsId: String): InputLibrary {
+        val previous = scoped[key] ?: scopedSelection(inherited) ?: selection(false)
+        return copy(scoped = scoped + (key to previous.copy(parts = previous.parts + (role to bindingsId))))
+    }
+    fun clearScope(key: String) = copy(scoped = scoped - key)
+    fun saveScopedSelection(key: String, inherited: List<String>, name: String, id: String = newInputId()): InputLibrary =
+        forScope(listOf(key) + inherited).saveSelection(false, name, id)
+            .copy(selections = selections, scoped = scoped + (key to InputSelection(id, profileSelected = true)))
+    fun ownScopedProfile(key: String, inherited: List<String>, name: String, id: String = newInputId()): Pair<InputLibrary, String> {
+        val own = scoped[key]?.takeIf { it.parts.isEmpty() && it.profile != InputProfiles.AUTO }?.profile
+        val alone = own != null && own != InputProfile.GAME && own != InputProfile.DESKTOP && own != steam && own != desktop && own != selected &&
+            selections.values.none { it.profile == own } && scoped.none { (k, s) -> k != key && s.profile == own } &&
+            layout(own, InputRole.PRIMARY)?.let { usersOfLayout(it.id).size == 1 } != false &&
+            profile(own).parts.values.all { usersOfBindings(it.bindings).size == 1 && !selectedBindings(it.bindings) }
+        return if (own != null && alone) this to own else saveScopedSelection(key, inherited, name, id) to id
+    }
+
+    fun discardScopedProfile(key: String, id: String, previous: InputSelection?): InputLibrary {
+        val parts = profile(id).parts.values
+        var result = removeProfile(id)
+        result = result.copy(scoped = if (previous == null) result.scoped - key else result.scoped + (key to previous))
+        for (part in parts) {
+            if (result.usersOfBindings(part.bindings).isEmpty() && !result.selectedBindings(part.bindings)) result = result.removeBindings(part.bindings)
+            val layout = part.layout?.let { l -> result.layouts.firstOrNull { it.id == l } } ?: continue
+            if (layout.editable && result.usersOfLayout(layout.id).isEmpty() && result.bindings.none { it.layoutId == layout.id && result.selectedBindings(it.id) })
+                result = result.removeLayout(layout.id)
+        }
+        return result
+    }
+
     fun activePart(isDesktop: Boolean, role: InputRole): InputPart {
         val binding = selection(isDesktop).parts[role]?.let(::preset)
         return if (binding != null) InputPart(binding.id, binding.layoutId) else profile(activeId(isDesktop)).parts.getValue(role)
@@ -134,7 +174,7 @@ data class InputLibrary(
     }
 
     fun usersOfBindings(id: String) = profiles.filter { p -> p.parts.values.any { it.bindings == id } }
-    fun selectedBindings(id: String) = selections.values.any { id in it.parts.values }
+    fun selectedBindings(id: String) = (selections.values + scoped.values).any { id in it.parts.values }
     fun usersOfLayout(id: String) = profiles.filter { p -> p.parts.values.any { it.layout == id } }
     fun withProfile(value: SavedInputProfile) = copy(profiles = profiles.filterNot { it.id == value.id } + value)
     fun withPreset(value: SavedInputBindings) = copy(bindings = bindings.filterNot { it.id == value.id } + value)
@@ -212,7 +252,9 @@ data class InputLibrary(
         require(id != InputProfile.GAME && id != InputProfile.DESKTOP)
         return copy(profiles = profiles.filterNot { it.id == id }, selected = selected.takeUnless { it == id } ?: InputProfiles.AUTO,
             steam = steam.takeUnless { it == id } ?: InputProfile.GAME, desktop = desktop.takeUnless { it == id } ?: InputProfile.DESKTOP,
-            selections = selections.mapValues { (_, selection) -> if (selection.profile == id) selection.copy(profile = InputProfiles.AUTO) else selection })
+            selections = selections.mapValues { (_, selection) -> if (selection.profile == id) selection.copy(profile = InputProfiles.AUTO) else selection },
+            scoped = scoped.filterValues { it.profile != id || it.parts.isNotEmpty() }
+                .mapValues { (_, selection) -> if (selection.profile == id) selection.copy(profile = InputProfiles.AUTO) else selection })
     }
 
     fun removeLayout(id: String): InputLibrary {
@@ -283,7 +325,9 @@ data class InputLibrary(
                 it.action.validFor(InputControl.A) && (it.action !is InputAction.Native || it.action.target == null) })
         }
         require(selections.keys.all { it == InputProfile.GAME || it == InputProfile.DESKTOP })
-        for (selection in selections.values) {
+        if (scoped.size > MAX_SCOPES) throw InputScopeLimit()
+        require(scoped.keys.all(com.droiddeck.launcher.frontend.RomScope::valid))
+        for (selection in selections.values + scoped.values) {
             require(selection.profile == InputProfiles.AUTO || profiles.any { it.id == selection.profile })
             for ((role, id) in selection.parts) {
                 val binding = preset(id)
@@ -304,6 +348,12 @@ data class InputLibrary(
         return this
     }
 }
+
+internal const val MAX_SCOPES = 1024
+internal class InputScopeLimit : IllegalArgumentException()
+internal fun Throwable.inputFailure(context: android.content.Context): String =
+    if (this is InputScopeLimit) context.getString(com.droiddeck.launcher.R.string.input_scope_limit, MAX_SCOPES)
+    else message ?: context.getString(com.droiddeck.launcher.R.string.input_save_failed)
 
 internal fun inputName(value: String): String = value.trim().also { require(it.isNotEmpty() && it.length <= 80) }
 fun newInputId(): String = UUID.randomUUID().toString()

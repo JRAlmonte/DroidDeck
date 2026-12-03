@@ -4,7 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import com.droiddeck.launcher.input.ControllerPrefs
 
-class ControllerActions(val onMapping: () -> Unit)
+class ControllerActions(val onMapping: () -> Unit, val onMappingFor: (profileId: String, onClosed: (changed: Boolean) -> Unit) -> Unit = { _, _ -> })
 
 @Composable
 internal fun rememberControllerSettings(): ControllerPrefs.Settings {

@@ -41,7 +41,14 @@ import com.droiddeck.launcher.frontend.RomPrefs.Setting
 import com.droiddeck.launcher.frontend.RomScope
 import com.droiddeck.launcher.frontend.ScreenRects
 import com.droiddeck.launcher.frontend.ScreenRects.Screen
+import android.content.Context
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.viewinterop.AndroidView
 import com.droiddeck.launcher.input.InputLibraries
+import com.droiddeck.launcher.input.InputRole
+import com.droiddeck.launcher.input.InputSelection
+import com.droiddeck.launcher.input.SavedInputLayout
+import com.droiddeck.launcher.input.inputFailure
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -49,8 +56,7 @@ import kotlin.math.roundToInt
 private fun emulatorOf(e: Library.Emulator) = e.catalog ?: e.id
 
 @Composable
-internal fun EmulatorSettingsGroup(e: Library.Emulator) {
-    if (RomPrefs.settings(emulatorOf(e)).isEmpty()) return
+internal fun EmulatorSettingsGroup(e: Library.Emulator, a: FrontEndActions) {
     val scopes = e.plays.mapNotNull { play -> RomScope.system(play.key)?.let { it to play.name } }
     if (scopes.isEmpty()) return
     val host = rememberMenuHost()
@@ -59,26 +65,32 @@ internal fun EmulatorSettingsGroup(e: Library.Emulator) {
         if (scopes.size > 1) SettingsGroup(stringResource(R.string.emu_settings_scope)) {
             ChoiceRow(host, "emu-settings-scope-${e.id}", stringResource(R.string.emu_settings_scope_rows), null, scopes, scope) { scope = it }
         }
-        RomSettingsRows(host, emulatorOf(e), listOf(scope))
+        RomSettingsRows(host, emulatorOf(e), listOf(scope), a)
     }
 }
 
 @Composable
-internal fun RomSettingsGroup(e: Library.Emulator, g: Library.Rom) {
-    if (RomPrefs.settings(emulatorOf(e)).isEmpty()) return
+internal fun RomSettingsGroup(e: Library.Emulator, g: Library.Rom, a: FrontEndActions) {
     val chain = remember(e.id, g.guestPath) { RomScope.forGame(g.guestPath, Library.systemOfProgram(e.program)).keys }
     if (chain.isEmpty()) return
     val host = rememberMenuHost()
     Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        RomSettingsRows(host, emulatorOf(e), chain)
+        RomSettingsRows(host, emulatorOf(e), chain, a)
     }
 }
 
 @Composable
-private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String>) {
+private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String>, a: FrontEndActions) {
     val context = LocalContext.current
     var saved by remember { mutableIntStateOf(0) }
     val key = chain.first()
+    androidx.compose.runtime.key(chain) {
+        SettingsGroup(stringResource(R.string.drawer_page_controller)) {
+            InputQuickSettings(host, desktop = false, onEdit = null, scope = chain, fixedScope = true)
+            RomMappingRow(chain, a.controller?.onMappingFor)
+            RomButtonsRow(chain)
+        }
+    }
     val inherited = chain.drop(1)
     for (screen in listOf(false, true)) {
         val settings = RomPrefs.settings(emulator).filter { it.screen == screen }
@@ -115,8 +127,9 @@ private fun RomScreenArrangeRow(chain: List<String>, onSaved: () -> Unit) {
     ActionRow(stringResource(R.string.rom_screen_arrange), stringResource(if (inUse) R.string.rom_screen_arrange_in_use else R.string.rom_screen_arrange_hint),
         stringResource(R.string.rom_screen_arrange_button), onClick = { arranging = true }, modifier = Modifier.testTag("rom-arrange-$key"))
     if (arranging) {
+        val buttons = remember(chain) { runCatching { InputLibraries.read(context).forScope(chain).activeLayout(false, InputRole.PRIMARY) }.getOrNull() }
         val (w, h) = remember { InputLibraries.primaryDisplay(context).second.let { max(it.widthPixels, it.heightPixels) to minOf(it.widthPixels, it.heightPixels) } }
-        ScreenArrangeDialog(start ?: ScreenRects.default(w, h), onDismiss = { arranging = false }) { rects ->
+        ScreenArrangeDialog(start ?: ScreenRects.default(w, h), buttons, onDismiss = { arranging = false }) { rects ->
             RomPrefs.set(context, Setting.N3DS_SCREENS, key, rects.format())
             RomPrefs.set(context, Setting.N3DS_LAYOUT, key, ScreenRects.LAYOUT)
             arranging = false
@@ -125,6 +138,76 @@ private fun RomScreenArrangeRow(chain: List<String>, onSaved: () -> Unit) {
         }
     }
 }
+
+private class ScopedCopy(val key: String, val id: String, val previous: InputSelection?) {
+    val made get() = previous?.profile != id
+
+    fun discard(context: Context) {
+        if (made) runCatching { InputLibraries.update(context) { it.discardScopedProfile(key, id, previous) } }
+    }
+}
+
+private fun ownProfile(context: Context, chain: List<String>, name: String): Result<ScopedCopy> = runCatching {
+    val key = chain.first()
+    val previous = InputLibraries.read(context).scoped[key]
+    var id = ""
+    InputLibraries.update(context) { latest -> latest.ownScopedProfile(key, chain.drop(1), name).also { id = it.second }.first }
+    ScopedCopy(key, id, previous)
+}
+
+@Composable
+private fun scopedProfileName(key: String) = stringResource(R.string.rom_buttons_profile, scopeName(key))
+
+@Composable
+internal fun RomButtonsRow(chain: List<String>) {
+    val key = chain.firstOrNull() ?: return
+    val context = LocalContext.current
+    var editing by remember { mutableStateOf<ScopedCopy?>(null) }
+    var changed by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val name = scopedProfileName(key)
+    ActionRow(stringResource(R.string.rom_buttons_title), stringResource(R.string.rom_buttons_hint), stringResource(R.string.ctrl_edit), onClick = {
+        ownProfile(context, chain, name).onSuccess { copy ->
+            if (InputLibraries.read(context).layout(copy.id, InputRole.PRIMARY)?.editable == true) {
+                changed = false
+                editing = copy
+            } else {
+                copy.discard(context)
+                problem = context.getString(R.string.rom_buttons_none)
+            }
+        }.onFailure { problem = it.inputFailure(context) }
+    }, modifier = Modifier.testTag("rom-buttons-$key"))
+    editing?.let { copy ->
+        InputSurfaceDialog(copy.id, role = InputRole.PRIMARY, onChanged = { changed = true }, onDismiss = {
+            if (!changed) copy.discard(context)
+            editing = null
+        })
+    }
+    problem?.let { message -> RomProblem(R.string.rom_buttons_title, message) { problem = null } }
+}
+
+@Composable
+internal fun RomMappingRow(chain: List<String>, open: ((String, (Boolean) -> Unit) -> Unit)?) {
+    val key = chain.firstOrNull() ?: return
+    if (open == null) return
+    val context = LocalContext.current
+    var problem by remember { mutableStateOf<String?>(null) }
+    val name = scopedProfileName(key)
+    ActionRow(stringResource(R.string.rom_mapping_title), stringResource(R.string.rom_mapping_hint), stringResource(R.string.ctrl_edit), onClick = {
+        ownProfile(context, chain, name).onSuccess { copy -> open(copy.id) { changed -> if (!changed) copy.discard(context) } }
+            .onFailure { problem = it.inputFailure(context) }
+    }, modifier = Modifier.testTag("rom-mapping-$key"))
+    problem?.let { message -> RomProblem(R.string.rom_mapping_title, message) { problem = null } }
+}
+
+@Composable
+private fun RomProblem(title: Int, message: String, onDismiss: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(title)) }, text = { Text(message) },
+        confirmButton = { PadTextButton(onClick = onDismiss) { Text(stringResource(R.string.common_ok)) } })
+}
+
+private fun scopeName(key: String) = if (key.startsWith("system:")) key.removePrefix("system:").let { Library.systemFor(it)?.name ?: it.uppercase() }
+    else key.substringAfterLast('/').substringBeforeLast('.').take(60)
 
 private fun settingLabel(setting: Setting): Int = when (setting) {
     Setting.PS1_PAD -> R.string.rom_controls_ps1_pad
@@ -171,27 +254,28 @@ private fun valueLabel(setting: Setting, value: String): Int = when (setting) {
 }
 
 @Composable
-internal fun ScreenArrangeDialog(initial: ScreenRects, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
+internal fun ScreenArrangeDialog(initial: ScreenRects, buttons: SavedInputLayout?, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
     val p = LocalPalette.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().systemBarsPadding().padding(10.dp), contentAlignment = Alignment.Center) {
             Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(20.dp), color = p.background, contentColor = p.onBackground,
                 border = BorderStroke(1.dp, p.line2)) {
-                ScreenArrangeContent(initial, onDismiss, onSave)
+                ScreenArrangeContent(initial, buttons, onDismiss, onSave)
             }
         }
     }
 }
 
 @Composable
-internal fun ScreenArrangeContent(initial: ScreenRects, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
+internal fun ScreenArrangeContent(initial: ScreenRects, buttons: SavedInputLayout?, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
     val p = LocalPalette.current
     var rects by remember { mutableStateOf(initial) }
     var picked by remember { mutableStateOf(Screen.BOTTOM) }
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.rom_screen_arrange_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.onBackground)
-        Text(stringResource(R.string.rom_screen_arrange_help), fontSize = 12.sp, color = p.onSurfaceVariant)
+        Text(stringResource(R.string.rom_screen_arrange_help) + if (buttons != null) " " + stringResource(R.string.rom_screen_arrange_buttons) else "",
+            fontSize = 12.sp, color = p.onSurfaceVariant)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val ratio = rects.width / rects.height.toFloat()
             val wide = maxWidth / maxHeight > ratio
@@ -199,7 +283,7 @@ internal fun ScreenArrangeContent(initial: ScreenRects, onDismiss: () -> Unit, o
                 .clip(RoundedCornerShape(6.dp)).background(Color.Black)
                 .border(if (focused) 2.dp else 1.dp, if (focused) p.signal else p.line2, RoundedCornerShape(6.dp))
                 .testTag("screen-arrange-canvas")) {
-                ScreenArrangeCanvas(rects, picked, onFocus = { focused = it }, onPick = { picked = it }) { rects = it }
+                ScreenArrangeCanvas(rects, picked, buttons, ratio, onFocus = { focused = it }, onPick = { picked = it }) { rects = it }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -226,7 +310,7 @@ internal fun ScreenArrangeContent(initial: ScreenRects, onDismiss: () -> Unit, o
 }
 
 @Composable
-private fun ScreenArrangeCanvas(rects: ScreenRects, picked: Screen,
+private fun ScreenArrangeCanvas(rects: ScreenRects, picked: Screen, buttons: SavedInputLayout?, ratio: Float,
     onFocus: (Boolean) -> Unit, onPick: (Screen) -> Unit, onChange: (ScreenRects) -> Unit) {
     val density = LocalDensity.current
     val signal = LocalPalette.current.signal
@@ -281,6 +365,8 @@ private fun ScreenArrangeCanvas(rects: ScreenRects, picked: Screen,
                 } else start.moved(screen, dx, dy))
             }
         }) {
+        if (buttons != null) AndroidView(factory = { InputLayoutPreviewView(it) }, modifier = Modifier.matchParentSize().alpha(.5f),
+            update = { it.update(buttons, InputRole.PRIMARY, ratio) })
         if (size.width > 0) {
             val scale = size.width / rects.width.toFloat()
             for (screen in listOf(Screen.TOP, Screen.BOTTOM).sortedBy { it == picked }) {
