@@ -4632,4 +4632,15 @@
     <string name="rom_emulator">Emulator</string>
     <string name="rom_emulator_default">System default (%1$s)</string>
     <string name="rom_emulator_hint">Only this game. The others keep the emulator picked for their system.</string>
+    <string name="emu_files">Files</string>
+    <string name="emu_files_firmware">Firmware</string>
+    <string name="emu_files_bios">%1$s BIOS</string>
+    <string name="emu_files_firmware_zip">the firmware zip</string>
+    <string name="emu_files_installed">In %1$s.</string>
+    <string name="emu_files_in_app">Install it from inside %1$s.</string>
+    <string name="emu_files_found">In %1$s. It goes in when a game starts.</string>
+    <string name="emu_files_missing">Put %1$s in %2$s.</string>
+    <string name="emu_files_ok">Installed</string>
+    <string name="emu_files_ready">Found</string>
+    <string name="emu_files_needed">Missing</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -109,6 +110,41 @@ internal fun RomEmulatorRow(e: Library.Emulator, g: Library.Rom, s: FrontEndStat
                 a.onEmulatorsChanged()
                 val to = picked?.let { k -> runners.firstOrNull { it.key == k }?.emulatorId } ?: play.runners.firstOrNull { it.key == play.chosen }?.emulatorId
                 if (to != null && to != e.id) onSelect("emu:$to")
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState) {
+    val ctx = LocalContext.current
+    val statuses by androidx.compose.runtime.produceState<List<com.droiddeck.launcher.frontend.EmulatorFiles.Status>?>(null, e, s.romsDir, s.sessionRunning) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.droiddeck.launcher.frontend.EmulatorFiles.status(
+                com.droiddeck.launcher.runtime.LinuxRuntime.rootDir(ctx), s.romsDir?.let { java.io.File(it) }?.takeIf { it.isDirectory }, e,
+            )
+        }
+    }
+    val list = statuses ?: return
+    Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(top = 8.dp)) {
+        SettingsGroup(stringResource(R.string.emu_files)) {
+            list.forEach { st ->
+                val folder = "ROMs/${st.need.folders.first()}/bios"
+                val file = st.need.files.firstOrNull() ?: stringResource(R.string.emu_files_firmware_zip)
+                SettingsRow(
+                    st.need.name?.let { if (st.need.bios) stringResource(R.string.emu_files_bios, it) else it } ?: stringResource(R.string.emu_files_firmware),
+                    when {
+                        st.installed -> stringResource(R.string.emu_files_installed, e.name)
+                        st.need.inApp -> stringResource(R.string.emu_files_in_app, e.name)
+                        st.found -> stringResource(R.string.emu_files_found, folder)
+                        else -> stringResource(R.string.emu_files_missing, file, folder)
+                    },
+                ) {
+                    ActionChip(
+                        stringResource(if (st.installed) R.string.emu_files_ok else if (st.found) R.string.emu_files_ready else R.string.emu_files_needed),
+                        ok = st.installed || st.found,
+                    )
+                }
             }
         }
     }
