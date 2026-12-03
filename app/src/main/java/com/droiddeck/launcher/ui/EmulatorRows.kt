@@ -129,7 +129,7 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState) {
     Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(top = 8.dp)) {
         SettingsGroup(stringResource(R.string.emu_files)) {
             list.forEach { st ->
-                val folder = "ROMs/${st.need.folders.first()}/bios"
+                val folder = "ROMs/${st.folder}/bios"
                 val file = st.need.files.firstOrNull() ?: stringResource(R.string.emu_files_firmware_zip)
                 SettingsRow(
                     st.need.name?.let { if (st.need.bios) stringResource(R.string.emu_files_bios, it) else it } ?: stringResource(R.string.emu_files_firmware),
