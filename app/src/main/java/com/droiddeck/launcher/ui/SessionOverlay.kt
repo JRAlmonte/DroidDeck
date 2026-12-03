@@ -377,6 +377,8 @@ class DrawerActions(
     val onInputSettings: () -> Unit = {},
     val onInputSelection: (com.droiddeck.launcher.input.InputRole?) -> Unit = {},
     val romScope: List<String> = emptyList(),
+    val runPictureOn: Boolean = false,
+    val onRunPicture: () -> Unit = {},
     val onGestureSettings: () -> Unit = {},
     val touchActive: String = "",
     val directHoldBehavior: String = MOUSE_BEHAVIOR_CLICK,
@@ -1031,6 +1033,7 @@ private fun DrawerDisplayPage(host: MenuHost, a: DrawerActions, track: (String) 
     val integer = stringResource(if (a.integerScaling) R.string.display_scaling_integer else R.string.display_scaling_fit)
     SettingsGroup(stringResource(R.string.display_image_scaling), key = "display-scaling",
         detail = summary(filters.labelOf(a.upscaler), integer.takeIf { a.steam })) {
+        if (a.runPictureOn) RunPicturePositionRows(host, a.romScope, track, a.onRunPicture)
         if (a.steam) SettingsRow(stringResource(R.string.display_integer_scaling), null) {
             PadTextButton(onClick = { a.onIntegerScaling(!a.integerScaling) }, modifier = track("integer-scaling")) { Text(integer) }
         }

@@ -1,6 +1,7 @@
 package com.droiddeck.launcher.frontend
 
 import android.content.Context
+import com.droiddeck.launcher.session.SessionPrefs
 
 object RomPrefs {
     // Values are the ones each emulator keeps in its own settings file; droiddeck-pad-defaults writes them there for one game.
@@ -20,6 +21,12 @@ object RomPrefs {
         fun accepts(value: String) = pattern?.matches(value) ?: (value in values)
         val hasChooser get() = pattern == null
     }
+
+    const val PICTURE = "picturePosition"
+
+    fun picturePosition(context: Context, keys: List<String>): String =
+        resolve(context, PICTURE, keys) { it in SessionPrefs.picturePositions }
+            ?: SessionPrefs.runPicturePosition(context)
 
     fun settings(emulator: String): List<Setting> = Setting.entries.filter { it.emulator == emulator }
 

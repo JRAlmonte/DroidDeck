@@ -85,6 +85,23 @@ object SessionDisplay {
 
     const val UNFOLDED_MAX_GAME_SHARE = 0.8f
 
+    // Each one-screen system's picture shape, by its "system:" scope; the DS and 3DS keep the session's own output.
+    private val GAME_ASPECTS: Map<String, Pair<Int, Int>> = buildMap {
+        for (folder in listOf("switch", "ps3", "wiiu", "psp")) put(folder, 16 to 9)
+        for (folder in listOf("ps1", "ps2", "gc", "n64", "dreamcast", "xbox", "nes", "snes", "genesis", "mastersystem",
+            "sg1000", "pcengine", "segacd", "pcenginecd")) put(folder, 4 to 3)
+        put("gba", 3 to 2)
+        for (folder in listOf("gb", "gbc", "gamegear")) put(folder, 10 to 9)
+        for (folder in listOf("wonderswan", "wonderswancolor")) put(folder, 14 to 9)
+        put("virtualboy", 12 to 7)
+    }
+    private const val GAME_HEIGHT = 1080
+
+    // An output of the picture's own shape keeps the emulator's window when the phone folds, and lets the picture position place it.
+    fun gameSize(romScope: List<String>): Pair<Int, Int>? =
+        romScope.firstNotNullOfOrNull { key -> key.removePrefix("system:").takeIf { it != key }?.let(GAME_ASPECTS::get) }
+            ?.let { (w, h) -> (GAME_HEIGHT * w / h + 1) / 2 * 2 to GAME_HEIGHT }
+
     fun foldable(context: Context): Boolean =
         context.packageManager.hasSystemFeature("android.hardware.sensor.hinge_angle")
 

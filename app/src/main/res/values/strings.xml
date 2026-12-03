@@ -4643,7 +4643,6 @@
     <string name="emu_files_ok">Installed</string>
     <string name="emu_files_ready">Found</string>
     <string name="emu_files_needed">Missing</string>
-    <string name="rom_setting_inherit">As its system: %1$s</string>
     <string name="emu_settings_scope">Settings for</string>
     <string name="emu_settings_scope_rows">System</string>
     <string name="rom_controls_emulator">In the emulator</string>

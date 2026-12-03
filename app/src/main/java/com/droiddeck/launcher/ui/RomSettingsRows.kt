@@ -45,6 +45,7 @@ import android.content.Context
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.viewinterop.AndroidView
 import com.droiddeck.launcher.input.InputLibraries
+import com.droiddeck.launcher.session.SessionPrefs
 import com.droiddeck.launcher.input.InputRole
 import com.droiddeck.launcher.input.InputSelection
 import com.droiddeck.launcher.input.SavedInputLayout
@@ -94,14 +95,15 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
     val inherited = chain.drop(1)
     for (screen in listOf(false, true)) {
         val settings = RomPrefs.settings(emulator).filter { it.screen == screen }
-        if (settings.isEmpty()) continue
+        if (settings.isEmpty() && !screen) continue
         SettingsGroup(stringResource(if (screen) R.string.rom_controls_screen else R.string.rom_controls_emulator)) {
+            if (screen) PicturePositionRow(host, chain, chain.first()) {}
             for (setting in settings.filter { it.hasChooser }) {
                 val chosen = remember(saved, key, setting) { RomPrefs.get(context, setting, key).orEmpty() }
                 val parent = remember(saved, inherited, setting) { RomPrefs.resolve(context, setting, inherited) }
                 val arranged = remember(saved, chain) { chain.any { ScreenRects.parse(RomPrefs.get(context, Setting.N3DS_SCREENS, it)) != null } }
                 val labels = setting.values.associateWith { stringResource(valueLabel(setting, it)) }
-                val unset = "" to (parent?.let { stringResource(R.string.rom_setting_inherit, labels[it] ?: it) } ?: stringResource(R.string.rom_controls_unset))
+                val unset = "" to (parent?.let { stringResource(R.string.input_quick_inherit, labels[it] ?: it) } ?: stringResource(R.string.rom_controls_unset))
                 val options = listOf(unset) + setting.values.filter { it != ScreenRects.LAYOUT || setting != Setting.N3DS_LAYOUT || arranged }
                     .map { it to labels.getValue(it) }
                 ChoiceRow(host, "rom-${setting.key}-$key", stringResource(settingLabel(setting)), null, options, chosen) { value ->
@@ -110,9 +112,41 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
                 }
             }
             if (Setting.N3DS_SCREENS in settings) RomScreenArrangeRow(chain) { saved++ }
-            Text(stringResource(R.string.rom_controls_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (settings.isNotEmpty()) Text(stringResource(R.string.rom_controls_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
         }
+    }
+}
+
+@Composable
+internal fun RunPicturePositionRows(host: MenuHost, scopes: List<String>, track: (String) -> Modifier, onChanged: () -> Unit) {
+    val context = LocalContext.current
+    var target by remember(scopes) { mutableStateOf(scopes.firstOrNull { RomPrefs.get(context, RomPrefs.PICTURE, it) != null }) }
+    if (scopes.isNotEmpty()) ChoiceRow(host, "picture-scope", stringResource(R.string.input_scope), null,
+        listOf<Pair<String?, String>>(null to stringResource(R.string.input_scope_all)) + scopes.map { it to scopeLabel(it) }, target,
+        chipModifier = track("picture-scope")) { target = it }
+    PicturePositionRow(host, target?.let { scopes.drop(scopes.indexOf(it)) }.orEmpty(), target, track("picture-position"), onChanged)
+}
+
+@Composable
+private fun PicturePositionRow(host: MenuHost, chain: List<String>, target: String?, modifier: Modifier = Modifier, onChanged: () -> Unit) {
+    val context = LocalContext.current
+    var saved by remember { mutableIntStateOf(0) }
+    val labels = listOf("top" to R.string.display_position_top, "bottom" to R.string.display_position_bottom, "left" to R.string.display_position_left,
+        "right" to R.string.display_position_right, "center" to R.string.display_position_center).map { (v, l) -> v to stringResource(l) }
+    val chosen = remember(saved, target) {
+        if (target == null) SessionPrefs.runPicturePosition(context) else RomPrefs.get(context, RomPrefs.PICTURE, target).orEmpty()
+    }
+    val options = if (target == null) labels else {
+        val parent = remember(saved, chain) { RomPrefs.picturePosition(context, chain.drop(1)) }
+        listOf("" to stringResource(R.string.input_quick_inherit, labels.firstOrNull { it.first == parent }?.second ?: parent)) + labels
+    }
+    ChoiceRow(host, "picture-position-${target.orEmpty()}", stringResource(R.string.display_picture_position), null, options, chosen,
+        chipModifier = modifier) { value ->
+        if (target == null) SessionPrefs.setRunPicturePosition(context, value)
+        else RomPrefs.set(context, RomPrefs.PICTURE, target, value.ifEmpty { null })
+        saved++
+        onChanged()
     }
 }
 
