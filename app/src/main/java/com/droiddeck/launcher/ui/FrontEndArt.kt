@@ -92,7 +92,7 @@ internal fun Poster(art: File?, name: String, modifier: Modifier) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ArtGrid(tiles: List<Tile>, wide: Boolean = false) {
+internal fun ArtGrid(tiles: List<Tile>, wide: Boolean = false, rows: Int = Int.MAX_VALUE, more: (@Composable (hidden: Int) -> Unit)? = null) {
     val square = tiles.isNotEmpty() && tiles.all { it.art == null && (it.iconRes != null || it.iconBitmap != null) }
     val minSize = if (square) 76.dp else if (wide) 120.dp else 96.dp
     val gap = 12.dp
@@ -101,7 +101,8 @@ internal fun ArtGrid(tiles: List<Tile>, wide: Boolean = false) {
         val cols = ((avail + gap) / (minSize + gap)).toInt().coerceAtLeast(1)
         val tileWidth = (avail - gap * (cols - 1)) / cols
         Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp, start = 4.dp, end = 4.dp)) {
-            for (row in tiles.chunked(cols)) {
+            val chunks = tiles.chunked(cols)
+            for (row in chunks.take(rows)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.fillMaxWidth().padding(bottom = gap)) {
                     for (t in row) key(t.key) {
                         val src = remember { MutableInteractionSource() }
@@ -112,6 +113,7 @@ internal fun ArtGrid(tiles: List<Tile>, wide: Boolean = false) {
                     }
                 }
             }
+            if (chunks.size > rows) more?.invoke(chunks.drop(rows).sumOf { it.size })
         }
     }
 }

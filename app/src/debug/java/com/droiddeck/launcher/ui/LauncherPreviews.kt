@@ -145,6 +145,11 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("bottom-panel-bar") { BottomPanelBar() },
     PreviewCase("desktop-emulators") { Launcher("desktop", emulators = sampleEmulators) },
     PreviewCase("emulator-page-systems") { Launcher("emu:duckstation", emulators = sampleEmulators) },
+    PreviewCase("emulator-page-many-games") {
+        val many = com.droiddeck.launcher.frontend.Library.Emulator("retroarch", "RetroArch", "many systems", "/usr/bin/retroarch", true,
+            (1..40).map { sampleRom("retroarch", "gbc/Game $it.gbc") })
+        Launcher("emu:retroarch", emulators = listOf(many) + sampleEmulators.filter { it.id != "retroarch" })
+    },
     PreviewCase("rom-page-emulator") { Launcher("rom:duckstation:1", emulators = sampleEmulators) },
     PreviewCase("emulator-page-flathub") { Launcher("emu:flathub-azahar", emulators = sampleEmulators) },
     PreviewCase("emulator-page-linked-app") { Launcher("emu:" + com.droiddeck.launcher.frontend.Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), emulators = sampleEmulators) },

@@ -58,7 +58,7 @@ internal fun sampleState(
     steamGames = games, emulators = emulators, running = null, navigate = navigate,
 )
 
-private fun sampleRom(emulator: String, path: String) =
+internal fun sampleRom(emulator: String, path: String) =
     Library.Rom(path.substringAfterLast('/').substringBeforeLast('.'), java.io.File("/sdcard/ROMs/$path"), "/root/ROMs/$path", emulator)
 
 internal val sampleEmulators: List<Library.Emulator> = listOf(
