@@ -37,3 +37,30 @@ internal fun AppPlaysRow(app: UserApps.App) {
         }
     }
 }
+
+internal fun getFlathubEmulator(context: android.content.Context, e: Library.Emulator) {
+    val id = e.flatpak ?: return
+    UserAppsState.add(context, UserApps.Request(UserApps.Source.Flatpak(id), null, com.droiddeck.launcher.store.FlathubApi.iconUrl(id)), e.name)
+}
+
+@Composable
+internal fun FlathubEmulatorGet(e: Library.Emulator, s: FrontEndState) {
+    val ctx = LocalContext.current
+    val busy = UserAppsState.working == e.name
+    Rise(2) {
+        Actions {
+            PrimaryButton(
+                if (busy) stringResource(R.string.store_installing) else stringResource(R.string.content_install_named, e.name),
+                enabled = !s.busy && s.ready && UserAppsState.working == null && !s.sessionRunning,
+            ) { getFlathubEmulator(ctx, e) }
+            if (s.sessionRunning) ActionChip(stringResource(R.string.content_stop_to_install), ok = false)
+            else if (!s.ready) ActionChip(stringResource(R.string.content_runtime_required), ok = false)
+        }
+    }
+    Rise(3) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
+            Note(stringResource(R.string.emu_store_note, e.system))
+        }
+    }
+    if (UserAppsState.working != null || UserAppsState.lastError != null) Rise(4) { UserAppsProgress() }
+}

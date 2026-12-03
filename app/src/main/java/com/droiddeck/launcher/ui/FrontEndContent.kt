@@ -381,13 +381,15 @@ private fun Content(
                                 val shown = e.games.withIndex().filter { system == null || romSystem(it.value) == system }
                                 ArtGrid(shown.map { (index, g) ->
                                     val key = "rom:${e.id}:$index"
-                                    Tile(g.name, if (g.art != null) stringResource(R.string.content_rom_installed) else g.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, g.art, key, e.iconRes.takeIf { e.appKey == null }) {
+                                    Tile(g.name, if (g.art != null) stringResource(R.string.content_rom_installed) else g.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, g.art, key, e.iconRes.takeIf { e.builtIn }) {
                                         TileBounds.mark(key, g.art ?: e.art, 12f * density)
                                         onSelect(key)
                                     }
                                 }, wide = e.games.none { it.art != null })
                             }
                         }
+                    } else if (e.flatpak != null) {
+                        FlathubEmulatorGet(e, s)
                     } else {
                         if (pkg != null) Rise(2) {
                             Actions {
@@ -450,7 +452,7 @@ private fun Content(
                         Rise(4, Modifier.fillMaxWidth()) {
                             ArtGrid(others.map { x ->
                                 val index = e.games.indexOf(x)
-                                Tile(x.name, if (x.art != null) stringResource(R.string.content_rom_installed) else x.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, x.art, "rom:${e.id}:$index", e.iconRes.takeIf { e.appKey == null }) {
+                                Tile(x.name, if (x.art != null) stringResource(R.string.content_rom_installed) else x.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, x.art, "rom:${e.id}:$index", e.iconRes.takeIf { e.builtIn }) {
                                     TileBounds.mark("rom:${e.id}:$index", x.art ?: e.art, 12f * density)
                                     onSelect("rom:${e.id}:$index")
                                 }
@@ -608,7 +610,7 @@ private fun UpdateButton(app: UserApps.App, s: FrontEndState) {
 
 @Composable
 private fun EmulatorIcon(e: Library.Emulator, size: Int) {
-    if (e.appKey == null) Image(painterResource(e.iconRes), null, modifier = Modifier.size(size.dp))
+    if (e.builtIn) Image(painterResource(e.iconRes), null, modifier = Modifier.size(size.dp))
     else AppIcon(e.icon, e.name, size)
 }
 
