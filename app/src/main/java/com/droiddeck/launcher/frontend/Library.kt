@@ -363,8 +363,9 @@ object Library {
 
     fun emulators(context: Context, apps: List<com.droiddeck.launcher.runtime.UserApps.App> = emptyList(), installedPackage: (String) -> Boolean): List<Emulator> {
         val romsRoot = SessionPrefs.romsDir(context).takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isDirectory }
-        val linked = appEmulators(apps)
         val ready = { id: String -> installedPackage(installedIds.getValue(id)) }
+        val linked = appEmulators(apps, ready)
+        val replaced = replacedBuiltIns(linked, ready)
         val listed = LinkedHashMap<String, MutableList<Rom>>()
         specs.forEach { listed[it.id] = ArrayList() }
         linked.forEach { listed[appEmulatorId(it.app.key)] = ArrayList() }
@@ -405,7 +406,7 @@ object Library {
         }
         listed.getValue("rpcs3").addAll(rpcs3Installed(context))
         fun withArt(games: List<Rom>) = games.map { g -> if (g.art != null) g else CoverArt.cached(context, g)?.let { Rom(g.name, g.hostPath, g.guestPath, g.emulatorId, it, g.core) } ?: g }
-        return specs.map { spec ->
+        return specs.filter { it.id !in replaced }.map { spec ->
             Emulator(spec.id, spec.name, spec.system, spec.program, ready(spec.id), withArt(listed.getValue(spec.id)), plays = plays[spec.id].orEmpty())
         } + linked.map { l ->
             val id = appEmulatorId(l.app.key)
@@ -463,9 +464,10 @@ object Library {
 
     class AppEmulator(val app: com.droiddeck.launcher.runtime.UserApps.App, val system: RomSystem, val romArgs: List<String>, val catalogId: String? = null)
 
-    internal fun appEmulators(apps: List<com.droiddeck.launcher.runtime.UserApps.App>): List<AppEmulator> {
+    internal fun appEmulators(apps: List<com.droiddeck.launcher.runtime.UserApps.App>, ready: (String) -> Boolean = { false }): List<AppEmulator> {
         val matched = HashSet<String>()
-        return apps.sortedBy { it.key }.mapNotNull { app ->
+        val bundled = specs.filter { it.flatpak != null && ready(it.id) }.map { "flatpak:${it.flatpak}" }.toSet()
+        return apps.filter { it.key !in bundled }.sortedBy { it.key }.mapNotNull { app ->
             val entry = EmulatorCatalog.of(app)
             when (val plays = app.plays) {
                 com.droiddeck.launcher.runtime.UserApps.PLAYS_NONE -> null
@@ -477,6 +479,13 @@ object Library {
             }
         }
     }
+
+    internal fun replacedBuiltIns(linked: List<AppEmulator>, ready: (String) -> Boolean): Set<String> =
+        specs.filter { s ->
+            !ready(s.id) && linked.any { l ->
+                l.app.key == "flatpak:${s.flatpak}" || EmulatorCatalog.all.any { it.id == l.catalogId && it.name.equals(s.name, ignoreCase = true) }
+            }
+        }.map { it.id }.toSet()
 
     fun appEmulatorId(appKey: String) = "app-" + appKey.replace(Regex("[^A-Za-z0-9._-]"), "-")
 

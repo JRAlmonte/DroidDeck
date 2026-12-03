@@ -178,7 +178,8 @@ private fun DesktopDock(
     val narrow = LocalNarrowPane.current
     val ctx = LocalContext.current
     val available = s.emulators.filter { !it.installed }
-    val bundled = installed.mapNotNull { Library.bundledFlatpak(it.id) }.toSet()
+    val bundled = installed.mapNotNull { Library.bundledFlatpak(it.id) }.toSet() +
+        installed.mapNotNull { it.appKey?.takeIf { k -> k.startsWith("flatpak:") }?.removePrefix("flatpak:") }
     val apps = allApps.filter { it.key.removePrefix("flatpak:") !in bundled }
     val flatpaks = com.droiddeck.launcher.store.StoreState.installed.filter { f -> f.id !in bundled && apps.none { it.key == "flatpak:${f.id}" } }
     val keys = installed.map { "emu:${it.id}" } + apps.map { "user:${it.key}" } + flatpaks.map { "flatpak:${it.id}" }
