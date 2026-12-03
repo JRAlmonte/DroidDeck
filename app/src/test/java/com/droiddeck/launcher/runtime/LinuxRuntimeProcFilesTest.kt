@@ -5,6 +5,7 @@ import java.io.File
 import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,6 +29,14 @@ class LinuxRuntimeProcFilesTest {
         LinuxRuntime.binds(context, null, null, null, null)
         assertEquals("0\n", File(fakeProc, "overcommit_memory").readText())
         assertEquals("9223372036854775807\n", File(fakeProc, "file-max").readText())
+    }
+
+    @Test fun ryujinxCanReadTheMapCountItChecksBeforeAGameStarts() {
+        val binds = LinuxRuntime.binds(context, null, null, null, null)
+        assertEquals("524288\n", File(fakeProc, "max_map_count").readText())
+        if (!File("/proc/sys/vm/max_map_count").canRead()) {
+            assertTrue(binds.contains(File(fakeProc, "max_map_count").path + ":/proc/sys/vm/max_map_count"))
+        }
     }
 
     @Test fun aSeededFileIsKept() {

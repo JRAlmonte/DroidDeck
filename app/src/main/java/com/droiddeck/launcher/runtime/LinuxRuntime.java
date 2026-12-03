@@ -277,6 +277,8 @@ public final class LinuxRuntime {
         String[][] seeded = {
                 {"file-max", "9223372036854775807\n"},
                 {"overcommit_memory", "0\n"},
+                // Ryujinx reads it before it starts a game from the command line, and stops on the error.
+                {"max_map_count", "524288\n"},
         };
         for (String[] entry : seeded) {
             File fake = new File(fakeProc, entry[0]);
@@ -298,6 +300,7 @@ public final class LinuxRuntime {
                 {"overflowgid", "/proc/sys/kernel/overflowgid"},
                 {"file-max", "/proc/sys/fs/file-max"},
                 {"overcommit_memory", "/proc/sys/vm/overcommit_memory"},
+                {"max_map_count", "/proc/sys/vm/max_map_count"},
         };
         for (String[] entry : procFiles) {
             File fake = new File(fakeProc, entry[0]);
