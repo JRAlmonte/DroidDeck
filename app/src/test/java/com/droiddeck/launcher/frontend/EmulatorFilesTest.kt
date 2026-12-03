@@ -47,5 +47,6 @@ class EmulatorFilesTest {
         val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(snes, play))
         put(roms, "megacd/bios/bios_CD_E.bin")
         assertEquals(listOf(Triple("Sega CD", true, false)), states(e))
+        assertEquals("megacd", EmulatorFiles.status(rootfs, roms, e).single().folder)
     }
 }

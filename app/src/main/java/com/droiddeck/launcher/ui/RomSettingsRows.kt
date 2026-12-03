@@ -139,7 +139,8 @@ private fun PicturePositionRow(host: MenuHost, chain: List<String>, target: Stri
     }
     val options = if (target == null) labels else {
         val parent = remember(saved, chain) { RomPrefs.picturePosition(context, chain.drop(1)) }
-        listOf("" to stringResource(R.string.input_quick_inherit, labels.firstOrNull { it.first == parent }?.second ?: parent)) + labels
+        val parentLabel = if (parent == "center") stringResource(R.string.rom_picture_center) else labels.firstOrNull { it.first == parent }?.second ?: parent
+        listOf("" to stringResource(R.string.input_quick_inherit, parentLabel)) + labels
     }
     ChoiceRow(host, "picture-position-${target.orEmpty()}", stringResource(R.string.display_picture_position), null, options, chosen,
         chipModifier = modifier) { value ->

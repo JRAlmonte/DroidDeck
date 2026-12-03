@@ -5,7 +5,7 @@ import java.io.File
 object EmulatorFiles {
     class Need(val name: String?, val folders: List<String>, val files: List<String>, val target: String, val firmware: Boolean = false, val inApp: Boolean = false, val bios: Boolean = false)
 
-    class Status(val need: Need, val found: Boolean, val installed: Boolean)
+    class Status(val need: Need, val found: Boolean, val installed: Boolean, val folder: String)
 
     private val biosNames = setOf("bios", "firmware")
     private val forks = Regex("citron|sudachi|suyu|yuzu")
@@ -50,6 +50,7 @@ object EmulatorFiles {
         val found = if (need.firmware) held.any { dir -> dir.listFiles { f -> f.isFile && f.name.lowercase().endsWith(".zip") }.orEmpty().isNotEmpty() }
             else held.any { dir -> need.files.any { File(dir, it).isFile } }
         val installed = if (need.firmware) !target.list().isNullOrEmpty() else need.files.any { File(target, it).isFile }
-        Status(need, found && !need.inApp, installed)
+        val folder = romsRoot?.list()?.sorted()?.firstOrNull { it.lowercase() in need.folders } ?: need.folders.first()
+        Status(need, found && !need.inApp, installed, folder)
     }
 }
