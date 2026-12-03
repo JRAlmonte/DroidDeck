@@ -37,4 +37,10 @@ class EmulatorCatalogTest {
     @Test fun everyCatalogSystemHasAName() {
         for (entry in EmulatorCatalog.all) assertEquals(entry.folders.first(), RomScope.system(entry.folders.last())?.removePrefix("system:"))
     }
+
+    @Test fun aLaterInstalledForkDoesNotTakeTheSystemFromRyujinx() {
+        val found = Library.appEmulators(listOf(app("flatpak:dev.eden_emu.eden", "Eden"), app("flatpak:io.github.ryubing.Ryujinx", "Ryujinx")))
+        assertEquals(listOf("ryujinx", "eden"), found.map { it.catalogId })
+        assertEquals("app-flatpak-io.github.ryubing.Ryujinx", Library.runners("switch", found) { false }.first().emulatorId)
+    }
 }
