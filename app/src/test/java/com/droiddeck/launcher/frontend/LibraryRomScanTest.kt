@@ -45,4 +45,31 @@ class LibraryRomScanTest {
         File(roms, "ps3/Demon's Souls/PS3_GAME").mkdirs()
         assertEquals(listOf("/root/ROMs/ps3/Demon's Souls"), games("rpcs3").map { it.guestPath })
     }
+
+    @Test fun retroArchListsGamesFromItsSystemFoldersWithTheirCores() {
+        put("snes/Game A (USA).sfc")
+        put("GBA/Game B.zip")
+        put("genesis/Europe/Game C.md")
+        put("snes/notes.txt")
+        val games = games("retroarch")
+        assertEquals(listOf("/root/ROMs/GBA/Game B.zip", "/root/ROMs/genesis/Europe/Game C.md", "/root/ROMs/snes/Game A (USA).sfc"), games.map { it.guestPath })
+        assertEquals(listOf("mgba", "genesis_plus_gx", "snes9x"), games.map { it.core })
+    }
+
+    @Test fun retroArchIgnoresLooseFilesAndOtherFolders() {
+        put("Game.zip")
+        put("misc/Game.sfc")
+        put("psx/Game.zip")
+        put("snes/Game.iso")
+        assertEquals(emptyList<String>(), games("retroarch").map { it.guestPath })
+        assertEquals(emptyList<String>(), games("armsx2").map { it.guestPath }.filter { "snes" in it })
+    }
+
+    @Test fun aCorePickedForASystemPlaysItsGames() {
+        put("gb/Game.gb")
+        RomPrefs.set(app, Library.EMULATOR_CHOICE, "system:gb", "retroarch:sameboy")
+        assertEquals(listOf("sameboy"), games("retroarch").map { it.core })
+        RomPrefs.set(app, Library.EMULATOR_CHOICE, "rom:gb/Game.gb", "retroarch:gambatte")
+        assertEquals(listOf("gambatte"), games("retroarch").map { it.core })
+    }
 }

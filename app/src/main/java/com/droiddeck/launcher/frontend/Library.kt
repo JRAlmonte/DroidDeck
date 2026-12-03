@@ -41,7 +41,7 @@ object Library {
     const val SOURCE_STEAM = "steam"
     const val SOURCE_COLLECTION = "collection"
 
-    class Rom(val name: String, val hostPath: File, val guestPath: String, val emulatorId: String, val art: File? = null)
+    class Rom(val name: String, val hostPath: File, val guestPath: String, val emulatorId: String, val art: File? = null, val core: String? = null)
     class Emulator(val id: String, val name: String, val system: String, val program: String, val installed: Boolean, val games: List<Rom>) {
         val systemRes: Int get() = if (id == "retroarch") R.string.content_system_many else 0
         val iconRes: Int get() = when (id) {
@@ -331,7 +331,7 @@ object Library {
     private fun displayTitle(name: String): String =
         name.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").trim().ifEmpty { name }
 
-    private val systemFolders: Set<String> by lazy { specs.flatMap { it.folders }.toSet() }
+    private val systemFolders: Set<String> by lazy { specs.flatMap { it.folders }.toSet() + RetroArchCores.folders }
     private val installedIds = mapOf(
         "rpcs3" to "rpcs3", "armsx2" to "armsx2", "dolphin" to "dolphin", "duckstation" to "duckstation",
         "melonds" to "melonds", "cemu" to "cemu", "ppsspp" to "emulators", "retroarch" to "emulators",
@@ -363,8 +363,9 @@ object Library {
                 romsRoot.listFiles { f -> f.isDirectory && f.name.lowercase() !in systemFolders }?.forEach { dirs.add(it) }
                 games.addAll(scan(romsRoot, spec.id, dirs.associateWith { spec.exts }))
             }
+            if (romsRoot != null && spec.id == "retroarch") games.addAll(retroArchGames(context, romsRoot))
             if (spec.id == "rpcs3") games.addAll(rpcs3Installed(context))
-            val withArt = games.map { g -> if (g.art != null) g else CoverArt.cached(context, g)?.let { Rom(g.name, g.hostPath, g.guestPath, g.emulatorId, it) } ?: g }
+            val withArt = games.map { g -> if (g.art != null) g else CoverArt.cached(context, g)?.let { Rom(g.name, g.hostPath, g.guestPath, g.emulatorId, it, g.core) } ?: g }
             Emulator(spec.id, spec.name, spec.system, spec.program, installedPackage(installedIds.getValue(spec.id)), withArt)
         }
     }
@@ -392,12 +393,28 @@ object Library {
         return games
     }
 
+    private fun retroArchGames(context: Context, romsRoot: File): List<Rom> {
+        val dirs = LinkedHashMap<File, Set<String>>()
+        romsRoot.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name.lowercase() }.forEach { top ->
+            val system = RetroArchCores.forFolder(top.name) ?: return@forEach
+            top.walkTopDown().maxDepth(3).onEnter { it.name.lowercase() !in firmwareFolders }.filter { it.isDirectory }
+                .forEach { dirs[it] = system.exts + RetroArchCores.alternatives.filter { a -> a.folders == system.folders }.flatMap { a -> a.exts } }
+        }
+        return scan(romsRoot, "retroarch", dirs).mapNotNull { rom ->
+            val choice = RomPrefs.resolve(context, EMULATOR_CHOICE, RomScope.forGame(rom.guestPath).keys)
+            val core = RetroArchCores.forGame(rom.guestPath, choice)?.takeIf { rom.hostPath.extension.lowercase() in it.exts } ?: return@mapNotNull null
+            Rom(rom.name, rom.hostPath, rom.guestPath, rom.emulatorId, rom.art, core.core)
+        }
+    }
+
+    const val EMULATOR_CHOICE = "emulator"
+
     fun systemKey(folder: String): String {
         val name = folder.lowercase()
         return systemAliases.firstOrNull { name in it }?.first() ?: name
     }
 
-    private val systemAliases: List<List<String>> get() = specs.map { it.folders }.filter { it.isNotEmpty() }
+    private val systemAliases: List<List<String>> by lazy { specs.map { it.folders }.filter { it.isNotEmpty() } + RetroArchCores.systems.map { it.folders } }
 
     fun systemOfProgram(program: String?): String? = specs.firstOrNull { it.program == program }?.folders?.firstOrNull()
 
@@ -460,7 +477,7 @@ object Library {
         return out
     }
 
-    fun launchArgs(emulatorId: String, guestPath: String): List<String> = when (emulatorId) {
+    fun launchArgs(emulatorId: String, guestPath: String, core: String? = null): List<String> = when (emulatorId) {
         "rpcs3" -> listOf("--no-gui", guestPath)
         "armsx2" -> listOf("-batch", "-bigpicture", "-fullscreen", "--", guestPath)
         "duckstation" -> listOf("-batch", "-bigpicture", "-fullscreen", "--", guestPath)
@@ -472,6 +489,7 @@ object Library {
         )
         "cemu" -> listOf("-f", "-g", guestPath)
         "melonds" -> listOf("-f", guestPath)
+        "retroarch" -> RetroArchCores.launchArgs(guestPath, core)
         else -> listOf(guestPath)
     }
 }

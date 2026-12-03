@@ -30,8 +30,18 @@ object CoverArt {
 
     private fun root(context: Context) = File(context.filesDir, "covers")
 
-    private fun keyOf(rom: Library.Rom): String =
-        rom.hostPath.name.replace(Regex("[^A-Za-z0-9._() -]"), "_").take(150)
+    private fun keyOf(rom: Library.Rom): String = keyOf(rom.emulatorId, rom.guestPath, rom.hostPath.name)
+
+    internal fun keyOf(emulatorId: String, guestPath: String, fileName: String): String {
+        val folder = if (emulatorId == "retroarch") retroArchSystem(guestPath)?.folders?.first() else null
+        return ((folder?.let { "$it~" } ?: "") + fileName).replace(Regex("[^A-Za-z0-9._() ~-]"), "_").take(150)
+    }
+
+    private fun retroArchSystem(guestPath: String) =
+        RetroArchCores.forFolder(guestPath.removePrefix("/root/ROMs/").substringBefore('/', ""))
+
+    internal fun collectionsOf(rom: Library.Rom): List<String> =
+        if (rom.emulatorId == "retroarch") listOfNotNull(retroArchSystem(rom.guestPath)?.covers) else collections[rom.emulatorId].orEmpty()
 
     private fun coverFile(context: Context, rom: Library.Rom) = File(root(context), "${rom.emulatorId}/${keyOf(rom)}.img")
     private fun missFile(context: Context, rom: Library.Rom) = File(root(context), "${rom.emulatorId}/${keyOf(rom)}.miss")
@@ -39,7 +49,7 @@ object CoverArt {
     fun cached(context: Context, rom: Library.Rom): File? = coverFile(context, rom).takeIf { it.isFile && it.length() > 0 }
 
     private fun wanted(context: Context, rom: Library.Rom): Boolean {
-        if (rom.art != null || cached(context, rom) != null || rom.emulatorId !in collections) return false
+        if (rom.art != null || cached(context, rom) != null || collectionsOf(rom).isEmpty()) return false
         val miss = missFile(context, rom)
         return !(miss.isFile && System.currentTimeMillis() - miss.lastModified() < MISS_RETRY_MS)
     }
@@ -72,7 +82,7 @@ object CoverArt {
 
     private fun findUrl(context: Context, rom: Library.Rom): String? {
         val name = rom.hostPath.nameWithoutExtension.removeSuffix(".dec")
-        for (collection in collections.getValue(rom.emulatorId)) {
+        for (collection in collectionsOf(rom)) {
             val exact = thumbnailUrl(collection, name)
             if (exists(exact)) return exact
             nearest(name, names(context, collection))?.let { return thumbnailUrl(collection, it) }
