@@ -170,7 +170,7 @@ private fun compactDesktop() = LocalNarrowPane.current || LocalConfiguration.cur
 
 @Composable
 private fun DesktopDock(
-    s: FrontEndState, a: FrontEndActions, installed: List<Library.Emulator>, apps: List<UserApps.App>,
+    s: FrontEndState, a: FrontEndActions, installed: List<Library.Emulator>, allApps: List<UserApps.App>,
     openFrom: (Rect?, Any?, String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -178,7 +178,9 @@ private fun DesktopDock(
     val narrow = LocalNarrowPane.current
     val ctx = LocalContext.current
     val available = s.emulators.filter { !it.installed }
-    val flatpaks = com.droiddeck.launcher.store.StoreState.installed.filter { f -> apps.none { it.key == "flatpak:${f.id}" } }
+    val bundled = installed.mapNotNull { Library.bundledFlatpak(it.id) }.toSet()
+    val apps = allApps.filter { it.key.removePrefix("flatpak:") !in bundled }
+    val flatpaks = com.droiddeck.launcher.store.StoreState.installed.filter { f -> f.id !in bundled && apps.none { it.key == "flatpak:${f.id}" } }
     val keys = installed.map { "emu:${it.id}" } + apps.map { "user:${it.key}" } + flatpaks.map { "flatpak:${it.id}" }
     var lastAt by remember { mutableStateOf<Rect?>(null) }
     var dockAt by remember { mutableStateOf<Rect?>(null) }
