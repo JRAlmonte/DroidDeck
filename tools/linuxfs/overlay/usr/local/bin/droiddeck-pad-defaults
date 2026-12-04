@@ -1705,8 +1705,25 @@ def retroarch_bios():
             print(f"droiddeck-pad-defaults: RetroArch: {', '.join(done)} from the BIOS folder ({system})")
 
 
+def xemu_files():
+    files = xemu_bios(bios_folder(system_folder(("xbox",), "xbox")))
+    if not files:
+        return
+    for toml in config_files(os.path.join(HOME, ".local/share/xemu/xemu/xemu.toml"), "app.xemu.xemu", "xemu/xemu/xemu.toml", data=True):
+        touch(toml)
+        done = []
+        for key, path in sorted(files.items()):
+            current = (toml_file_get(toml, "sys.files", key) or "").strip().strip('"')
+            if current == path or (current and os.path.isfile(current)):
+                continue
+            toml_file_set(toml, "sys.files", key, f'"{path}"')
+            done.append(key)
+        if done:
+            print(f"droiddeck-pad-defaults: xemu: {', '.join(done)} from the BIOS folder ({toml})")
+
+
 def emulator_files():
-    for step in (switch_files, cemu_keys, retroarch_bios):
+    for step in (switch_files, cemu_keys, retroarch_bios, xemu_files):
         try:
             step()
         except Exception as e:

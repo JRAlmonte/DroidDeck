@@ -132,7 +132,12 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState) {
                 val folder = "ROMs/${st.folder}/bios"
                 val file = st.need.files.firstOrNull() ?: stringResource(R.string.emu_files_firmware_zip)
                 SettingsRow(
-                    st.need.name?.let { if (st.need.bios) stringResource(R.string.emu_files_bios, it) else it } ?: stringResource(R.string.emu_files_firmware),
+                    when (st.need.xemuKey) {
+                        "flashrom_path" -> stringResource(R.string.emu_files_xbox_bios)
+                        "bootrom_path" -> stringResource(R.string.emu_files_xbox_mcpx)
+                        "hdd_path" -> stringResource(R.string.emu_files_xbox_hdd)
+                        else -> st.need.name?.let { if (st.need.bios) stringResource(R.string.emu_files_bios, it) else it } ?: stringResource(R.string.emu_files_firmware)
+                    },
                     when {
                         st.installed -> stringResource(R.string.emu_files_installed, e.name)
                         st.need.inApp -> stringResource(R.string.emu_files_in_app, e.name)

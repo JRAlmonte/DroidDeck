@@ -29,6 +29,19 @@ class EmulatorFilesTest {
         assertEquals(listOf(Triple("prod.keys", true, false), Triple(null, true, true)), states(ryujinx(false)))
     }
 
+    @Test fun xemuListsItsBiosBootRomAndDiskAndWhichOnesItIsSetTo() {
+        val xemu = Library.Emulator("app-x", "xemu", "Xbox", "", true, emptyList(), appKey = "flatpak:app.xemu.xemu", catalog = "xemu")
+        fun xemuStates() = EmulatorFiles.status(rootfs, roms, xemu).map { Triple(it.need.xemuKey, it.found, it.installed) }
+        assertEquals(listOf(Triple("flashrom_path", false, false), Triple("bootrom_path", false, false), Triple("hdd_path", false, false)), xemuStates())
+        File(roms, "xbox/bios").mkdirs()
+        File(roms, "xbox/bios/Complex_4627.bin").writeBytes(ByteArray(1048576))
+        put(roms, "xbox/bios/notes.bin")
+        put(rootfs, "root/.var/app/app.xemu.xemu/data/xemu/xemu/xemu.toml").writeText(
+            "[general]\nflashrom_path = \"/nowhere\"\n\n[sys.files]\nflashrom_path = \"/root/ROMs/xbox/bios/Complex_4627.bin\"\nhdd_path = \"/root/gone.qcow2\"\n",
+        )
+        assertEquals(listOf(Triple("flashrom_path", true, true), Triple("bootrom_path", false, false), Triple("hdd_path", false, false)), xemuStates())
+    }
+
     @Test fun aForkOfEdenKeepsItsFilesUnderItsOwnName() {
         val citron = Library.Emulator("app-c", "Citron", "Switch", "", true, emptyList(), appKey = "appimage:citron", catalog = "eden")
         assertEquals("root/.local/share/citron/keys", EmulatorFiles.needs(citron).first().target)
