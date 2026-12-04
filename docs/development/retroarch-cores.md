@@ -21,9 +21,10 @@ core that plays it and the libretro-thumbnails collection its covers come from.
 | WonderSwan | `wonderswan`, `wswan` | `mednafen_wswan` |
 | WonderSwan Color | `wonderswancolor`, `wsc` | `mednafen_wswan` |
 
-Only cores the Emulators package installs from Ubuntu are listed. `alternatives` adds `bsnes_mercury_performance`
-(SNES), `sameboy` (Game Boy, Game Boy Color), `desmume` (DS) and `mednafen_psx` (PS1); they are runners after the
-system's own (see `emulator-setup.md`), and a pick is stored as `retroarch:<core>`.
+Only cores the Emulators package installs from Ubuntu are listed. `alternatives` adds `sameboy` (Game Boy, Game Boy
+Color), `desmume` (DS) and `mednafen_psx` (PS1); they are runners after the system's own (see `emulator-setup.md`),
+and a pick is stored as `retroarch:<core>`. Ubuntu's `bsnes_mercury_performance` is installed too but not offered: it
+stops with an illegal instruction at its first frame on a Snapdragon 8 Elite Gen 5.
 
 RetroArch lists games only from these folders, each with its own file types, zips included. A game launches with
 `-f -L <CORES_DIR>/<core>_libretro.so <path>`. Its cover key starts with the system's first folder (`snes~`), so two
