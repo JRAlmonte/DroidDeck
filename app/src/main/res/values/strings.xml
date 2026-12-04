@@ -4638,6 +4638,9 @@
     <string name="emu_files_firmware">Firmware</string>
     <string name="emu_files_bios">%1$s BIOS</string>
     <string name="emu_files_firmware_zip">the firmware zip</string>
+    <string name="emu_files_xbox_bios">Xbox BIOS</string>
+    <string name="emu_files_xbox_mcpx">MCPX boot ROM</string>
+    <string name="emu_files_xbox_hdd">Hard disk image</string>
     <string name="emu_files_installed">In %1$s.</string>
     <string name="emu_files_in_app">Install it from inside %1$s.</string>
     <string name="emu_files_found">In %1$s. It goes in when a game starts.</string>

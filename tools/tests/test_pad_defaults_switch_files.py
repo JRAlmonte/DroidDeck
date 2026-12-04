@@ -82,5 +82,22 @@ class SwitchFilesTest(unittest.TestCase):
         self.assertEqual("sega", (self.home / ".config/retroarch/system/bios_CD_U.bin").read_text())
 
 
+    def test_xemu_takes_its_bios_mcpx_and_disk_and_keeps_a_path_that_still_works(self):
+        xbox = self.roms / "xbox/bios"
+        xbox.mkdir(parents=True)
+        (xbox / "Complex_4627.bin").write_bytes(b"\0" * 1048576)
+        (xbox / "mcpx_1.0.bin").write_bytes(b"\0" * 512)
+        (xbox / "xbox_hdd.qcow2").write_bytes(b"disk")
+        toml = self.home / ".local/share/xemu/xemu/xemu.toml"
+        toml.parent.mkdir(parents=True)
+        mine = self.home / "my-mcpx.bin"
+        mine.write_bytes(b"\0" * 512)
+        toml.write_text(f'[sys.files]\nbootrom_path = "{mine}"\nflashrom_path = "/gone/bios.bin"\n')
+        self.ns["emulator_files"]()
+        get = lambda key: self.ns["toml_file_get"](str(toml), "sys.files", key).strip('"')
+        self.assertEqual(str(mine), get("bootrom_path"))
+        self.assertEqual(str(xbox / "Complex_4627.bin"), get("flashrom_path"))
+        self.assertEqual(str(xbox / "xbox_hdd.qcow2"), get("hdd_path"))
+
 if __name__ == "__main__":
     unittest.main()
