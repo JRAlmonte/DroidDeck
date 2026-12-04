@@ -28,7 +28,6 @@ object RetroArchCores {
     )
 
     val alternatives = listOf(
-        System("SNES", listOf("snes", "sfc"), setOf("sfc", "smc"), "bsnes_mercury_performance"),
         System("Game Boy", listOf("gb"), setOf("gb"), "sameboy"),
         System("Game Boy Color", listOf("gbc"), setOf("gbc", "gb"), "sameboy"),
         System("DS", listOf("ds", "nds"), setOf("nds"), "desmume"),

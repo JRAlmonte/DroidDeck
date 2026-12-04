@@ -50,21 +50,23 @@ class LibraryRunnersTest {
     }
 
     @Test fun aGamePickMovesOnlyThatGameAndOnlyWhenItTakesTheFile() {
-        put("snes/A.sfc")
-        put("snes/B.zip")
-        val mine = listOf(snesApp)
+        put("gbc/A.gbc")
+        put("gbc/B.zip")
+        val gbcApp = UserApps.App("flatpak:org.example.Gbc", UserApps.Kind.FLATPAK, "Gbc", null, null,
+            "/usr/local/bin/droiddeck-flatpak-run", listOf("org.example.Gbc"), plays = "gbc")
+        val mine = listOf(gbcApp)
         val before = scan(mine)
-        assertEquals(listOf("/root/ROMs/snes/A.sfc", "/root/ROMs/snes/B.zip"), paths(before, "retroarch"))
+        assertEquals(listOf("/root/ROMs/gbc/A.gbc", "/root/ROMs/gbc/B.zip"), paths(before, "retroarch"))
         val a = before.first { it.id == "retroarch" }.games.first()
-        Library.chooseForGame(app, a, "retroarch:bsnes_mercury_performance")
+        Library.chooseForGame(app, a, "retroarch:sameboy")
         val b = before.first { it.id == "retroarch" }.games.last()
-        Library.chooseForGame(app, b, "retroarch:bsnes_mercury_performance")
+        Library.chooseForGame(app, b, "retroarch:sameboy")
         val after = scan(mine)
-        assertEquals(listOf("bsnes_mercury_performance", "snes9x"), after.first { it.id == "retroarch" }.games.map { it.core })
-        Library.chooseForGame(app, a, Library.appEmulatorId(snesApp.key))
-        assertEquals(listOf("/root/ROMs/snes/A.sfc"), paths(scan(mine), Library.appEmulatorId(snesApp.key)))
+        assertEquals(listOf("sameboy", "gambatte"), after.first { it.id == "retroarch" }.games.map { it.core })
+        Library.chooseForGame(app, a, Library.appEmulatorId(gbcApp.key))
+        assertEquals(listOf("/root/ROMs/gbc/A.gbc"), paths(scan(mine), Library.appEmulatorId(gbcApp.key)))
         Library.chooseForGame(app, a, null)
-        assertEquals(emptyList<String>(), paths(scan(mine), Library.appEmulatorId(snesApp.key)))
+        assertEquals(emptyList<String>(), paths(scan(mine), Library.appEmulatorId(gbcApp.key)))
     }
 
     @Test fun aPickOfSomethingNoLongerInstalledFallsBackToTheDefault() {
