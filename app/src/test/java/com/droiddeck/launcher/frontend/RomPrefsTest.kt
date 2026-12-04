@@ -69,9 +69,11 @@ class RomPrefsTest {
     }
 
     @Test fun aGamesPicturePositionComesBeforeItsSystemsAndTheRunDefault() {
-        assertEquals("center", RomPrefs.picturePosition(app, keys))
+        assertEquals("top", RomPrefs.picturePosition(app, keys))
+        assertEquals("center", RomPrefs.picturePosition(app, listOf("rom:nds/Mario.nds", "system:nds")))
+        assertEquals("top", RomPrefs.picturePosition(app, emptyList(), listOf("system:ps1")))
         com.droiddeck.launcher.session.SessionPrefs.setRunPicturePosition(app, "left")
-        assertEquals("center", com.droiddeck.launcher.session.SessionPrefs.picturePosition(app))
+        assertEquals("center", com.droiddeck.launcher.session.SessionPrefs.picturePosition(app, portrait = false))
         assertEquals("left", RomPrefs.picturePosition(app, keys))
         RomPrefs.set(app, RomPrefs.PICTURE, "system:ps1", "top")
         assertEquals("top", RomPrefs.picturePosition(app, keys))

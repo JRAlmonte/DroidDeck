@@ -995,8 +995,8 @@ object SessionPrefs {
         prefs(context).edit().putString(picturePositionKey(portrait), position).apply()
     }
 
-    fun runPicturePosition(context: Context): String =
-        prefs(context).getString("picturePosition.run", null)?.takeIf { it in picturePositions } ?: "center"
+    fun runPicturePosition(context: Context, default: String = "center"): String =
+        prefs(context).getString("picturePosition.run", null)?.takeIf { it in picturePositions } ?: default
 
     fun setRunPicturePosition(context: Context, position: String) {
         prefs(context).edit().putString("picturePosition.run", position.takeIf { it in picturePositions } ?: "center").apply()
