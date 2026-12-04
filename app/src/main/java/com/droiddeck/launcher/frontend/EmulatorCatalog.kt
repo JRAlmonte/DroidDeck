@@ -5,7 +5,7 @@ import com.droiddeck.launcher.runtime.UserApps
 object EmulatorCatalog {
     class Entry(
         val id: String, val name: String, val system: String, val folders: List<String>, val exts: Set<String>,
-        val flatpak: String, private val match: Regex, val romArgs: List<String> = emptyList(),
+        val flatpak: String, private val match: Regex, val romArgs: List<String> = emptyList(), val userCommand: String? = null,
     ) {
         fun matches(appId: String, appName: String): Boolean = match.containsMatchIn(appId) || match.containsMatchIn(appName)
     }
@@ -13,7 +13,8 @@ object EmulatorCatalog {
     private val SWITCH = setOf("nsp", "xci", "nca", "nro", "nso")
 
     val all = listOf(
-        Entry("ryujinx", "Ryujinx", "Switch", listOf("switch"), SWITCH, "io.github.ryubing.Ryujinx", Regex("(?i)ryujinx|ryubing"), listOf("--fullscreen")),
+        Entry("ryujinx", "Ryujinx", "Switch", listOf("switch"), SWITCH, "io.github.ryubing.Ryujinx", Regex("(?i)ryujinx|ryubing"), listOf("--fullscreen"),
+            userCommand = "ryujinx-wrapper"),
         Entry("eden", "Eden", "Switch", listOf("switch"), SWITCH, "dev.eden_emu.eden", Regex("(?i)\\beden\\b|eden_emu|citron|sudachi|suyu|yuzu"), listOf("-f", "-g")),
         Entry("azahar", "Azahar", "3DS", listOf("3ds", "n3ds", "new-nintendo-3ds"),
             setOf("3ds", "3dsx", "app", "axf", "cci", "cxi", "elf", "z3dsx", "zcci", "zcxi"), "org.azahar_emu.Azahar", Regex("(?i)azahar")),

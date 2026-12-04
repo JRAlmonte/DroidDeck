@@ -16,6 +16,16 @@ class EmulatorCatalogTest {
         assertEquals("eden", EmulatorCatalog.of(app("appimage:citron", "Citron", UserApps.Kind.APPIMAGE))?.id)
     }
 
+    @Test fun ryujinxRunsAGameAsTheOrdinaryUser() {
+        val e = Library.Emulator("app-flatpak-io.github.ryubing.Ryujinx", "Ryujinx", "Switch", "/usr/local/bin/droiddeck-flatpak-run", true, emptyList(),
+            listOf("io.github.ryubing.Ryujinx"), listOf("--fullscreen"), appKey = "flatpak:io.github.ryubing.Ryujinx", catalog = "ryujinx")
+        assertEquals(listOf("--command=env", "io.github.ryubing.Ryujinx", "DDNATV_BECOME=app", "ryujinx-wrapper", "--fullscreen", "/root/ROMs/switch/a.nsp"),
+            Library.romLaunchArgs(e, "/root/ROMs/switch/a.nsp"))
+        val flycast = Library.Emulator("app-flatpak-org.flycast.Flycast", "Flycast", "Dreamcast", "/usr/local/bin/droiddeck-flatpak-run", true, emptyList(),
+            listOf("org.flycast.Flycast"), appKey = "flatpak:org.flycast.Flycast", catalog = "flycast")
+        assertEquals(listOf("org.flycast.Flycast", "/root/ROMs/dc/a.gdi"), Library.romLaunchArgs(flycast, "/root/ROMs/dc/a.gdi"))
+    }
+
     @Test fun aScriptIsNeverTakenForAnEmulatorByItsName() {
         assertNull(EmulatorCatalog.of(app("script:ryujinx", "Ryujinx", UserApps.Kind.SCRIPT)))
         assertEquals(emptyList<Library.AppEmulator>(), Library.appEmulators(listOf(app("script:ryujinx", "Ryujinx", UserApps.Kind.SCRIPT))))

@@ -573,6 +573,14 @@ object Library {
         return out
     }
 
+    fun romLaunchArgs(e: Emulator, guestPath: String, core: String? = null): List<String> {
+        val user = EmulatorCatalog.all.firstOrNull { it.id == e.catalog }?.userCommand?.takeIf { e.appKey?.startsWith("flatpak:") == true }
+        // Ryubing exits when it runs as root. The sandbox drops DDNATV_* from the app's environment, so the
+        // runtime's env sets DDNATV_BECOME for the native hook inside it.
+        val head = if (user == null) e.args else listOf("--command=env") + e.args + listOf("DDNATV_BECOME=app", user)
+        return head + e.romArgs + launchArgs(e.id, guestPath, core)
+    }
+
     fun launchArgs(emulatorId: String, guestPath: String, core: String? = null): List<String> = when (emulatorId) {
         "rpcs3" -> listOf("--no-gui", guestPath)
         "armsx2" -> listOf("-batch", "-bigpicture", "-fullscreen", "--", guestPath)
