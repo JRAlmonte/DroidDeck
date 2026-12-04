@@ -1217,6 +1217,56 @@ def ryujinx_player1(data, marker, wanted):
 
 
 # DD_SOC_NAME is SocNames.plainName: "Snapdragon 8 Elite (SM8750)", or the maker and model of a chip it does not name.
+RMG_PROFILE = "Rosalie's Mupen GUI - Input Plugin Profile 0"
+# Per N64 control: RMG's input type (0 SDL gamepad button, 1 SDL gamepad axis), the button or axis, 1 for an axis's
+# positive side, and the label its settings show.
+RMG_PLAYER1 = {
+    "A": [(0, 0, 0, "a")], "B": [(0, 2, 0, "x")], "Start": [(0, 6, 0, "start")],
+    "DpadUp": [(0, 11, 0, "dpup")], "DpadDown": [(0, 12, 0, "dpdown")],
+    "DpadLeft": [(0, 13, 0, "dpleft")], "DpadRight": [(0, 14, 0, "dpright")],
+    "CButtonUp": [(1, 3, 0, "righty-")], "CButtonDown": [(1, 3, 1, "righty+"), (0, 1, 0, "b")],
+    "CButtonLeft": [(1, 2, 0, "rightx-"), (0, 3, 0, "y")], "CButtonRight": [(1, 2, 1, "rightx+")],
+    "LeftShoulder": [(0, 9, 0, "leftshoulder")], "RightShoulder": [(0, 10, 0, "rightshoulder")],
+    "ZTrigger": [(1, 4, 1, "lefttrigger+")],
+    "AnalogStickUp": [(1, 1, 0, "lefty-")], "AnalogStickDown": [(1, 1, 1, "lefty+")],
+    "AnalogStickLeft": [(1, 0, 0, "leftx-")], "AnalogStickRight": [(1, 0, 1, "leftx+")],
+}
+RMG_DEVICE_NONE = "0"
+RMG_DEVICE_AUTOMATIC = "2"
+
+
+def rmg_player1():
+    lines = ["PluggedIn = True", f"DeviceType = {RMG_DEVICE_AUTOMATIC}", 'DeviceName = "Automatic"', 'DevicePath = ""',
+             'DeviceSerial = ""', 'DeviceGuid = ""', "Deadzone = 9", "Sensitivity = 100", "Pak = 0",
+             "RemoveDuplicateMappings = True", "FilterEventsForButtons = True", "FilterEventsForAxis = True"]
+    for control, inputs in RMG_PLAYER1.items():
+        for key, field in (("InputType", 0), ("Name", 3), ("Data", 1), ("ExtraData", 2)):
+            lines.append(f'{control}_{key} = "{";".join(str(i[field]) for i in inputs)}"')
+    return lines
+
+
+def rmg():
+    for cfg in config_files(os.path.join(CONFIG, "RMG/mupen64plus.cfg"), "com.github.Rosalie241.RMG", "RMG/mupen64plus.cfg"):
+        marker = os.path.join(os.path.dirname(cfg), ".droiddeck-pad")
+        if os.path.exists(marker):
+            continue
+        touch(cfg)
+        if ini_get(cfg, RMG_PROFILE, "DeviceType") in (None, RMG_DEVICE_NONE):
+            with open(cfg, encoding="utf-8", errors="replace") as f:
+                lines = f.read().splitlines()
+            span = ini_section(lines, RMG_PROFILE)
+            if span:
+                del lines[span[0] - 1:span[1]]
+            while lines and not lines[-1].strip():
+                lines.pop()
+            lines += ["", f"[{RMG_PROFILE}]", ""] + rmg_player1()
+            with open(cfg + ".tmp", "w", encoding="utf-8") as f:
+                f.write("\n".join(lines) + "\n")
+            os.replace(cfg + ".tmp", cfg)
+            print(f"droiddeck-pad-defaults: RMG: Player 1 on the controller ({cfg})")
+        open(marker, "w").close()
+
+
 SOC_TIERS = {
     "high": ("SM8650", "SM8750", "SM8750P", "SM8850", "SM8975"),
     "mid": ("SM8450", "SM8475", "SM8550", "QCS8550", "SM8635", "SM8735", "SM7675", "SG8350P", "CQ7790S"),
@@ -1871,7 +1921,7 @@ def game_screen():
 
 
 def run_all():
-    for step in (rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, switch_emulators, ryujinx, tuning, emulator_files, game_controls, game_screen):
+    for step in (rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, switch_emulators, ryujinx, rmg, tuning, emulator_files, game_controls, game_screen):
         try:
             step()
         except Exception as e:

@@ -112,10 +112,15 @@ BIOS folder, Vulkan and a resolution for the chip, only where the file has none 
 Ryujinx gets Player 1 on the session's pad (its SDL id worked out from `/sys/class/input`) and "Software page table" on
 a 39-bit address space.
 
+Rosalie's Mupen GUI maps no controller by itself, so a game shows "NO CONTROLLER" until a profile exists. It gets
+Player 1 on the first gamepad (`[Rosalie's Mupen GUI - Input Plugin Profile 0]`, device "Automatic"): A and X are A and
+B, the right stick and B/Y are the C buttons, the left trigger is Z. A profile with a device already chosen is left
+alone, and it is written once.
+
 ## Tests
 
 `RomScopeTest`, `RomPrefsTest`, `LibraryRomScanTest`, `LibraryRunnersTest`, `EmulatorCatalogTest`, `UserAppsPlaysTest`,
 `EmulatorFilesTest`, `RetroArchCoresTest`, `CoverArtKeyTest`, `ScreenRectsTest`, `InputLibraryTest`,
 `SessionDisplayTest`, `OrientationTest`, `PreviewRenderTest`, and `tools/tests/test_pad_defaults_{tuning,ryujinx,
-switch_files,screen,retroarch}.py`, `test_flatpak_run_roms.py`. Launching an app emulator has been checked through its
+switch_files,screen,retroarch,rmg}.py`, `test_flatpak_run_roms.py`. Launching an app emulator has been checked through its
 arguments and the files written, not on a device.
