@@ -1621,7 +1621,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                             startActivity(Intent(this, SessionActivity::class.java)
                                 .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_RUN)
                                 .putExtra(SessionService.EXTRA_PROGRAM, e.program)
-                                .putExtra(SessionService.EXTRA_PROGRAM_ARGS, (e.args + e.romArgs + Library.launchArgs(e.id, g.guestPath, g.core)).toTypedArray()))
+                                .putExtra(SessionService.EXTRA_PROGRAM_ARGS, Library.romLaunchArgs(e, g.guestPath, g.core).toTypedArray()))
                         },
                         onResume = { startActivity(Intent(this, SessionActivity::class.java)) },
                         onSteamSettings = { loadModeSettings(SessionService.MODE_STEAM) },
