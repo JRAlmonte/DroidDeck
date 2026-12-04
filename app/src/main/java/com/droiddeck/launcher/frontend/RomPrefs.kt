@@ -1,6 +1,7 @@
 package com.droiddeck.launcher.frontend
 
 import android.content.Context
+import com.droiddeck.launcher.session.SessionDisplay
 import com.droiddeck.launcher.session.SessionPrefs
 
 object RomPrefs {
@@ -24,9 +25,12 @@ object RomPrefs {
 
     const val PICTURE = "picturePosition"
 
-    fun picturePosition(context: Context, keys: List<String>): String =
+    // A one-screen system's picture goes to the top of an unfolded screen, above the controls, until a position is chosen.
+    fun picturePosition(context: Context, keys: List<String>, shapeOf: List<String> = keys): String =
         resolve(context, PICTURE, keys) { it in SessionPrefs.picturePositions }
-            ?: SessionPrefs.runPicturePosition(context)
+            ?: SessionPrefs.runPicturePosition(context, defaultPicturePosition(shapeOf))
+
+    fun defaultPicturePosition(scope: List<String>) = if (SessionDisplay.gameSize(scope) != null) "top" else "center"
 
     fun settings(emulator: String): List<Setting> = Setting.entries.filter { it.emulator == emulator }
 
