@@ -70,6 +70,13 @@ object RomPrefs {
     fun env(context: Context, keys: List<String>): List<String> =
         prefs(context).let { saved -> env({ saved.getString(it, null) }, keys) { default(context, it, keys) } }
 
+    class Launch(val keys: List<String>, val env: List<String>)
+
+    fun launch(context: Context, run: Boolean, program: String?, args: List<String>): Launch {
+        val keys = if (run) RomScope.of(program, args)?.keys.orEmpty() else emptyList()
+        return Launch(keys, env(context, keys))
+    }
+
     fun get(context: Context, setting: Setting, scope: String) = get(context, setting.key, scope)
 
     fun resolve(context: Context, setting: Setting, keys: List<String>) = resolve(context, setting.key, keys, setting::accepts)

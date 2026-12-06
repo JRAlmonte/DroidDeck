@@ -665,9 +665,9 @@ class SessionService : Service() {
 
         guest.add("DD_WIDTH=" + size.first)
         guest.add("DD_HEIGHT=" + size.second)
-        val romScope = if (SessionState.mode != MODE_RUN) emptyList()
-            else com.droiddeck.launcher.frontend.RomScope.of(SessionState.program, SessionState.programArgs)?.keys.orEmpty()
-        guest.addAll(com.droiddeck.launcher.frontend.RomPrefs.env(this, romScope))
+        val romLaunch = com.droiddeck.launcher.frontend.RomPrefs.launch(this, SessionState.mode == MODE_RUN, SessionState.program, SessionState.programArgs)
+        val romScope = romLaunch.keys
+        guest.addAll(romLaunch.env)
         val chosenSize = if (noSteamGame()) runCatching {
             val scope = NoSteamLaunch.scopeOf(SessionState.program, SessionState.programArgs) { NoSteamLaunch.battleNetTitleScope(this, it) }
             NoSteamLaunch.resolution(GameEnvironmentStore.read(this), scope, size)

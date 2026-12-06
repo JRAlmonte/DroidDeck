@@ -54,6 +54,17 @@ class RomPrefsTest {
         assertTrue(RomPrefs.env(saved::get, emptyList()).isEmpty())
     }
 
+    @Test fun aRunSessionOfARomGetsItsSettingsAndOtherSessionsDoNot() {
+        RomPrefs.set(app, "ps1Pad", "system:ps1", "DigitalController")
+        RomPrefs.set(app, "ps1Aspect", "rom:psx/Doom.chd", "16:9")
+        val args = listOf("-batch", "/root/ROMs/psx/Doom.chd")
+        val run = RomPrefs.launch(app, run = true, program = "/usr/bin/duckstation-qt", args = args)
+        assertEquals(keys, run.keys)
+        assertEquals(listOf("DROIDDECK_PS1_PAD=DigitalController", "DROIDDECK_PS1_ASPECT=16:9"), run.env)
+        assertTrue(RomPrefs.launch(app, run = false, program = "/usr/bin/duckstation-qt", args = args).env.isEmpty())
+        assertTrue(RomPrefs.launch(app, run = true, program = "/usr/bin/duckstation-qt", args = listOf("-batch")).env.isEmpty())
+    }
+
     @Test fun eachEmulatorIsOfferedItsOwnSettings() {
         assertEquals(listOf(RomPrefs.Setting.PS1_PAD, RomPrefs.Setting.PS1_ASPECT), RomPrefs.settings("duckstation"))
         assertEquals(listOf(RomPrefs.Setting.N3DS_LAYOUT, RomPrefs.Setting.N3DS_SWAP, RomPrefs.Setting.N3DS_SCREENS), RomPrefs.settings("azahar"))

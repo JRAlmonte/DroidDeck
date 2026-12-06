@@ -381,6 +381,40 @@ class InputSurfaceTouchTest {
         assertTrue(view.takesTouchAt(10f, 300f))
     }
 
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aStickWithAPictureDrawsItOnTheKnobAndMovesItWithTheKnob() {
+        val dir = File(context.filesDir, InputButtonImages.DIR).apply { mkdirs() }
+        val picture = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.YELLOW) }
+        File(dir, "c-stick.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        picture.recycle()
+        val plain = InputSurfaceElement(InputControl.RS, .6f, .3f, .2f, .4f, floating = false)
+        fun yellowColumns(e: InputSurfaceElement, move: Float? = null): List<Int> {
+            show(e)
+            val target = element(view, e.id)
+            val (cx, cy) = centre(target)
+            if (move != null) {
+                touch(MotionEvent.ACTION_DOWN, 1 to (cx to cy))
+                touch(MotionEvent.ACTION_MOVE, 1 to (cx + move to cy))
+            }
+            val bitmap = Bitmap.createBitmap(target.width, target.height, Bitmap.Config.ARGB_8888)
+            return try {
+                target.draw(Canvas(bitmap))
+                (0 until bitmap.width).filter { x -> (0 until bitmap.height).any { y ->
+                    bitmap.getPixel(x, y).let { Color.red(it) > 220 && Color.green(it) > 220 && Color.blue(it) < 40 && Color.alpha(it) > 220 } } }
+            } finally {
+                bitmap.recycle()
+                if (move != null) touch(MotionEvent.ACTION_UP, 1 to (cx + move to cy))
+            }
+        }
+        assertTrue(yellowColumns(plain).isEmpty())
+        val cStick = plain.copy(image = "c-stick.png")
+        val still = yellowColumns(cStick)
+        assertTrue(still.isNotEmpty())
+        val moved = yellowColumns(cStick, move = 80f)
+        assertTrue(moved.isNotEmpty())
+        assertTrue("${still.average()} -> ${moved.average()}", moved.average() > still.average() + 10)
+    }
+
     @Test fun adaptiveSticksCaptureAroundThemAndTheLeftOneToTheEdge() {
         val left = InputSurfaceElement(InputControl.LS, .3f, .3f, .2f, .4f, hideWhenIdle = true)
         val right = InputSurfaceElement(InputControl.RS, .6f, .3f, .2f, .4f, hideWhenIdle = true)
