@@ -22,14 +22,19 @@ core that plays it and the libretro-thumbnails collection its covers come from.
 | WonderSwan Color | `wonderswancolor`, `wsc` | `mednafen_wswan` |
 
 Only cores the Emulators package installs from Ubuntu are listed. `alternatives` adds `sameboy` (Game Boy, Game Boy
-Color), `desmume` (DS) and `mednafen_psx` (PS1); they are runners after the system's own (see `emulator-setup.md`),
-and a pick is stored as `retroarch:<core>`. Ubuntu's `bsnes_mercury_performance` is installed too but not offered: it
+Color), `desmume` (DS) and `mednafen_psx` (PS1); RetroArch lists those systems' games too, and where it has two cores
+for a system its page picks one (see `emulator-setup.md`), stored as `retroarch:<core>`. Ubuntu's `bsnes_mercury_performance` is installed too but not offered: it
 stops with an illegal instruction at its first frame on a Snapdragon 8 Elite Gen 5.
 
-RetroArch lists games only from these folders, each with its own file types, zips included. A game launches with
+RetroArch lists games only from these folders, each with its own file types, `.zip` and `.7z` included (not for the CD
+systems). An archive that holds several games (a GoodTools set) launches as `archive#member`: `RomArchive` picks the member named
+like the archive, without bad-dump or hack codes, verified, US before Europe before Japan. A game launches with
 `-f -L <CORES_DIR>/<core>_libretro.so <path>`. Its cover key starts with the system's first folder (`snes~`), so two
 systems with one file name keep their own covers. `droiddeck-pad-defaults` pins RetroArch's `system_directory` to
 `~/.config/retroarch/system`, where the Sega CD, PC Engine CD and PS1 BIOS are copied from the system's BIOS folder.
+It also sets an unset `cache_directory` to `~/.cache/retroarch`: without one RetroArch unpacks an archived game beside the
+archive for a core that needs a real file, and a copy left by a run that was killed lists as a second game. Copies a
+killed run left in that folder are removed at the next launch while no RetroArch is running.
 
 To add a system, add a row here and its core's package to `cores` in `droiddeck-emulators`. No folder may appear twice
 (`RetroArchCoresTest`).

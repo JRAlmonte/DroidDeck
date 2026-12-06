@@ -429,21 +429,23 @@ class InputSurfaceView(
         protected fun textColor(lit: Boolean) = if (lit) Color.WHITE else tint?.let { light(it, 210, 0.75f) } ?: TEXT
     }
 
+    private fun elementImage(element: InputSurfaceElement) = InputButtonImages.file(context, element.image)?.let { file ->
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, size)
+        val options = BitmapFactory.Options().apply {
+            while (size.outWidth / inSampleSize.coerceAtLeast(1) > 512 || size.outHeight / inSampleSize.coerceAtLeast(1) > 512)
+                inSampleSize = inSampleSize.coerceAtLeast(1) * 2
+        }
+        if (file.isFile) BitmapFactory.decodeFile(file.path, options) else null
+    }
+
     private inner class HoldButton(context: Context, private val element: InputSurfaceElement, private val source: InputSurfaceSource?) : Surface(context) {
         private var down = false
         private val pointers = HashSet<Int>()
         val round get() = element.buttonShape == InputButtonShape.CIRCLE
         val gamepad get() = round || element.buttonShape == InputButtonShape.PILL
         private val symbol = InputButtonIcons.drawable(context, element.icon)
-        private val bitmap = InputButtonImages.file(context, element.image)?.let { file ->
-            val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, size)
-            val options = BitmapFactory.Options().apply {
-                while (size.outWidth / inSampleSize.coerceAtLeast(1) > 512 || size.outHeight / inSampleSize.coerceAtLeast(1) > 512)
-                    inSampleSize = inSampleSize.coerceAtLeast(1) * 2
-            }
-            if (file.isFile) BitmapFactory.decodeFile(file.path, options) else null
-        }
+        private val bitmap = elementImage(element)
         private val imageRect = RectF()
 
         val highlighted get() = if (element.toggle) source?.latched == true else down
@@ -640,8 +642,17 @@ class InputSurfaceView(
         private val redraw = ThrottledRedraw(this, STICK_REDRAW_MS)
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         private val knob = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val cap = elementImage(element)
+        private val capPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private val capRect = RectF()
 
         val adaptive get() = element.adaptiveStick
+
+        private fun drawCap(canvas: Canvas, x: Float, y: Float, radius: Float) {
+            val image = cap ?: return
+            capRect.set(x - radius, y - radius, x + radius, y + radius)
+            canvas.drawBitmap(image, null, capRect, capPaint)
+        }
 
         fun reach() = min(width, height) * if (classic(element)) CLASSIC_REACH else PANEL_REACH
 
@@ -667,6 +678,7 @@ class InputSurfaceView(
                 val radius = min(width, height) / 2f - 2f * density
                 if (radius > 0f) {
                     art.stick(canvas, cx, cy, radius, kit, knobX, knobY, touching || clicking)
+                    drawCap(canvas, cx + knobX, cy + knobY, radius * .46f)
                     if (element.showLabel) {
                         labelPaint.color = TEXT
                         drawDirectionLabels(canvas, source, false, cx, cy, radius * .66f, radius * .34f, labelPaint)
@@ -682,9 +694,10 @@ class InputSurfaceView(
                 val knobRadius = radius * 0.46f
                 drawCircle(canvas, cx + knobX, cy + knobY, knobRadius,
                     if (touching || clicking) shade(color, 160, 1f) else shade(color, 120, 0.35f), if (touching) light(color, 230, 0.7f) else light(color, 150, 0.25f))
+                drawCap(canvas, cx + knobX, cy + knobY, knobRadius)
                 if (!element.showLabel) return
                 labelPaint.color = textColor(touching)
-                if (drawDirectionLabels(canvas, source, false, cx, cy, radius * 0.66f, radius * 0.34f, labelPaint)) return
+                if (drawDirectionLabels(canvas, source, false, cx, cy, radius * 0.66f, radius * 0.34f, labelPaint) || cap != null) return
                 labelPaint.textSize = knobRadius * 0.8f
                 val label = if (element.name == element.control.label) glyph(element.control) else element.name
                 canvas.drawText(label, cx + knobX, cy + knobY + labelPaint.textSize * 0.35f, labelPaint)
@@ -696,6 +709,7 @@ class InputSurfaceView(
             canvas.drawCircle(cx, cy, reach(), ring)
             knob.color = if (touching) ACCENT else KNOB
             canvas.drawCircle(cx + knobX, cy + knobY, reach() * 0.45f, knob)
+            drawCap(canvas, cx + knobX, cy + knobY, reach() * 0.45f)
             if (!element.showLabel) return
             labelPaint.color = if (touching) ACCENT else TEXT
             drawDirectionLabels(canvas, source, false, cx, cy, reach() * 1.32f, reach() * 0.68f, labelPaint)

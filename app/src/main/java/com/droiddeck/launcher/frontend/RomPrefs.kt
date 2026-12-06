@@ -24,21 +24,45 @@ object RomPrefs {
     }
 
     const val PICTURE = "picturePosition"
+    private const val DS_STACKED = "1"
+    private const val DS_EVEN = "0"
+    private const val DS_SYSTEM = "system:ds"
 
-    // A one-screen system's picture goes to the top of an unfolded screen, above the controls, until a position is chosen.
+    // A one-screen system's picture goes to the top of an upright or unfolded screen, above the controls, until a position is chosen.
     fun picturePosition(context: Context, keys: List<String>, shapeOf: List<String> = keys): String =
         resolve(context, PICTURE, keys) { it in SessionPrefs.picturePositions }
-            ?: SessionPrefs.runPicturePosition(context, defaultPicturePosition(shapeOf))
+            ?: SessionPrefs.runPicturePosition(context, defaultPicturePosition(shapeOf, stacked(context, shapeOf)))
 
-    fun defaultPicturePosition(scope: List<String>) = if (SessionDisplay.gameSize(scope) != null) "top" else "center"
+    fun defaultPicturePosition(scope: List<String>, stacked: Boolean = false) =
+        if (SessionDisplay.gameSize(scope, stacked) != null) "top" else "center"
+
+    // Held upright, a phone fits two full-width DS screens only one above the other.
+    fun default(context: Context, setting: Setting, keys: List<String>): String? = DS_STACKED.takeIf {
+        setting == Setting.DS_LAYOUT && DS_SYSTEM in keys &&
+            context.resources.configuration.smallestScreenWidthDp < SessionDisplay.UNFOLDED_MIN_DP &&
+            SessionPrefs.portrait(context, com.droiddeck.launcher.session.SessionService.MODE_RUN)
+    }
+
+    fun stacked(context: Context, keys: List<String>): Boolean =
+        prefs(context).let { saved -> stacked({ saved.getString(it, null) }, keys) { default(context, it, keys) } }
+
+    private fun chosen(lookup: (String) -> String?, setting: Setting, keys: List<String>, default: (Setting) -> String?) =
+        keys.firstNotNullOfOrNull { lookup(name(setting.key, it))?.takeIf(setting::accepts) } ?: default(setting)
+
+    private fun stacked(lookup: (String) -> String?, keys: List<String>, default: (Setting) -> String?): Boolean =
+        chosen(lookup, Setting.DS_LAYOUT, keys, default) == DS_STACKED && (chosen(lookup, Setting.DS_SIZING, keys, default) ?: DS_EVEN) == DS_EVEN
 
     fun settings(emulator: String): List<Setting> = Setting.entries.filter { it.emulator == emulator }
 
-    fun env(lookup: (String) -> String?, keys: List<String>): List<String> = Setting.entries.mapNotNull { setting ->
-        keys.firstNotNullOfOrNull { lookup(name(setting.key, it))?.takeIf(setting::accepts) }?.let { "${setting.env}=$it" }
-    }
+    // "Top above bottom" means two equal screens until sizes are chosen; melonDS keeps whatever sizing it last had.
+    fun env(lookup: (String) -> String?, keys: List<String>, default: (Setting) -> String? = { null }): List<String> =
+        Setting.entries.mapNotNull { setting ->
+            (chosen(lookup, setting, keys, default) ?: DS_EVEN.takeIf { setting == Setting.DS_SIZING && stacked(lookup, keys, default) })
+                ?.let { "${setting.env}=$it" }
+        }
 
-    fun env(context: Context, keys: List<String>): List<String> = prefs(context).let { saved -> env({ saved.getString(it, null) }, keys) }
+    fun env(context: Context, keys: List<String>): List<String> =
+        prefs(context).let { saved -> env({ saved.getString(it, null) }, keys) { default(context, it, keys) } }
 
     fun get(context: Context, setting: Setting, scope: String) = get(context, setting.key, scope)
 

@@ -5,7 +5,7 @@ import java.io.File
 object EmulatorFiles {
     class Need(
         val name: String?, val folders: List<String>, val files: List<String>, val target: String, val firmware: Boolean = false, val inApp: Boolean = false,
-        val bios: Boolean = false, val xemuKey: String? = null,
+        val bios: Boolean = false, val xemuKey: String? = null, val installedAs: String? = null,
     )
 
     class Status(val need: Need, val found: Boolean, val installed: Boolean, val folder: String)
@@ -62,7 +62,9 @@ object EmulatorFiles {
                 )
             }
             "cemu" -> listOf(Need("keys.txt", listOf("wiiu", "wii u"), listOf("keys.txt"), "root/.local/share/Cemu"))
-            "rpcs3", "rpcs3-flatpak" -> listOf(Need(null, listOf("ps3"), listOf("version.txt"), "${config("rpcs3")}/dev_flash/vsh/etc", inApp = true))
+            "rpcs3", "rpcs3-flatpak" -> listOf(
+                Need(null, listOf("ps3"), listOf("PS3UPDAT.PUP"), "${config("rpcs3")}/dev_flash/vsh/etc", inApp = flatpak != null || e.id != "rpcs3", installedAs = "version.txt"),
+            )
             "retroarch" -> e.plays.mapNotNull { play ->
                 val core = play.runners.firstOrNull { it.key == play.chosen }?.core ?: return@mapNotNull null
                 val system = RetroArchCores.chosen(play.key, RetroArchCores.CHOICE + core) ?: return@mapNotNull null
@@ -90,7 +92,7 @@ object EmulatorFiles {
         }
         val found = if (need.firmware) held.any { dir -> dir.listFiles { f -> f.isFile && f.name.lowercase().endsWith(".zip") }.orEmpty().isNotEmpty() }
             else held.any { dir -> need.files.any { File(dir, it).isFile } }
-        val installed = if (need.firmware) !target.list().isNullOrEmpty() else need.files.any { File(target, it).isFile }
+        val installed = if (need.firmware) !target.list().isNullOrEmpty() else (need.installedAs?.let(::listOf) ?: need.files).any { File(target, it).isFile }
         Status(need, found && !need.inApp, installed, folder)
     }
 }

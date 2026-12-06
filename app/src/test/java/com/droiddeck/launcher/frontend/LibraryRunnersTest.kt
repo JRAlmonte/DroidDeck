@@ -31,55 +31,41 @@ class LibraryRunnersTest {
     private val snesApp = UserApps.App("flatpak:org.example.Snes", UserApps.Kind.FLATPAK, "Snes", null, null,
         "/usr/local/bin/droiddeck-flatpak-run", listOf("org.example.Snes"), plays = "snes")
 
-    @Test fun everythingInstalledThatPlaysAFolderCanBePickedAndTheInstalledEmulatorComesFirst() {
+    @Test fun everyInstalledEmulatorListsTheGamesItCanPlay() {
         put("psx/Game.chd")
-        val play = scan().first { it.id == "duckstation" }.plays.single()
-        assertEquals("ps1", play.key)
-        assertEquals(listOf("duckstation", "retroarch:mednafen_psx"), play.runners.map { it.key })
-        assertEquals("duckstation", play.chosen)
+        put("psx/Other.pbp")
+        val found = scan()
+        assertEquals(listOf("/root/ROMs/psx/Game.chd", "/root/ROMs/psx/Other.pbp"), paths(found, "duckstation"))
+        assertEquals(listOf("/root/ROMs/psx/Game.chd", "/root/ROMs/psx/Other.pbp"), paths(found, "retroarch"))
+        assertEquals(listOf("mednafen_psx", "mednafen_psx"), found.first { it.id == "retroarch" }.games.map { it.core })
+        assertEquals(listOf("duckstation"), found.first { it.id == "duckstation" }.plays.single().runners.map { it.key })
+        assertEquals(listOf("retroarch:mednafen_psx"), found.first { it.id == "retroarch" }.plays.single().runners.map { it.key })
     }
 
-    @Test fun aSystemPickMovesItsGames() {
-        put("psx/Game.chd")
-        Library.chooseForSystem(app, "ps1", "retroarch:mednafen_psx")
-        val after = scan()
-        assertEquals(emptyList<String>(), paths(after, "duckstation"))
-        assertEquals(listOf("/root/ROMs/psx/Game.chd"), paths(after, "retroarch"))
-        assertEquals("mednafen_psx", after.first { it.id == "retroarch" }.games.single().core)
-        assertEquals(listOf("ps1"), after.first { it.id == "retroarch" }.plays.map { it.key })
-    }
-
-    @Test fun aGamePickMovesOnlyThatGameAndOnlyWhenItTakesTheFile() {
-        put("gbc/A.gbc")
-        put("gbc/B.zip")
-        val gbcApp = UserApps.App("flatpak:org.example.Gbc", UserApps.Kind.FLATPAK, "Gbc", null, null,
-            "/usr/local/bin/droiddeck-flatpak-run", listOf("org.example.Gbc"), plays = "gbc")
-        val mine = listOf(gbcApp)
-        val before = scan(mine)
-        assertEquals(listOf("/root/ROMs/gbc/A.gbc", "/root/ROMs/gbc/B.zip"), paths(before, "retroarch"))
-        val a = before.first { it.id == "retroarch" }.games.first()
-        Library.chooseForGame(app, a, "retroarch:sameboy")
-        val b = before.first { it.id == "retroarch" }.games.last()
-        Library.chooseForGame(app, b, "retroarch:sameboy")
-        val after = scan(mine)
-        assertEquals(listOf("sameboy", "gambatte"), after.first { it.id == "retroarch" }.games.map { it.core })
-        Library.chooseForGame(app, a, Library.appEmulatorId(gbcApp.key))
-        assertEquals(listOf("/root/ROMs/gbc/A.gbc"), paths(scan(mine), Library.appEmulatorId(gbcApp.key)))
-        Library.chooseForGame(app, a, null)
-        assertEquals(emptyList<String>(), paths(scan(mine), Library.appEmulatorId(gbcApp.key)))
-    }
-
-    @Test fun aPickOfSomethingNoLongerInstalledFallsBackToTheDefault() {
+    @Test fun anAppListsTheGamesOfItsSystemBesideRetroArch() {
         put("snes/A.sfc")
-        Library.chooseForSystem(app, "snes", Library.appEmulatorId(snesApp.key))
-        assertEquals(listOf("/root/ROMs/snes/A.sfc"), paths(scan(listOf(snesApp)), Library.appEmulatorId(snesApp.key)))
-        assertEquals(listOf("/root/ROMs/snes/A.sfc"), paths(scan(), "retroarch"))
+        put("snes/B.zip")
+        val found = scan(listOf(snesApp))
+        assertEquals(listOf("/root/ROMs/snes/A.sfc", "/root/ROMs/snes/B.zip"), paths(found, "retroarch"))
+        assertEquals(paths(found, "retroarch"), paths(found, Library.appEmulatorId(snesApp.key)))
+        assertEquals(listOf(Library.appEmulatorId(snesApp.key)), found.first { it.appKey == snesApp.key }.games.map { it.emulatorId }.distinct())
+    }
+
+    @Test fun retroArchsCoreIsPickedPerSystemAndNothingElseIs() {
+        put("gbc/A.gbc")
+        val play = scan().first { it.id == "retroarch" }.plays.single()
+        assertEquals(listOf("retroarch:gambatte", "retroarch:sameboy"), play.runners.map { it.key })
+        assertEquals("retroarch:gambatte", play.chosen)
+        Library.chooseForSystem(app, "gbc", "retroarch:sameboy")
+        assertEquals(listOf("sameboy"), scan().first { it.id == "retroarch" }.games.map { it.core })
+        Library.chooseForSystem(app, "gbc", "duckstation")
+        assertEquals(listOf("gambatte"), scan().first { it.id == "retroarch" }.games.map { it.core })
     }
 
     @Test fun withNothingInstalledTheGamesStayWithDroidDecksOwnEmulator() {
         put("psx/Game.chd")
         val none = Library.emulators(app) { false }
         assertEquals(listOf("/root/ROMs/psx/Game.chd"), paths(none, "duckstation"))
-        assertEquals(emptyList<Library.Runner>(), none.first { it.id == "duckstation" }.plays.single().runners)
+        assertEquals(emptyList<String>(), paths(none, "retroarch"))
     }
 }

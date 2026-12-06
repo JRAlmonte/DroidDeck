@@ -24,7 +24,7 @@ ways:
 | `app/src/testDebug/.../ui/PreviewRenderTest.kt` | The render test |
 
 Previews cover the launcher on each tab (Steam, Library, Library with no games, Stores, Downloads, Settings, Settings with
-no runtime), the emulator row and pages (`desktop-emulators`, `emulator-page-*`, `rom-page-emulator`,
+no runtime), the emulator row and pages (`desktop-emulators`, `emulator-page-*`, `rom-page`,
 `session-menu-run-picture`), the in-game menu's pages (Controller, Display, HUD, Session, and the Desktop menu), and the frosted
 background: the Steam and Library tabs, Settings with frosted cards and with both transparencies at 100 %, and a
 settings step opened over frosted page text.

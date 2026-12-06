@@ -38,7 +38,7 @@ object CoverArt {
     }
 
     private fun retroArchSystem(guestPath: String) =
-        RetroArchCores.forFolder(guestPath.removePrefix("/root/ROMs/").substringBefore('/', ""))
+        RetroArchCores.listed(guestPath.removePrefix("/root/ROMs/").substringBefore('/', ""))
 
     internal fun collectionsOf(rom: Library.Rom): List<String> =
         if (rom.emulatorId == "retroarch") listOfNotNull(retroArchSystem(rom.guestPath)?.covers) else collections[rom.emulatorId].orEmpty()

@@ -60,6 +60,13 @@ class LibraryRomScanTest {
         assertEquals(listOf("mgba", "genesis_plus_gx", "snes9x"), games.map { it.core })
     }
 
+    @Test fun retroArchListsA7zWhereItListsAZip() {
+        put("gba/Game A.7z")
+        put("genesis/Game B.7z")
+        put("segacd/Game C.7z")
+        assertEquals(listOf("/root/ROMs/gba/Game A.7z", "/root/ROMs/genesis/Game B.7z"), games("retroarch").map { it.guestPath })
+    }
+
     @Test fun retroArchIgnoresLooseFilesAndOtherFolders() {
         put("Game.zip")
         put("misc/Game.sfc")
@@ -73,8 +80,6 @@ class LibraryRomScanTest {
         put("gb/Game.gb")
         RomPrefs.set(app, Library.EMULATOR_CHOICE, "system:gb", "retroarch:sameboy")
         assertEquals(listOf("sameboy"), games("retroarch").map { it.core })
-        RomPrefs.set(app, Library.EMULATOR_CHOICE, "rom:gb/Game.gb", "retroarch:gambatte")
-        assertEquals(listOf("gambatte"), games("retroarch").map { it.core })
     }
 
     @Test fun aLinkedAppListsTheGamesOfItsSystemFolder() {
@@ -90,11 +95,11 @@ class LibraryRomScanTest {
         assertEquals(listOf("--fullscreen"), e.romArgs)
     }
 
-    @Test fun anInstalledDroidDeckEmulatorKeepsItsSystemFromALinkedApp() {
+    @Test fun aLinkedAppListsTheSystemsGamesBesideDroidDecksEmulator() {
         put("ps3/Game.iso")
         val rpcs3 = listOf(flatpak("net.rpcs3.RPCS3", "RPCS3"))
         assertEquals(listOf("/root/ROMs/ps3/Game.iso"), games("rpcs3", rpcs3).map { it.guestPath })
-        assertEquals(emptyList<String>(), games(Library.appEmulatorId("flatpak:net.rpcs3.RPCS3"), rpcs3).map { it.guestPath })
+        assertEquals(listOf("/root/ROMs/ps3/Game.iso"), games(Library.appEmulatorId("flatpak:net.rpcs3.RPCS3"), rpcs3).map { it.guestPath })
         assertEquals(listOf("/root/ROMs/ps3/Game.iso"), games(Library.appEmulatorId("flatpak:net.rpcs3.RPCS3"), rpcs3, installed = false).map { it.guestPath })
     }
 

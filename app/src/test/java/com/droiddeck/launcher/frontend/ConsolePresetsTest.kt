@@ -1,0 +1,266 @@
+package com.droiddeck.launcher.frontend
+
+import android.content.Context
+import android.graphics.Rect
+import com.droiddeck.launcher.input.InputAction
+import com.droiddeck.launcher.input.InputButtonImages
+import com.droiddeck.launcher.input.InputControl
+import com.droiddeck.launcher.input.InputElementKind
+import com.droiddeck.launcher.input.InputLibraries
+import com.droiddeck.launcher.input.InputLibrary
+import com.droiddeck.launcher.input.InputProfile
+import com.droiddeck.launcher.input.InputRole
+import com.droiddeck.launcher.input.InputSurfaceElement
+import com.droiddeck.launcher.input.OnScreenLayout
+import com.droiddeck.launcher.session.SessionDisplay
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class ConsolePresetsTest {
+    private val app: Context get() = RuntimeEnvironment.getApplication()
+    private val prefs get() = app.getSharedPreferences("input-profiles", Context.MODE_PRIVATE)
+    private val pictures get() = File(app.filesDir, InputButtonImages.DIR)
+    private val shipped: InputLibrary by lazy {
+        InputLibraries.decode(app.assets.open("console-presets/presets.json").bufferedReader().use { it.readText() })!!
+    }
+    private val presets get() = shipped.profiles.filter { it.id.startsWith("console.") }
+
+    @Before fun reset() {
+        for (name in listOf("input-profiles", "input-surfaces", "controller")) app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+        pictures.deleteRecursively()
+        ConsolePresets.forget()
+    }
+
+    private fun restart() = ConsolePresets.forget()
+
+    private fun newRevision() {
+        prefs.edit().putString("consolePresets", "an earlier app").commit()
+        restart()
+    }
+
+    @Test fun aNewInstallGetsEveryPresetAndEachConsolePicksItsOwn() {
+        val before = InputLibraries.read(app)
+        assertEquals(listOf("game", "desktop"), before.profiles.map { it.id })
+
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+
+        assertEquals(17, presets.size)
+        assertEquals(listOf("game", "desktop") + presets.map { it.id }, library.profiles.map { it.id })
+        assertEquals(before.layouts, library.layouts.take(before.layouts.size))
+        assertEquals(before.bindings, library.bindings.take(before.bindings.size))
+        assertEquals(shipped.scoped, library.scoped)
+        val game = library.profile(InputProfile.GAME)
+        for (preset in presets) {
+            val added = library.profile(preset.id)
+            assertEquals(game.parts.getValue(InputRole.PHYSICAL), added.parts.getValue(InputRole.PHYSICAL))
+            assertEquals(game.parts.getValue(InputRole.SECONDARY), added.parts.getValue(InputRole.SECONDARY))
+            assertEquals(shipped.layout(preset.id, InputRole.PRIMARY), library.layout(preset.id, InputRole.PRIMARY))
+            assertEquals(shipped.preset(preset.binding(InputRole.PRIMARY)), library.preset(added.binding(InputRole.PRIMARY)))
+        }
+        assertEquals("console.playstation2", library.forScope(listOf("rom:ps2/Tekken Tag.iso", "system:ps2")).activeId(false))
+        assertEquals("console.gameboy", library.forScope(listOf("system:gbc")).activeId(false))
+        assertEquals(InputProfile.GAME, library.activeId(false))
+        assertEquals(library, InputLibraries.decode(prefs.getString("library", null)!!))
+    }
+
+    @Test fun everySystemWithAFixedPictureAndTheTwoScreenOnesHaveAPreset() {
+        val systems = shipped.scoped.keys
+        for (system in listOf("nes", "snes", "gb", "gbc", "gba", "genesis", "segacd", "mastersystem", "gamegear", "sg1000", "pcengine",
+            "pcenginecd", "n64", "ps1", "ps2", "ps3", "psp", "dreamcast", "gc", "xbox", "switch", "wiiu", "ds", "3ds")) {
+            assertTrue(system, "system:$system" in systems)
+            assertNotNull(system, Library.systemFor(system))
+            assertEquals(system, Library.systemKey(system))
+        }
+        for (key in systems) assertTrue(key, RomScope.valid(key))
+        assertTrue(systems.filter { it != "system:ds" && it != "system:3ds" }.all { SessionDisplay.gameSize(listOf(it)) != null })
+    }
+
+    @Test fun everyPresetHasBothArrangementsItsPicturesAndItsKeys() {
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+        val shippedPictures = app.assets.list("console-presets/keys")!!.toSet()
+        assertEquals(shippedPictures, pictures.list()!!.toSet())
+        val used = mutableSetOf<String>()
+        for (preset in presets) {
+            val layout = library.layout(preset.id, InputRole.PRIMARY)!!
+            assertTrue(preset.id, layout.editable && layout.overlay && layout.elements.isNotEmpty())
+            assertEquals(preset.id, layout.elements.map { it.id }.toSet(), layout.rotated.map { it.id }.toSet())
+            for (element in layout.elements + layout.rotated) if (element.image.isNotEmpty()) {
+                used += element.image
+                assertTrue("${preset.id} ${element.image}", InputButtonImages.file(app, element.image)!!.length() > 0)
+            }
+            val actions = library.preset(library.profile(preset.id).binding(InputRole.PRIMARY))
+            for (element in layout.elements.filter { it.id.startsWith("x.") })
+                assertTrue("${preset.id} ${element.id}", (actions.action(element) as InputAction.Keys).codes.isNotEmpty())
+            assertTrue(preset.id, layout.elements.filter { it.toggle }.all { it.id == "x.ff" })
+        }
+        assertEquals(shippedPictures, used)
+        val gameCube = library.layout("console.gamecube", InputRole.PRIMARY)!!
+        assertEquals("cp_gc_c.png", gameCube.elements.single { it.control == InputControl.RS }.image)
+        val n64 = library.preset("console.n64.buttons")
+        assertEquals(InputAction.Native(InputControl.LT), n64.elements["console.n64.z1"])
+        assertEquals(InputAction.Keys(listOf(42, 63)), library.preset("console.xbox.buttons").elements["x.save"])
+    }
+
+    @Test fun heldUprightThePictureIsFullWidthAndTheControlsStayBelowIt() {
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+        val covered = mutableListOf<String>()
+        for (phone in listOf("w360dp-h800dp-xxhdpi", "w360dp-h640dp-xxhdpi", "w360dp-h640dp-xhdpi", "w320dp-h568dp-xhdpi", "w411dp-h914dp-xxhdpi")) {
+            RuntimeEnvironment.setQualifiers(phone)
+            val (width, height) = app.resources.displayMetrics.let { it.widthPixels to it.heightPixels }
+            assertTrue(phone, height > width)
+            for ((system, choice) in library.scoped) {
+                val (w, h) = SessionDisplay.gameSize(listOf(system)) ?: continue
+                val picture = width * h / w
+                val controls = OnScreenLayout.elements(app, library.layout(choice.profile, InputRole.PRIMARY), width, height, Rect())
+                assertTrue(system, controls.isNotEmpty())
+                val top = controls.minOf { it.y * height }
+                if (top < picture) covered += "$system on ${width}x$height: controls from ${top.toInt()}, picture to $picture"
+            }
+        }
+        assertEquals(emptyList<String>(), covered)
+    }
+
+    @Test fun aLibraryTheUserBuiltKeepsEveryLayoutAndChoice() {
+        var mine = InputLibraries.read(app).duplicateProfile(InputProfile.GAME, "My pad", "mine")
+        val layout = mine.layout("mine", InputRole.PRIMARY)!!
+        mine = mine.withLayout(layout.copy(elements = layout.elements + InputSurfaceElement(InputControl.A, .4f, .4f, .1f, .1f, id = "turbo")))
+            .selectScopedProfile("system:nes", "mine").selectScopedProfile("rom:snes/Chrono Trigger.sfc", "mine")
+        InputLibraries.update(app) { mine }
+        val before = InputLibraries.read(app)
+
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+
+        assertEquals(before.profiles, library.profiles.take(before.profiles.size))
+        assertEquals(before.layouts, library.layouts.take(before.layouts.size))
+        assertEquals(before.bindings, library.bindings.take(before.bindings.size))
+        assertEquals(before.selections, library.selections)
+        assertEquals("mine", library.scoped.getValue("system:nes").profile)
+        assertEquals("mine", library.scoped.getValue("rom:snes/Chrono Trigger.sfc").profile)
+        assertTrue(library.profiles.any { it.id == "console.nes" })
+        assertEquals("console.snes", library.scoped.getValue("system:snes").profile)
+        assertEquals("mine", library.forScope(listOf("rom:snes/Chrono Trigger.sfc", "system:snes")).activeId(false))
+        assertTrue(library.layout("mine", InputRole.PRIMARY)!!.elements.any { it.id == "turbo" })
+    }
+
+    @Test fun aPresetTheUserEditedRemovedOrSwappedIsNotPutBack() {
+        ConsolePresets.ensure(app)
+        InputLibraries.update(app) { library ->
+            val nes = library.layout("console.nes", InputRole.PRIMARY)!!
+            library.withLayout(nes.copy(elements = nes.elements.filterNot { it.id == "x.ff" }))
+                .removeProfile("console.xbox").removeLayout("console.xbox.layout")
+                .clearScope("system:gba").selectScopedProfile("system:psp", "console.playstation")
+        }
+        val edited = InputLibraries.read(app)
+        assertNull(edited.scoped["system:xbox"])
+
+        restart()
+        ConsolePresets.ensure(app)
+        assertEquals(edited, InputLibraries.read(app))
+
+        newRevision()
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+        assertEquals(edited, library)
+        assertTrue(library.layout("console.nes", InputRole.PRIMARY)!!.elements.none { it.id == "x.ff" })
+        assertEquals("console.playstation", library.scoped.getValue("system:psp").profile)
+    }
+
+    @Test fun presetsInstalledByHandUnderTheSameNamesAreLeftAsTheyAre() {
+        InputLibraries.update(app) { library ->
+            val nes = shipped.layout("console.nes", InputRole.PRIMARY)!!
+            val own = nes.copy(elements = nes.elements.filter { it.kind != InputElementKind.STICK }.take(5))
+            val bindings = shipped.preset("console.nes.buttons").copy(elements = emptyMap())
+            library.copy(layouts = library.layouts + own, bindings = library.bindings + bindings,
+                profiles = library.profiles + shipped.profile("console.nes").copy(parts = library.profile(InputProfile.GAME).parts +
+                    (InputRole.PRIMARY to shipped.profile("console.nes").parts.getValue(InputRole.PRIMARY))))
+        }
+        File(pictures.apply { mkdirs() }, "cp_nes_a.png").writeText("mine")
+        val before = InputLibraries.read(app)
+
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+
+        assertEquals(before.layout("console.nes", InputRole.PRIMARY), library.layout("console.nes", InputRole.PRIMARY))
+        assertEquals(5, library.layout("console.nes", InputRole.PRIMARY)!!.elements.size)
+        assertEquals("console.nes", library.scoped.getValue("system:nes").profile)
+        assertEquals("mine", File(pictures, "cp_nes_a.png").readText())
+        assertEquals(17, library.profiles.count { it.id.startsWith("console.") })
+    }
+
+    @Test fun aFullLibraryIsLeftAloneAndReadsAsBefore() {
+        InputLibraries.update(app) { library ->
+            var full = library
+            repeat(62) { full = full.duplicateProfile(InputProfile.GAME, "Copy $it", "copy$it", sharePhysical = true) }
+            full
+        }
+        val before = InputLibraries.read(app)
+        assertEquals(64, before.profiles.size)
+
+        ConsolePresets.ensure(app)
+        assertEquals(before, InputLibraries.read(app))
+
+        InputLibraries.update(app) { it.removeProfile("copy0") }
+        newRevision()
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+        assertEquals(listOf("console.nes"), library.profiles.map { it.id }.filter { it.startsWith("console.") })
+        assertEquals("console.nes", library.scoped.getValue("system:nes").profile)
+        assertFalse("system:snes" in library.scoped)
+    }
+
+    @Test fun aLibraryTheAppCannotReadIsNotReplacedByThePresets() {
+        ConsolePresets.ensure(app)
+        val unreadable = """{"version":14,"profiles":"mine"}"""
+        prefs.edit().putString("library", unreadable).commit()
+
+        newRevision()
+        ConsolePresets.ensure(app)
+
+        assertEquals(unreadable, prefs.getString("library", null))
+        assertFalse(InputLibraries.hasLibraryRecovery(app))
+        assertEquals("an earlier app", prefs.getString("consolePresets", null))
+    }
+
+    @Test fun afterTheAppReplacesALibraryItCannotReadThePresetsAreOfferedAgainOnce() {
+        ConsolePresets.ensure(app)
+        prefs.edit().putString("library", """{"version":14,"profiles":"mine"}""").commit()
+        InputLibraries.update(app) { it }
+        assertTrue(InputLibraries.hasLibraryRecovery(app))
+        assertEquals(listOf("game", "desktop"), InputLibraries.read(app).profiles.map { it.id })
+
+        restart()
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+        assertEquals(presets.map { it.id }, library.profiles.map { it.id }.filter { it.startsWith("console.") })
+        assertEquals(shipped.scoped, library.scoped)
+        assertEquals(109, pictures.list()!!.size)
+
+        InputLibraries.update(app) { it.removeProfile("console.xbox").removeLayout("console.xbox.layout") }
+        val edited = InputLibraries.read(app)
+        restart()
+        ConsolePresets.ensure(app)
+        assertEquals(edited, InputLibraries.read(app))
+    }
+
+    @Test fun theShippedFileIsALibraryTheAppCanStore() {
+        assertEquals(shipped, InputLibraries.decode(InputLibraries.encode(shipped)))
+        assertTrue(InputLibraries.encode(shipped).length < 400_000)
+        assertTrue(app.assets.open("console-presets/revision").bufferedReader().use { it.readText() }.trim().matches(Regex("[0-9a-f]{16}")))
+    }
+}

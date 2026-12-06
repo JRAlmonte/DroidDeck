@@ -20,6 +20,8 @@ class CoverArtKeyTest {
     @Test fun aRetroArchGameLooksInItsSystemsCovers() {
         fun rom(path: String) = Library.Rom("Game", File(path), path, "retroarch", core = "snes9x")
         assertEquals(listOf("Nintendo_-_Super_Nintendo_Entertainment_System"), CoverArt.collectionsOf(rom("/root/ROMs/sfc/Game.sfc")))
+        assertEquals(listOf("Sony_-_PlayStation"), CoverArt.collectionsOf(rom("/root/ROMs/psx/Game.chd")))
+        assertEquals(listOf("Nintendo_-_Nintendo_DS"), CoverArt.collectionsOf(rom("/root/ROMs/nds/Game.nds")))
         assertEquals(emptyList<String>(), CoverArt.collectionsOf(rom("/root/ROMs/misc/Game.sfc")))
     }
 }

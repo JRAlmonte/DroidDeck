@@ -47,11 +47,16 @@ class EmulatorFilesTest {
         assertEquals("root/.local/share/citron/keys", EmulatorFiles.needs(citron).first().target)
     }
 
-    @Test fun rpcs3sFirmwareIsInstalledFromInsideIt() {
-        put(roms, "ps3/bios/PS3UPDAT.PUP")
+    @Test fun rpcs3sFirmwareFileGoesInWhenAGameStartsAndAStoreRpcs3InstallsItsOwn() {
         val rpcs3 = Library.Emulator("rpcs3", "RPCS3", "PS3", "", true, emptyList())
+        val store = Library.Emulator("app-x", "RPCS3", "PS3", "", true, emptyList(), appKey = "flatpak:net.rpcs3.RPCS3", catalog = "rpcs3-flatpak")
         assertEquals(listOf(Triple(null, false, false)), states(rpcs3))
-        assertEquals(true, EmulatorFiles.needs(rpcs3).single().inApp)
+        put(roms, "ps3/bios/PS3UPDAT.PUP")
+        assertEquals(listOf(Triple(null, true, false)), states(rpcs3))
+        assertEquals(listOf(Triple(null, false, false)), states(store))
+        assertEquals(listOf(false, true), listOf(rpcs3, store).map { EmulatorFiles.needs(it).single().inApp })
+        put(rootfs, "root/.config/rpcs3/dev_flash/vsh/etc/version.txt")
+        assertEquals(listOf(Triple(null, true, true)), states(rpcs3))
     }
 
     @Test fun retroArchNeedsTheBiosOfTheSystemsItPlays() {

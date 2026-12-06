@@ -672,13 +672,13 @@ class SessionService : Service() {
             val scope = NoSteamLaunch.scopeOf(SessionState.program, SessionState.programArgs) { NoSteamLaunch.battleNetTitleScope(this, it) }
             NoSteamLaunch.resolution(GameEnvironmentStore.read(this), scope, size)
         }.onFailure { Log.w(TAG, "game resolution", it) }.getOrNull() else null
-        (chosenSize ?: SessionDisplay.gameSize(romScope))?.let { (w, h) ->
+        (chosenSize ?: SessionDisplay.gameSize(romScope, com.droiddeck.launcher.frontend.RomPrefs.stacked(this, romScope)))?.let { (w, h) ->
             guest.add("DD_GAME_WIDTH=$w")
             guest.add("DD_GAME_HEIGHT=$h")
             Log.i(TAG, "game resolution: ${w}x$h on a ${size.first}x${size.second} output")
         }
         if (SessionState.followScreen || size.first < size.second ||
-            SessionPrefs.sessionOrientation(this, romScope, SessionState.mode) == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER)
+            SessionPrefs.orientation(this, SessionState.mode) == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER)
             guest.add("DD_FOLLOW_OUTPUT=1")
         if (SessionState.hdr) {
             guest.add("DD_HDR=1")

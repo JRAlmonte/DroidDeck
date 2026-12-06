@@ -197,8 +197,19 @@ class SessionDisplayTest {
         assertEquals(1200 to 1080, SessionDisplay.gameSize(listOf("system:gbc")))
         assertEquals(1852 to 1080, SessionDisplay.gameSize(listOf("system:virtualboy")))
         assertNull(SessionDisplay.gameSize(listOf("rom:ds/Game.nds", "system:ds")))
+        assertEquals(720 to 1080, SessionDisplay.gameSize(listOf("rom:ds/Game.nds", "system:ds"), stacked = true))
+        assertEquals(1440 to 1080, SessionDisplay.gameSize(listOf("system:ps1"), stacked = true))
         assertNull(SessionDisplay.gameSize(listOf("system:3ds")))
         assertNull(SessionDisplay.gameSize(listOf("rom:switch")))
         assertNull(SessionDisplay.gameSize(emptyList()))
+    }
+
+    @Test fun heldUprightAOneScreenSystemsPictureIsAsWideAsTheScreen() {
+        for (system in listOf("switch", "ps3", "wiiu", "psp", "ps1", "ps2", "gc", "n64", "dreamcast", "xbox", "nes", "snes", "genesis",
+            "mastersystem", "sg1000", "pcengine", "segacd", "pcenginecd", "gba", "gb", "gbc", "gamegear", "wonderswan", "wonderswancolor", "virtualboy")) {
+            val (width, height) = SessionDisplay.gameSize(listOf("system:$system"))!!
+            assertTrue(system, width > height)
+            assertEquals(system, "top", com.droiddeck.launcher.frontend.RomPrefs.defaultPicturePosition(listOf("system:$system")))
+        }
     }
 }

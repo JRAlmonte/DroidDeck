@@ -83,6 +83,7 @@ internal fun RomSettingsGroup(e: Library.Emulator, g: Library.Rom, a: FrontEndAc
 @Composable
 private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String>, a: FrontEndActions) {
     val context = LocalContext.current
+    remember { com.droiddeck.launcher.frontend.ConsolePresets.ensure(context) }
     var saved by remember { mutableIntStateOf(0) }
     val key = chain.first()
     androidx.compose.runtime.key(chain) {
@@ -100,7 +101,7 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
             if (screen) PicturePositionRow(host, chain, chain.first()) {}
             for (setting in settings.filter { it.hasChooser }) {
                 val chosen = remember(saved, key, setting) { RomPrefs.get(context, setting, key).orEmpty() }
-                val parent = remember(saved, inherited, setting) { RomPrefs.resolve(context, setting, inherited) }
+                val parent = remember(saved, inherited, setting) { RomPrefs.resolve(context, setting, inherited) ?: RomPrefs.default(context, setting, chain) }
                 val arranged = remember(saved, chain) { chain.any { ScreenRects.parse(RomPrefs.get(context, Setting.N3DS_SCREENS, it)) != null } }
                 val labels = setting.values.associateWith { stringResource(valueLabel(setting, it)) }
                 val unset = "" to (parent?.let { stringResource(R.string.input_quick_inherit, labels[it] ?: it) } ?: stringResource(R.string.rom_controls_unset))

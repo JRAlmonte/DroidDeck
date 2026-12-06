@@ -122,25 +122,24 @@ class OrientationTest {
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, SessionPrefs.orientation(context))
     }
 
-    @Test fun aSwitchGameIsLandscapeOnANarrowScreenWhateverTheSetting() {
-        val switch = listOf("rom:switch/Ikaruga.nsp", "system:switch")
-        val ds = listOf("rom:nds/Game.nds", "system:ds")
-        fun screen(smallestWidthDp: Int) = context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply {
-            orientation = android.content.res.Configuration.ORIENTATION_PORTRAIT
-            this.smallestScreenWidthDp = smallestWidthDp
+    @Test fun aConsoleGameOnANarrowScreenIsSidewaysUntilAnOrientationIsChosenThenFollowsIt() {
+        fun screen(upright: Boolean) = context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply {
+            orientation = if (upright) android.content.res.Configuration.ORIENTATION_PORTRAIT else android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            smallestScreenWidthDp = 360
         })
-        val folded = screen(360)
-        val unfolded = screen(724)
+        val run = SessionService.MODE_RUN
+        for (followScreen in listOf(false, true))
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.windowOrientation(screen(true), followScreen, 360, run))
+        assertFalse(SessionPrefs.portrait(screen(true), run))
+
         for ((value, _) in SessionPrefs.orientationOptions) {
-            SessionPrefs.setOrientation(context, value)
-            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.windowOrientation(folded, true, 360, romScope = switch))
-            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, SessionPrefs.sessionOrientation(folded, switch))
-            assertFalse(SessionPrefs.portrait(folded, romScope = switch))
-            assertEquals(value, SessionPrefs.windowOrientation(unfolded, true, 724, romScope = switch))
-            assertEquals(value, SessionPrefs.windowOrientation(folded, false, 360, romScope = ds))
+            SessionPrefs.setOrientation(context, "steam", value)
+            assertEquals(value, SessionPrefs.windowOrientation(screen(true), false, 360, run))
         }
-        SessionPrefs.setOrientation(context, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
-        assertTrue(SessionPrefs.portrait(unfolded, romScope = switch))
-        assertTrue(SessionPrefs.portrait(folded, romScope = ds))
+        SessionPrefs.setOrientation(context, "steam", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        assertTrue(SessionPrefs.portrait(screen(false), run))
+        SessionPrefs.setOrientation(context, "steam", ActivityInfo.SCREEN_ORIENTATION_USER)
+        assertTrue(SessionPrefs.portrait(screen(true), run))
+        assertFalse(SessionPrefs.portrait(screen(false), run))
     }
 }

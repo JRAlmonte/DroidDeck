@@ -391,7 +391,7 @@ private fun Content(
                                 })
                             }
                         }
-                        if (e.plays.any { it.runners.size > 1 }) Rise(6) { EmulatorSystemsGroup(e, a, onSelect) }
+                        if (e.plays.any { it.runners.size > 1 }) Rise(6) { EmulatorSystemsGroup(e, a) }
                         if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(6) { EmulatorFilesGroup(e, s) }
                         Rise(6) { EmulatorSettingsGroup(e, a) }
                     } else if (e.flatpak != null) {
@@ -452,7 +452,6 @@ private fun Content(
                             if (g.art != null && !narrow) Poster(g.art, g.name, Modifier.width(detailPosterWidth))
                         }
                     }
-                    Rise(3) { RomEmulatorRow(e, g, s, a, onSelect) }
                     Rise(3) { RomSettingsGroup(e, g, a) }
                     val others = e.games.filter { it !== g }
                     if (others.isNotEmpty()) {

@@ -374,23 +374,20 @@ object Library {
             for (top in romsRoot.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name.lowercase() }) {
                 val system = systemFor(top.name) ?: continue
                 val key = system.folders.first()
-                val runners = runners(top.name, linked, ready)
+                val runners = runners(top.name, linked, ready).ifEmpty { listOfNotNull(fallbackRunner(top.name)) }
                 val choice = RomPrefs.get(context, EMULATOR_CHOICE, "system:$key")
-                val owner = runners.firstOrNull { it.key == choice } ?: runners.firstOrNull() ?: fallbackRunner(top.name) ?: continue
-                plays.getOrPut(owner.emulatorId) { ArrayList() }.let { list -> if (list.none { it.key == key }) list.add(SystemPlay(key, system.name, runners, owner.key)) }
-                val exts = runners.flatMap { it.exts }.toSet() + owner.exts
-                for (dir in below(top)) {
-                    if (key == "ps3" && File(dir, "PS3_GAME").isDirectory) {
-                        listed.getValue(owner.emulatorId).add(Rom(displayTitle(dir.name), dir, ROMS + dir.relativeTo(romsRoot).path, owner.emulatorId,
-                            art = File(dir, "PS3_GAME/ICON0.PNG").takeIf { it.isFile }))
-                        continue
-                    }
-                    for (f in gameFiles(dir, exts)) {
-                        val rel = f.relativeTo(romsRoot).path
-                        val ext = f.extension.lowercase()
-                        val runner = RomPrefs.get(context, EMULATOR_CHOICE, "rom:$rel")?.let { k -> runners.firstOrNull { it.key == k } }?.takeIf { ext in it.exts }
-                            ?: owner.takeIf { ext in it.exts } ?: continue
-                        listed.getValue(runner.emulatorId).add(Rom(gameTitle(f), f, ROMS + rel, runner.emulatorId, core = runner.core))
+                val exts = runners.flatMap { it.exts }.toSet()
+                val found = below(top).flatMap { dir ->
+                    if (key == "ps3" && File(dir, "PS3_GAME").isDirectory) sequenceOf(dir) else gameFiles(dir, exts).asSequence()
+                }.toList()
+                for ((emulatorId, own) in runners.groupBy { it.emulatorId }) {
+                    val runner = own.firstOrNull { it.key == choice } ?: own.first()
+                    plays.getOrPut(emulatorId) { ArrayList() }.let { list -> if (list.none { it.key == key }) list.add(SystemPlay(key, system.name, own, runner.key)) }
+                    val games = listed.getValue(emulatorId)
+                    for (f in found) {
+                        val guest = ROMS + f.relativeTo(romsRoot).path
+                        if (f.isDirectory) games.add(Rom(displayTitle(f.name), f, guest, emulatorId, art = File(f, "PS3_GAME/ICON0.PNG").takeIf { it.isFile }))
+                        else if (f.extension.lowercase() in runner.exts) games.add(Rom(gameTitle(f), f, guest, emulatorId, core = runner.core))
                     }
                 }
             }
@@ -437,12 +434,6 @@ object Library {
 
     fun chooseForSystem(context: Context, systemKey: String, runnerKey: String?) =
         RomPrefs.set(context, EMULATOR_CHOICE, "system:$systemKey", runnerKey)
-
-    fun chooseForGame(context: Context, rom: Rom, runnerKey: String?) =
-        RomScope.forGame(rom.guestPath).game?.let { RomPrefs.set(context, EMULATOR_CHOICE, it, runnerKey) }
-
-    fun gameChoice(context: Context, rom: Rom): String? =
-        RomScope.forGame(rom.guestPath).game?.let { RomPrefs.get(context, EMULATOR_CHOICE, it) }
 
     private const val ROMS = "/root/ROMs/"
 
@@ -572,6 +563,9 @@ object Library {
         }
         return out
     }
+
+    fun romLaunchArgs(e: Emulator, rom: Rom): List<String> =
+        romLaunchArgs(e, if (e.id == "retroarch") RetroArchCores.contentPath(rom.hostPath, rom.guestPath, rom.core) else rom.guestPath, rom.core)
 
     fun romLaunchArgs(e: Emulator, guestPath: String, core: String? = null): List<String> {
         val user = EmulatorCatalog.all.firstOrNull { it.id == e.catalog }?.userCommand?.takeIf { e.appKey?.startsWith("flatpak:") == true }

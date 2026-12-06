@@ -68,6 +68,40 @@ class RomPrefsTest {
         assertFalse(RomPrefs.Setting.N3DS_SCREENS.hasChooser)
     }
 
+    @Test fun stackedDsScreensAreEvenUnlessSizesAreChosen() {
+        val keys = listOf("rom:nds/Mario.nds", "system:ds")
+        assertEquals(listOf("DROIDDECK_DS_LAYOUT=1", "DROIDDECK_DS_SIZING=0"), RomPrefs.env(mapOf("dsLayout.system:ds" to "1")::get, keys))
+        assertEquals(listOf("DROIDDECK_DS_LAYOUT=1", "DROIDDECK_DS_SIZING=2"),
+            RomPrefs.env(mapOf("dsLayout.system:ds" to "1", "dsSizing.rom:nds/Mario.nds" to "2")::get, keys))
+        assertEquals(listOf("DROIDDECK_DS_LAYOUT=2"), RomPrefs.env(mapOf("dsLayout.system:ds" to "2")::get, keys))
+        assertFalse(RomPrefs.stacked(app, keys))
+        RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, "system:ds", "1")
+        assertTrue(RomPrefs.stacked(app, keys))
+        assertEquals("top", RomPrefs.picturePosition(app, keys))
+        RomPrefs.set(app, RomPrefs.Setting.DS_SIZING, "rom:nds/Mario.nds", "4")
+        assertFalse(RomPrefs.stacked(app, keys))
+    }
+
+    @Test fun anUprightPhoneStacksDsScreensUntilALayoutIsChosen() {
+        val keys = listOf("rom:nds/Mario.nds", "system:ds")
+        assertEquals(emptyList<String>(), RomPrefs.env(app, keys))
+        com.droiddeck.launcher.session.SessionPrefs.setOrientation(app, "steam", android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        assertEquals(listOf("DROIDDECK_DS_LAYOUT=1", "DROIDDECK_DS_SIZING=0"), RomPrefs.env(app, keys))
+        assertTrue(RomPrefs.stacked(app, keys))
+        assertEquals("1", RomPrefs.default(app, RomPrefs.Setting.DS_LAYOUT, keys))
+        assertNull(RomPrefs.default(app, RomPrefs.Setting.DS_SIZING, keys))
+        assertEquals(emptyList<String>(), RomPrefs.env(app, this.keys))
+        RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, "system:ds", "2")
+        assertEquals(listOf("DROIDDECK_DS_LAYOUT=2"), RomPrefs.env(app, keys))
+        assertFalse(RomPrefs.stacked(app, keys))
+    }
+
+    @Config(sdk = [33], qualifiers = "sw600dp")
+    @Test fun aWideScreenKeepsTheEmulatorsOwnDsLayout() {
+        com.droiddeck.launcher.session.SessionPrefs.setOrientation(app, "steam", android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        assertEquals(emptyList<String>(), RomPrefs.env(app, listOf("rom:nds/Mario.nds", "system:ds")))
+    }
+
     @Test fun aGamesPicturePositionComesBeforeItsSystemsAndTheRunDefault() {
         assertEquals("top", RomPrefs.picturePosition(app, keys))
         assertEquals("center", RomPrefs.picturePosition(app, listOf("rom:nds/Mario.nds", "system:nds")))

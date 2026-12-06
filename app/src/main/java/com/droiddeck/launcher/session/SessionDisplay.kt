@@ -96,10 +96,13 @@ object SessionDisplay {
         put("virtualboy", 12 to 7)
     }
     private const val GAME_HEIGHT = 1080
+    // Two DS screens of 256x192, one above the other.
+    private val DS_STACKED = 720 to 1080
 
     // An output of the picture's own shape keeps the emulator's window when the phone folds, and lets the picture position place it.
-    fun gameSize(romScope: List<String>): Pair<Int, Int>? =
-        romScope.firstNotNullOfOrNull { key -> key.removePrefix("system:").takeIf { it != key }?.let(GAME_ASPECTS::get) }
+    fun gameSize(romScope: List<String>, stacked: Boolean = false): Pair<Int, Int>? =
+        if (stacked && "system:ds" in romScope) DS_STACKED
+        else romScope.firstNotNullOfOrNull { key -> key.removePrefix("system:").takeIf { it != key }?.let(GAME_ASPECTS::get) }
             ?.let { (w, h) -> (GAME_HEIGHT * w / h + 1) / 2 * 2 to GAME_HEIGHT }
 
     fun foldable(context: Context): Boolean =

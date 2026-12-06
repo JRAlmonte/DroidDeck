@@ -14,10 +14,11 @@ play that system (`Library.runners`), in this order:
 3. Apps that play the system (below).
 4. RetroArch's second cores (`RetroArchCores.alternatives`).
 
-The folder's games go to the runner picked for the system (`RomPrefs` setting `emulator` at `system:<key>`), else the
-first runner. A game can have its own pick (`emulator` at `rom:<path below ROMs>`), set on its page when more than one
-runner takes its file type. The emulator page's **Systems** group shows the pick wherever a system has a choice. With
-nothing picked and nothing extra installed, the result is upstream's.
+Every emulator with a runner lists the folder's games of its file types, so a game shows on the page of each emulator
+that can play it and launches in the one it was opened from. Nothing picks one emulator over another. Only RetroArch
+can have two runners for a system: its page's **Cores** group picks the core (`RomPrefs` setting `emulator` at
+`system:<key>`, value `retroarch:<core>`), else the first. While none of a folder's runners is installed, its games
+stay with DroidDeck's own emulator for the system, as upstream lists them.
 
 ## Apps as emulators
 
@@ -53,9 +54,11 @@ Before every Run launch `droiddeck-pad-defaults` copies files from the system's 
   renamed into place once whole. Firmware installed from inside the emulator is never replaced.
 - `keys.txt` from `ROMs/wiiu/bios` into `~/.local/share/Cemu`, and the Sega CD, PC Engine CD and PS1 BIOS into
   RetroArch's system folder.
+- `PS3UPDAT.PUP` from `ROMs/ps3/bios` into DroidDeck's RPCS3 while it has no firmware, with RPCS3's own
+  `--headless --installfw` (about 15 seconds). A file RPCS3 refused is not tried again until it changes.
 
 An emulator's page lists what it needs (`EmulatorFiles`): in the emulator, found in the BIOS folder, or where to put it.
-RPCS3's firmware is installed from inside RPCS3.
+An RPCS3 from the Linux store installs its firmware from inside RPCS3.
 
 ## Settings per system and per game
 
@@ -88,8 +91,40 @@ all settings" clears with the game profiles.
 A game of a one-screen system gets an output of its picture's shape, 1080 lines tall (`SessionDisplay.gameSize`), unless
 a resolution was chosen: 16:9 for Switch, PS3, Wii U and PSP, 4:3 for the home consoles, 3:2 for the GBA, 10:9 for the
 Game Boy and Game Gear. The emulator's window keeps that shape when the phone folds, and the picture position can place
-it. On a narrow screen (smallest width under `SessionDisplay.UNFOLDED_MIN_DP`) such a session is landscape whatever the
-orientation setting says.
+it. The session follows the orientation setting like any other: sideways until one is chosen, and with Portrait or
+Follow rotation the picture is full width at the top of an upright phone, above the preset's upright controls.
+
+## On-screen console presets
+
+Each console has its own on-screen controls: its buttons in their colours, and save state, load state, fast-forward
+and screenshot buttons where the emulator has the hotkey. `tools/console-presets/generate.py` writes them to
+`app/src/main/assets/console-presets` (`presets.json` in the controller library's storage format, `revision`, and the
+button pictures in `keys/`); run it again after changing it and commit what it writes. Every preset has a sideways
+arrangement and an upright one, drawn on a 3:5 frame with the controls in its bottom 31%.
+
+`ConsolePresets.ensure` adds them to the user's library when the launcher's scan (`scanEmulators`) finds an emulator
+with games, when an emulator or game page shows its controller rows, and when a game starts. It appends each preset's profile, layout and
+bindings and points `scoped["system:<key>"]` at it, once: an id or a system choice the user already has is left as it
+is, and what has been offered (`consolePresetsOffered` in `input-profiles`) is not offered again, so an edited, removed
+or replaced preset stays that way. A preset that does not fit a full library waits for the next revision. Pictures are
+copied to `files/screenkeys` where no file of that name exists. A saved library the app cannot read is not touched;
+once `InputLibraries` has replaced it (it keeps a recovery copy), the presets are offered again.
+
+The extra buttons press keys, and `droiddeck-pad-defaults` (`hotkeys`) binds those keys in each emulator's settings
+file, once per file, only where the action has no key and the key has no other action:
+
+| Emulator | File | Keys |
+|---|---|---|
+| DuckStation | `settings.ini` `[Hotkeys]` | F2 save, F1 load, Tab fast-forward, F10 screenshot |
+| ARMSX2 | `PCSX2.ini` `[Hotkeys]` | F1 save, F3 load, Tab turbo, F8 screenshot |
+| melonDS | `melonDS.toml` `[Instance0.Keyboard]` | `HK_FastForward` Space |
+| simple64 | `mupen64plus.cfg` `[CoreEvents]` | F3 screenshot, F4 speed limiter |
+| PPSSPP (Linux store) | `controls.ini` `[ControlMapping]` | F2 save, F4 load, Tab fast-forward, F8 screenshot |
+| Flycast | `mappings/SDL_Keyboard.cfg` | F2 save, F4 load |
+| Dolphin | `Hotkeys.ini` | Insert added to save state slot 1 |
+| xemu | `xemu.toml` `[general.snapshots.shortcuts]`, `[general]` | `f5 = 'quick'`; `screenshot_dir` set to a `screenshots` folder beside the file, because a Flatpak run throws away xemu's working folder |
+
+`tools/tests/test_console_presets.py` checks that the keys a preset presses are the keys the script binds.
 
 ## First settings for the chip
 
@@ -112,6 +147,14 @@ BIOS folder, Vulkan and a resolution for the chip, only where the file has none 
 Ryujinx gets Player 1 on the session's pad (its SDL id worked out from `/sys/class/input`) and "Software page table" on
 a 39-bit address space.
 
+Eden and the other yuzu forks start with Player 1 on the keyboard. Their `qt-config.ini`, in `~/.config/<name>` or a
+Flatpak's `~/.var/app/<id>/config/<name>`, gets Player 1 on the pad once, while it still shows the keyboard.
+
+RPCS3 runs no game on a 39-bit address space. Its LLVM memory manager (`MemoryManager1` in `Utilities/JITLLVM.cpp`)
+reserves each block at a hint from 512 GB up and retries until the kernel returns that address, which such a kernel
+never does: the game stays on "Compiling PPU Modules". With both decoders on the interpreter the test game started and
+then failed in its own decompression.
+
 Rosalie's Mupen GUI maps no controller by itself, so a game shows "NO CONTROLLER" until a profile exists. It gets
 Player 1 on the first gamepad (`[Rosalie's Mupen GUI - Input Plugin Profile 0]`, device "Automatic"): A and X are A and
 B, the right stick and B/Y are the C buttons, the left trigger is Z. A profile with a device already chosen is left
@@ -121,6 +164,7 @@ alone, and it is written once.
 
 `RomScopeTest`, `RomPrefsTest`, `LibraryRomScanTest`, `LibraryRunnersTest`, `EmulatorCatalogTest`, `UserAppsPlaysTest`,
 `EmulatorFilesTest`, `RetroArchCoresTest`, `CoverArtKeyTest`, `ScreenRectsTest`, `InputLibraryTest`,
-`SessionDisplayTest`, `OrientationTest`, `PreviewRenderTest`, and `tools/tests/test_pad_defaults_{tuning,ryujinx,
-switch_files,screen,retroarch,rmg}.py`, `test_flatpak_run_roms.py`. Launching an app emulator has been checked through its
+`SessionDisplayTest`, `OrientationTest`, `ConsolePresetsTest`, `PreviewRenderTest`, and
+`tools/tests/test_pad_defaults_{tuning,ryujinx,switch_files,screen,retroarch,rmg,hotkeys}.py`,
+`test_console_presets.py`, `test_flatpak_run_roms.py`. Launching an app emulator has been checked through its
 arguments and the files written, not on a device.

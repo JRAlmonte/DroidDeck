@@ -1621,7 +1621,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                             startActivity(Intent(this, SessionActivity::class.java)
                                 .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_RUN)
                                 .putExtra(SessionService.EXTRA_PROGRAM, e.program)
-                                .putExtra(SessionService.EXTRA_PROGRAM_ARGS, Library.romLaunchArgs(e, g.guestPath, g.core).toTypedArray()))
+                                .putExtra(SessionService.EXTRA_PROGRAM_ARGS, Library.romLaunchArgs(e, g).toTypedArray()))
                         },
                         onResume = { startActivity(Intent(this, SessionActivity::class.java)) },
                         onSteamSettings = { loadModeSettings(SessionService.MODE_STEAM) },
@@ -2879,7 +2879,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
     private fun scanEmulators(): List<Library.Emulator> =
         Library.emulators(this, runCatching { com.droiddeck.launcher.runtime.UserApps.list(this) }.getOrDefault(emptyList())) { id ->
             DesktopCatalog.installed(this, id) != null
-        }
+        }.also { emus -> if (emus.any { it.games.isNotEmpty() }) com.droiddeck.launcher.frontend.ConsolePresets.ensure(this) }
 
     private fun rescanEmulators() {
         Thread({

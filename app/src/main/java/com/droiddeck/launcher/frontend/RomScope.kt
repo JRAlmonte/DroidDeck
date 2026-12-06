@@ -10,7 +10,7 @@ data class RomScope(val game: String?, val system: String?) {
         fun valid(key: String) = KEY.matches(key)
 
         fun of(program: String?, args: List<String>): RomScope? {
-            val path = args.lastOrNull { it.startsWith(ROMS) } ?: args.lastOrNull { it.startsWith("/root/") }
+            val path = (args.lastOrNull { it.startsWith(ROMS) } ?: args.lastOrNull { it.startsWith("/root/") })?.let(RomArchive::withoutMember)
             val emulatorSystem = Library.systemOfProgram(program)
             if (path == null || (!path.startsWith(ROMS) && emulatorSystem == null)) return null
             return forGame(path, emulatorSystem)
