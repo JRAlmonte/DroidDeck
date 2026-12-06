@@ -57,7 +57,7 @@ class ConsolePresetsTest {
         ConsolePresets.ensure(app)
         val library = InputLibraries.read(app)
 
-        assertEquals(23, presets.size)
+        assertEquals(25, presets.size)
         assertEquals(listOf("game", "desktop") + presets.map { it.id }, library.profiles.map { it.id })
         assertEquals(before.layouts, library.layouts.take(before.layouts.size))
         assertEquals(before.bindings, library.bindings.take(before.bindings.size))
@@ -75,7 +75,7 @@ class ConsolePresetsTest {
         assertEquals("console.3ds", library.forScope(listOf("system:3ds")).activeId(false))
         assertEquals("console.nintendopad", library.forScope(listOf("system:switch")).activeId(false))
         for ((folder, preset) in listOf("arcade" to "arcade", "neogeomvs" to "neogeo", "atari2600" to "atari2600",
-                "atari5200" to "atari5200", "atari7800" to "atari7800")) {
+                "atari5200" to "atari5200", "atari7800" to "atari7800", "jaguar" to "jaguar", "saturn" to "saturn")) {
             assertEquals(folder, "console.$preset", library.forScope(listOfNotNull(RomScope.system(folder))).activeId(false))
         }
         assertEquals(InputProfile.GAME, library.activeId(false))
@@ -86,7 +86,7 @@ class ConsolePresetsTest {
         val systems = shipped.scoped.keys
         for (system in listOf("nes", "snes", "gb", "gbc", "gba", "genesis", "segacd", "mastersystem", "gamegear", "sg1000", "pcengine",
             "pcenginecd", "n64", "ps1", "ps2", "ps3", "psp", "dreamcast", "gc", "xbox", "switch", "wiiu", "ds", "3ds", "arcade",
-            "neogeomvs", "atari2600", "atari5200", "atari7800")) {
+            "neogeomvs", "atari2600", "atari5200", "atari7800", "jaguar", "saturn")) {
             assertTrue(system, "system:$system" in systems)
             assertNotNull(system, Library.systemFor(system))
             assertEquals(system, Library.systemKey(system))
@@ -298,7 +298,7 @@ class ConsolePresetsTest {
         assertEquals(5, library.layout("console.nes", InputRole.PRIMARY)!!.elements.size)
         assertEquals("console.nes", library.scoped.getValue("system:nes").profile)
         assertEquals("mine", File(pictures, "cp_nes_a.png").readText())
-        assertEquals(23, library.profiles.count { it.id.startsWith("console.") })
+        assertEquals(25, library.profiles.count { it.id.startsWith("console.") })
     }
 
     @Test fun aFullLibraryIsLeftAloneAndReadsAsBefore() {

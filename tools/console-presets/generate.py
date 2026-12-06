@@ -161,6 +161,9 @@ ATARI_RED = "#C8202A"
 ARCADE_PANEL = (("a", "1", -0.105, 0.085), ("b", "2", 0, 0.05), ("rb", "5", 0.105, 0.03),
                 ("x", "3", -0.12, -0.04), ("y", "4", -0.015, -0.075), ("lb", "6", 0.09, -0.095))
 ARCADE_FILL = {"1": "#D8303A", "2": "#E8B923", "5": "#2E9C4B", "3": "#2B55C4", "4": "#ECECEC", "6": BLACK}
+JAGUAR_FACE = (("x", "C"), ("a", "B"), ("b", "A"))
+SATURN_FACE = (("a", "A", -0.105, 0.085, 0.1), ("b", "B", 0, 0.05, 0.1), ("lb", "C", 0.105, 0.03, 0.1),
+               ("x", "X", -0.12, -0.035, 0.08), ("y", "Y", -0.025, -0.07, 0.08), ("rb", "Z", 0.075, -0.09, 0.08))
 NEOGEO_FACE = (("a", "A", "#D8303A"), ("b", "B", "#E8B923"), ("x", "C", "#2E9C4B"), ("y", "D", "#2B55C4"))
 
 
@@ -366,6 +369,30 @@ def upright():
     p.pill("x", 0.5, 0.13, "RESET", 0.11, 0.044)
     start_select(p, 0.46, start="PAUSE")
 
+    # Virtual Jaguar: C, B and A on the RetroPad's Y, B and A, keypad 1, 2 and 0 on L1, R1 and X, Pause on Select and
+    # Option on Start.
+    p = preset("jaguar", "Jaguar", ["jaguar"], "#C0392B")
+    p.qam()
+    p.dpad(INNER_LEFT, 0.26, 0.094)
+    for (control, label), x, y in zip(JAGUAR_FACE, (0.69, 0.8, 0.91), (0.3, 0.27, 0.24)):
+        p.add(control, x, y, 0.1, name=label, image=art(f"cp_jag_{label.lower()}.png", BLACK, label))
+    whole(0.69, 0.91)
+    for control, label, x in (("lb", "1", 0.41), ("rb", "2", 0.5), ("y", "0", 0.59)):
+        p.pill(control, x, 0.13, label, 0.07, 0.05)
+    start_select(p, 0.46, select="PAUSE", start="OPTION")
+
+    # YabaSanshiro: A, B and X, Y on the RetroPad's face buttons, C on L1, Z on R1, L and R on the triggers. Beetle
+    # Saturn, the other Saturn core, swaps C and Z.
+    p = preset("saturn", "Saturn", ["saturn"], "#5E6270")
+    p.qam()
+    p.dpad(0.16, 0.205, 0.08)
+    for control, label, x, y, d in SATURN_FACE:
+        whole(0.84 + x, 0.84)
+        p.add(control, 0.84 + x, 0.205 + y, d, name=label, image=art(f"cp_sat_{label.lower()}.png", "#3A3C44" if d > 0.09 else "#6A6E7A", label))
+    p.pill("lt", 0.09, 0.045, "L", 0.15)
+    p.pill("rt", 0.91, 0.045, "R", 0.15)
+    p.pill("start", 0.5, 0.47, "START", 0.11, 0.044)
+
 
 # evdev key codes of each emulator's save state, load state, fast forward and screenshot keys. droiddeck-pad-defaults
 # binds the ones an emulator does not have by itself (its hotkeys step); tools/tests/test_console_presets.py compares
@@ -381,7 +408,7 @@ def keys(*names):
 RETROARCH = {"save": keys("f2"), "load": keys("f4"), "ff": keys("space"), "shot": keys("f8")}
 HOTKEYS = {
     **{k: RETROARCH for k in ("nes", "gameboy", "gba", "snes", "genesis", "mastersystem", "pcengine", "arcade", "neogeo",
-                              "atari2600", "atari5200", "atari7800")},
+                              "atari2600", "atari5200", "atari7800", "jaguar", "saturn")},
     "playstation": {"save": keys("f2"), "load": keys("f1"), "ff": keys("tab"), "shot": keys("f10"), "latch": True},
     "playstation2": {"save": keys("f1"), "load": keys("f3"), "ff": keys("tab"), "shot": keys("f8")},
     "psp": {"save": keys("f2"), "load": keys("f4"), "ff": keys("tab"), "shot": keys("f8"), "latch": True},
@@ -567,6 +594,16 @@ def sideways_all():
     sideways("atari5200", {**QAM, **SIDE_DPAD, **side_two(), **START_SELECT, **ROW,
                            "legacy:y": ("E", 0.365, 0.76, 0.12, 0.075), "legacy:x": ("E", 0.195, 0.76, 0.12, 0.075)})
     sideways("atari7800", {**QAM, **SIDE_DPAD, **side_two(), **START_SELECT, **ROW, "legacy:x": side_pill("R", 0, 0.34)})
+    sideways("jaguar", {
+        **QAM, **SIDE_DPAD, **START_SELECT, **ROW,
+        **{f"legacy:{c}": ("E", v, cy, 0.1, 0.1) for (c, _), v, cy in zip(JAGUAR_FACE, (0.39, 0.28, 0.17), (0.6, 0.56, 0.52))},
+        **{f"legacy:{c}": ("E", v, 0.76, 0.09, 0.075) for c, v in (("lb", 0.38), ("rb", 0.28), ("y", 0.18))},
+    })
+    sideways("saturn", {
+        **QAM, **SIDE_DPAD, **shoulders("lt", "rt"), "legacy:start": side_pill("R", 0, 0.235), **ROW,
+        "legacy:a": ("E", 0.394, 0.64, 0.11, 0.11), "legacy:b": ("E", 0.282, 0.62, 0.11, 0.11), "legacy:lb": ("E", 0.17, 0.6, 0.11, 0.11),
+        "legacy:x": ("E", 0.4, 0.475, 0.1, 0.1), "legacy:y": ("E", 0.29, 0.455, 0.1, 0.1), "legacy:rb": ("E", 0.18, 0.435, 0.1, 0.1),
+    })
     bar = 0.4537
     for key, elements in SIDEWAYS.items():
         left = min(e["x"] for e in elements) * SIDEWAYS_ASPECT

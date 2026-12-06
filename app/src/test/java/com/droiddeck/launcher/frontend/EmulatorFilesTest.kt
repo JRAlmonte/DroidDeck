@@ -3,6 +3,8 @@ package com.droiddeck.launcher.frontend
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EmulatorFilesTest {
@@ -66,5 +68,18 @@ class EmulatorFilesTest {
         put(roms, "megacd/bios/bios_CD_E.bin")
         assertEquals(listOf(Triple("Sega CD", true, false)), states(e))
         assertEquals("megacd", EmulatorFiles.status(rootfs, roms, e).single().folder)
+    }
+
+    @Test fun aSaturnBiosUnderAnyNameIsFoundByItsChecksum() {
+        fun saturn(core: String) = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(
+            Library.SystemPlay("saturn", "Saturn", listOf(Library.Runner("retroarch:$core", "retroarch", "RetroArch", setOf("cue"), core)), "retroarch:$core")))
+        File(roms, "saturn/bios").mkdirs()
+        File(roms, "saturn/bios/Sega Saturn BIOS (EUR).bin").writeBytes(ByteArray(512))
+        assertEquals(listOf(Triple("Saturn", false, false)), states(saturn("yabasanshiro")))
+        assertEquals(listOf("saturn_bios.bin"), EmulatorFiles.status(rootfs, roms, saturn("yabasanshiro")).single().need.files)
+        assertEquals(listOf("mpr-17933.bin", "sega_101.bin"), EmulatorFiles.status(rootfs, roms, saturn("mednafen_saturn")).single().need.files)
+        val zeros = "bf619eac0cdf3f68d496ea9344137e8b"
+        assertTrue(RetroArchCores.heldAs(File(roms, "saturn/bios"), "mpr-17933.bin", mapOf("mpr-17933.bin" to setOf(zeros))))
+        assertFalse(RetroArchCores.heldAs(File(roms, "saturn/bios"), "sega_101.bin", mapOf("mpr-17933.bin" to setOf(zeros))))
     }
 }

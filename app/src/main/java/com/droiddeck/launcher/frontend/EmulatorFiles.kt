@@ -91,7 +91,7 @@ object EmulatorFiles {
             return@map Status(need, found, set?.isFile == true, folder)
         }
         val found = if (need.firmware) held.any { dir -> dir.listFiles { f -> f.isFile && f.name.lowercase().endsWith(".zip") }.orEmpty().isNotEmpty() }
-            else held.any { dir -> need.files.any { File(dir, it).isFile } }
+            else held.any { dir -> need.files.any { File(dir, it).isFile || need.bios && RetroArchCores.heldAs(dir, it) } }
         val installed = if (need.firmware) !target.list().isNullOrEmpty() else (need.installedAs?.let(::listOf) ?: need.files).any { File(target, it).isFile }
         Status(need, found && !need.inApp, installed, folder)
     }

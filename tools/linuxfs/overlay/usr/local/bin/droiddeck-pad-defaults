@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 import glob
+import hashlib
 import json
 import os
 import re
@@ -2156,6 +2157,32 @@ RETROARCH_BIOS = {
     ("atari5200",): ("5200.rom",),
     ("arcade", "fbneo", "neogeomvs", "neogeoaes", "neogeo"): ("neogeo.zip",),
 }
+# Saturn BIOS dumps go by many names (RomM keeps "Sega Saturn BIOS (USA).bin"), so they are told apart by MD5:
+# mpr-17933 is the US/EU BIOS, sega_101 the Japanese v1.01, and YabaSanshiro's saturn_bios.bin is the Japanese v1.00,
+# or the US one where that is all there is.
+SATURN_US = "3240872c70984b6cbfda1586cab68dbe"
+RETROARCH_BIOS_SUMS = {
+    ("saturn",): (("saturn_bios.bin", ("af5828fdff51384f99b3c4926be27762", SATURN_US)), ("mpr-17933.bin", (SATURN_US,)),
+                  ("sega_101.bin", ("85ec9ca47d8f6807718151cbcca8b964",))),
+}
+
+
+def md5_of(path):
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 16), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def held_by_sum(held):
+    sums = {}
+    for d in held:
+        for name in sorted(os.listdir(d)):
+            p = os.path.join(d, name)
+            if os.path.isfile(p) and os.path.getsize(p) <= 4 << 20:
+                sums.setdefault(md5_of(p), p)
+    return sums
 
 
 def retroarch_bios():
@@ -2165,6 +2192,16 @@ def retroarch_bios():
     for folders, names in RETROARCH_BIOS.items():
         held = held_folders(folders)
         done = [n for n in names if held_file(held, n) and put_file(held_file(held, n), os.path.join(system, n))]
+        if done:
+            print(f"droiddeck-pad-defaults: RetroArch: {', '.join(done)} from the BIOS folder ({system})")
+    for folders, wanted in RETROARCH_BIOS_SUMS.items():
+        held = held_folders(folders)
+        sums = held_by_sum(held) if held else {}
+        done = []
+        for target, accepted in wanted:
+            src = next((sums[s] for s in accepted if s in sums), None) or held_file(held, target)
+            if src and put_file(src, os.path.join(system, target)):
+                done.append(target)
         if done:
             print(f"droiddeck-pad-defaults: RetroArch: {', '.join(done)} from the BIOS folder ({system})")
 

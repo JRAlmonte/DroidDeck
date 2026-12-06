@@ -8,7 +8,7 @@ import zipfile
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "linuxfs/overlay/usr/local/bin/droiddeck-emulators"
-BUILDBOT_CORES = ("fbneo", "stella", "prosystem", "atari800")
+BUILDBOT_CORES = ("fbneo", "stella", "prosystem", "atari800", "virtualjaguar", "yabasanshiro", "mednafen_saturn")
 
 
 def elf(machine):
@@ -94,7 +94,7 @@ class EmulatorsInstallTest(unittest.TestCase):
                 bad = "fbneo" if name == "missing" else "stella"
                 self.assertIn(f"== FAIL {bad}", result.stdout)
                 self.assertNotIn(f"/{bad}_libretro.so ", calls)
-                self.assertNotIn("/atari800_libretro.so ", calls)
+                self.assertNotIn("/mednafen_saturn_libretro.so ", calls)
 
     def test_helper_failure_does_not_publish_a_launcher(self):
         result, calls, launcher, _ = self.run_install("helper")

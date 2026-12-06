@@ -32,6 +32,8 @@ class CoverArtKeyTest {
         assertEquals(listOf("Atari_-_2600"), CoverArt.collectionsOf(rom("/root/ROMs/atari2600/Pitfall!.a26")))
         assertEquals(listOf("Atari_-_5200"), CoverArt.collectionsOf(rom("/root/ROMs/atari5200/Pac-Man.a52")))
         assertEquals(listOf("Atari_-_7800"), CoverArt.collectionsOf(rom("/root/ROMs/atari7800/Galaga.a78")))
+        assertEquals(listOf("Atari_-_Jaguar"), CoverArt.collectionsOf(rom("/root/ROMs/jaguar/Tempest 2000.jag")))
+        assertEquals(listOf("Sega_-_Saturn"), CoverArt.collectionsOf(rom("/root/ROMs/saturn/Nights.cue")))
     }
 
     @Test fun anArcadeSetNameReadsAsTheTitleItsCoverIsNamedBy() {
