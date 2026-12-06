@@ -29,6 +29,7 @@ object OnScreenLayout {
     }
 
     private const val TOLERANCE = .01f
+    private const val NARROW_SIDEWAYS = 4f / 3f
     private const val KEYBOARD_ID = "builtin:keyboard"
     private val REAR = setOf(InputControl.L4, InputControl.L5, InputControl.R4, InputControl.R5)
     private val BAR = setOf(InputControl.GUIDE, InputControl.QAM)
@@ -48,7 +49,8 @@ object OnScreenLayout {
         if (saved == null) return emptyList()
         if (width <= 0 || height <= 0) return saved.elements
         val portrait = dock?.portrait ?: (height > width)
-        val layout = oriented(saved, portrait)
+        val upright = dock?.portrait ?: upright(saved, width, height)
+        val layout = oriented(saved, upright)
         val stored = layout.elements
         val generator = LegacyGamepadLayout(context, width, height, safe, layout.scale)
         val (reference, matched) = reference(context, layout, width, height)
@@ -56,7 +58,7 @@ object OnScreenLayout {
         if (dock?.portrait == true && !dock.grips && !matched && layout.aspect > 0f && layout.aspect < 1f && stored.any(::isGamepad))
             return scaleDocked(context, cluster(stored.filterNot { it.alwaysShown || isGamepad(it) && (it.id == KEYBOARD_ID || it.control in BAR) }, layout.aspect, width, height, safe), ControllerPrefs.read(context).size / 100f, width, height, safe)
         val generated = matched || PadKit.forOverlay(context, layout) != null && stored.any(::isGamepad) &&
-            (dock != null || height > width && layout.aspect >= 1f || height <= width && layout.aspect > 0f && layout.aspect < 1f)
+            (dock != null || upright && layout.aspect >= 1f || !upright && layout.aspect > 0f && layout.aspect < 1f)
         val gamepad = if (generated) stored.filter(::isGamepad) else emptyList()
         val others = fit(stored.filterNot { generated && isGamepad(it) || dock != null && it.alwaysShown }, reference.first, reference.second, width, height, safe)
         val regenerated = when {
@@ -220,7 +222,12 @@ object OnScreenLayout {
         return scaled
     }
 
-    fun oriented(layout: SavedInputLayout, width: Int, height: Int): SavedInputLayout = oriented(layout, height > width)
+    fun oriented(layout: SavedInputLayout, width: Int, height: Int): SavedInputLayout = oriented(layout, upright(layout, width, height))
+
+    // A screen held sideways but narrower than 4:3 (an open foldable) has no room beside a 4:3 picture, so a layout whose
+    // sideways arrangement was drawn for a wider screen shows its upright one, which keeps the controls below the picture.
+    private fun upright(layout: SavedInputLayout, width: Int, height: Int): Boolean =
+        height > width || width < height * NARROW_SIDEWAYS && width < height * layout.aspect
 
     private fun oriented(layout: SavedInputLayout, portrait: Boolean): SavedInputLayout {
         if (layout.rotated.isEmpty() || layout.aspect <= 0f || (layout.aspect < 1f) == portrait || (layout.rotatedAspect < 1f) != portrait) return layout

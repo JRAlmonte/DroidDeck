@@ -153,16 +153,49 @@ class ConsolePresetsTest {
                     .filter { it.control in setOf(InputControl.UP, InputControl.DOWN, InputControl.LEFT, InputControl.RIGHT) }
                     .associateBy { it.control }
                 if (arms.isEmpty()) continue
-                val up = arms.getValue(InputControl.UP)
-                val left = arms.getValue(InputControl.LEFT)
-                val right = arms.getValue(InputControl.RIGHT)
-                val cell = up.width * width
-                val off = listOf((up.x - arms.getValue(InputControl.DOWN).x) * width, (left.y - right.y) * height,
-                    (right.x - left.x) * width - 2 * cell, (up.x - left.x) * width - cell)
-                if (off.any { kotlin.math.abs(it) > 2f }) broken += "${preset.id} on ${width}x$height"
+                if (apart(arms, width, height)) broken += "${preset.id} on ${width}x$height"
             }
         }
         assertEquals(emptyList<String>(), broken)
+    }
+
+    // The app draws the four arms as one cross when their centres line up; cells a little larger than their spacing overlap
+    // into it, while a gap beside the centre shows as arms apart.
+    private fun apart(arms: Map<InputControl, InputSurfaceElement>, width: Int, height: Int): Boolean {
+        val up = arms.getValue(InputControl.UP)
+        val down = arms.getValue(InputControl.DOWN)
+        val left = arms.getValue(InputControl.LEFT)
+        val right = arms.getValue(InputControl.RIGHT)
+        fun cx(e: InputSurfaceElement) = (e.x + e.width / 2) * width
+        fun cy(e: InputSurfaceElement) = (e.y + e.height / 2) * height
+        val lined = listOf(cx(up) - cx(down), cy(left) - cy(right), cx(up) - (cx(left) + cx(right)) / 2, cy(left) - (cy(up) + cy(down)) / 2)
+        val gaps = listOf(up.x - left.x - left.width, right.x - up.x - up.width).map { it * width } +
+            listOf(left.y - up.y - up.height, down.y - left.y - left.height).map { it * height }
+        return lined.any { kotlin.math.abs(it) > 2f } || gaps.any { it > 2f }
+    }
+
+    // An open foldable held sideways is nearly square: a 4:3 picture or two DS screens side by side fill its width, so the
+    // controls go below them as on an upright phone.
+    @Test fun onANearlySquareScreenTheDpadsHoldTogetherAndTheDsScreensStayClear() {
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+        RuntimeEnvironment.setQualifiers("w1104dp-h920dp-xhdpi")
+        val (width, height) = app.resources.displayMetrics.let { it.widthPixels to it.heightPixels }
+        assertEquals(2208 to 1840, width to height)
+        val broken = mutableListOf<String>()
+        for (preset in library.profiles.filter { it.id.startsWith("console.") }) {
+            val arms = OnScreenLayout.elements(app, library.layout(preset.id, InputRole.PRIMARY), width, height, Rect())
+                .filter { it.control in setOf(InputControl.UP, InputControl.DOWN, InputControl.LEFT, InputControl.RIGHT) }
+                .associateBy { it.control }
+            if (arms.isNotEmpty() && apart(arms, width, height)) broken += preset.id
+        }
+        assertEquals(emptyList<String>(), broken)
+        val (w, h) = SessionDisplay.gameSize(listOf("system:ds"), SessionDisplay.DsPair.BESIDE)!!
+        val screens = width * h / w
+        val ds = library.forScope(listOf("system:ds"))
+        val controls = OnScreenLayout.elements(app, ds.layout(ds.activeId(false), InputRole.PRIMARY), width, height, Rect())
+        val covering = controls.filter { it.y * height < screens }.map { it.id }
+        assertEquals(emptyList<String>(), covering)
     }
 
     @Test fun noControlSitsUnderTheHideButton() {

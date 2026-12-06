@@ -84,6 +84,18 @@ class OnScreenLayoutTest {
         assertTrue(fitted.single { it.control == InputControl.START }.y < .5f)
     }
 
+    @Test fun aSidewaysScreenNarrowerThan4by3ShowsTheUprightArrangementOfAWiderLayout() {
+        val sideways = InputSurfaceElement(InputControl.A, .8f, .5f, .1f, .1f)
+        val upright = sideways.copy(x = .7f, y = .85f)
+        val layout = SavedInputLayout("custom", "Custom", listOf(sideways), aspect = 2400f / 1080, rotated = listOf(upright), rotatedAspect = .6f)
+        assertEquals(listOf(upright.y), OnScreenLayout.oriented(layout, 2208, 1840).elements.map { it.y })
+        assertEquals(listOf(upright.y), OnScreenLayout.oriented(layout, 2352, 2172).elements.map { it.y })
+        assertEquals(listOf(sideways.y), OnScreenLayout.oriented(layout, 2560, 1600).elements.map { it.y })
+        assertEquals(listOf(sideways.y), OnScreenLayout.oriented(layout, 2400, 1080).elements.map { it.y })
+        val edited = layout.copy(aspect = 2208f / 1840)
+        assertEquals(listOf(sideways.y), OnScreenLayout.oriented(edited, 2208, 1840).elements.map { it.y })
+    }
+
     @Test fun theBuiltInGamepadIsRegeneratedForEverySizeWithoutStretching() {
         SessionPrefs.setSteamController(context, SessionPrefs.CONTROLLER_NONE)
         val layout = gamepad()

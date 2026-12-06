@@ -106,7 +106,9 @@ and screenshot buttons where the emulator has the hotkey. `tools/console-presets
 button pictures in `keys/`); run it again after changing it and commit what it writes. Every preset has a sideways
 arrangement and an upright one, drawn on a 3:5 frame with the controls in its bottom 31%. The app ties each control
 to a third of the screen by its centre, so a cluster stays inside one third, and the bottom-left corner is left to the
-hide button (`ConsolePresetsTest` checks both on several screens).
+hide button (`ConsolePresetsTest` checks both on several screens). A screen held sideways but narrower than 4:3, such
+as an open foldable, has no room beside a 4:3 picture, so a layout whose sideways arrangement was drawn for a wider
+screen shows its upright arrangement there (`OnScreenLayout.upright`); a layout edited on that screen keeps its own.
 
 `ConsolePresets.ensure` adds them to the user's library when the launcher's scan (`scanEmulators`) finds an emulator
 with games, when an emulator or game page shows its controller rows, and when a game starts. It appends each preset's profile, layout and
