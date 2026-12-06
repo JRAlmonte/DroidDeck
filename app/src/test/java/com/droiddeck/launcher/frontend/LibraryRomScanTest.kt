@@ -88,6 +88,15 @@ class LibraryRomScanTest {
         assertEquals(listOf("sameboy"), games("retroarch").map { it.core })
     }
 
+    // Azahar offers to install a .cia it is started with; the installed game then plays from its own list.
+    @Test fun azaharListsInstallableCiaFilesBesideCartridgeDumps() {
+        put("3ds/Pokemon Ultra Sun (USA).3ds")
+        put("3ds/Digimon World Re-Digitize Decode.cia")
+        val azahar = listOf(flatpak("org.azahar_emu.Azahar", "Azahar"))
+        assertEquals(listOf("/root/ROMs/3ds/Digimon World Re-Digitize Decode.cia", "/root/ROMs/3ds/Pokemon Ultra Sun (USA).3ds"),
+            games(Library.appEmulatorId("flatpak:org.azahar_emu.Azahar"), azahar).map { it.guestPath }.sorted())
+    }
+
     @Test fun aLinkedAppListsTheGamesOfItsSystemFolder() {
         put("switch/Game A [0100000000010000].nsp")
         put("switch/updates/Game B.xci")

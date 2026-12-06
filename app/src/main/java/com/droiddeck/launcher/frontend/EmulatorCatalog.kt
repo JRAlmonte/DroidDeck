@@ -17,7 +17,7 @@ object EmulatorCatalog {
             userCommand = "ryujinx-wrapper"),
         Entry("eden", "Eden", "Switch", listOf("switch"), SWITCH, "dev.eden_emu.eden", Regex("(?i)\\beden\\b|eden_emu|citron|sudachi|suyu|yuzu"), listOf("-f", "-g")),
         Entry("azahar", "Azahar", "3DS", listOf("3ds", "n3ds", "new-nintendo-3ds"),
-            setOf("3ds", "3dsx", "app", "axf", "cci", "cxi", "elf", "z3dsx", "zcci", "zcxi"), "org.azahar_emu.Azahar", Regex("(?i)azahar")),
+            setOf("3ds", "3dsx", "app", "axf", "cci", "cia", "cxi", "elf", "z3dsx", "zcci", "zcxi"), "org.azahar_emu.Azahar", Regex("(?i)azahar")),
         Entry("flycast", "Flycast", "Dreamcast", listOf("dreamcast", "dc"), setOf("cdi", "chd", "cue", "gdi", "m3u"), "org.flycast.Flycast", Regex("(?i)flycast")),
         Entry("rmg", "Rosalie's Mupen GUI", "N64", listOf("n64"), setOf("z64", "n64", "v64", "ndd"), "com.github.Rosalie241.RMG",
             Regex("(?i)\\bRMG\\b|rosalie"), listOf("--nogui", "-q")),

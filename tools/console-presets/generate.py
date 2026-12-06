@@ -295,7 +295,7 @@ def upright():
     p.pill("rb", 0.93, 0.095, "Z", 0.1, 0.04)
     p.pill("start", 0.5, 0.3, "START", 0.1, 0.044)
 
-    dual(preset("nintendopad", "Nintendo pad", ["switch", "wiiu", "3ds"], "#E8463F"), "nin",
+    dual(preset("nintendopad", "Nintendo pad", ["switch", "wiiu"], "#E8463F"), "nin",
          {"e": nintendo("b", "A"), "s": nintendo("a", "B"), "n": nintendo("y", "X"), "w": nintendo("x", "Y")},
          "L", "ZL", "R", "ZR", "−", "+")
 
@@ -312,11 +312,14 @@ def upright():
     p.pill("rt", 0.91, 0.04, "R", 0.15, 0.05)
     start_select(p, 0.3, select="BACK", start="START", gap=0.075, w=0.1)
 
+    # The New 3DS has the SNES's face colours.
+    dual(preset("3ds", "3DS", ["3ds"], "#D12C3A"), "snes", SNES_FACE, "L", "ZL", "R", "ZR", "SELECT", "START")
+
 
 # evdev key codes of each emulator's save state, load state, fast forward and screenshot keys. droiddeck-pad-defaults
 # binds the ones an emulator does not have by itself (its hotkeys step); tools/tests/test_console_presets.py compares
 # the two. "latch" marks a fast-forward key the emulator wants held: its button stays down until tapped again.
-KEY = {"insert": 110, "tab": 15, "space": 57, "shift": 42, "f1": 59, "f2": 60, "f3": 61, "f4": 62, "f5": 63, "f7": 65,
+KEY = {"insert": 110, "tab": 15, "space": 57, "shift": 42, "ctrl": 29, "p": 25, "f1": 59, "f2": 60, "f3": 61, "f4": 62, "f5": 63, "f7": 65,
        "f8": 66, "f9": 67, "f10": 68, "f12": 88}
 
 
@@ -337,6 +340,8 @@ HOTKEYS = {
     "n64": {"save": keys("f5"), "load": keys("f7"), "ff": keys("f4"), "shot": keys("f3")},
     # xemu has no fast forward.
     "xbox": {"save": keys("shift", "f5"), "load": keys("f5"), "shot": keys("f12")},
+    # Azahar's turbo is a toggle.
+    "3ds": {"save": keys("f1"), "load": keys("f12"), "ff": keys("tab"), "shot": keys("ctrl", "p")},
 }
 EXTRAS = (("x.save", "Save state", "save"), ("x.load", "Load state", "load"), ("x.ff", "Fast forward", "ff"),
           ("x.shot", "Screenshot", "shot"))
@@ -470,6 +475,7 @@ def sideways_all():
     sideways("playstation2", {**side_dual(PS_FACE), **LOW_ROW})
     sideways("playstation3", side_dual(PS_FACE))
     sideways("nintendopad", side_dual(SNES_FACE))
+    sideways("3ds", {**side_dual(SNES_FACE), **LOW_ROW})
     sideways("psp", {
         **QAM, **side_dpad("L", 0, 0.435, 0.095), "legacy:ls": ("L", 0, 0.755, 0.24, 0.24),
         **side_diamond(PS_FACE, "R", EDGE - 0.2825, 0.545, 0.105, 0.125), **shoulders("lb", "rb"),

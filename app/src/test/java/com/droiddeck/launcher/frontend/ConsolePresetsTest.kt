@@ -57,7 +57,7 @@ class ConsolePresetsTest {
         ConsolePresets.ensure(app)
         val library = InputLibraries.read(app)
 
-        assertEquals(17, presets.size)
+        assertEquals(18, presets.size)
         assertEquals(listOf("game", "desktop") + presets.map { it.id }, library.profiles.map { it.id })
         assertEquals(before.layouts, library.layouts.take(before.layouts.size))
         assertEquals(before.bindings, library.bindings.take(before.bindings.size))
@@ -72,6 +72,8 @@ class ConsolePresetsTest {
         }
         assertEquals("console.playstation2", library.forScope(listOf("rom:ps2/Tekken Tag.iso", "system:ps2")).activeId(false))
         assertEquals("console.gameboy", library.forScope(listOf("system:gbc")).activeId(false))
+        assertEquals("console.3ds", library.forScope(listOf("system:3ds")).activeId(false))
+        assertEquals("console.nintendopad", library.forScope(listOf("system:switch")).activeId(false))
         assertEquals(InputProfile.GAME, library.activeId(false))
         assertEquals(library, InputLibraries.decode(prefs.getString("library", null)!!))
     }
@@ -256,7 +258,7 @@ class ConsolePresetsTest {
         assertEquals(5, library.layout("console.nes", InputRole.PRIMARY)!!.elements.size)
         assertEquals("console.nes", library.scoped.getValue("system:nes").profile)
         assertEquals("mine", File(pictures, "cp_nes_a.png").readText())
-        assertEquals(17, library.profiles.count { it.id.startsWith("console.") })
+        assertEquals(18, library.profiles.count { it.id.startsWith("console.") })
     }
 
     @Test fun aFullLibraryIsLeftAloneAndReadsAsBefore() {
@@ -305,7 +307,7 @@ class ConsolePresetsTest {
         val library = InputLibraries.read(app)
         assertEquals(presets.map { it.id }, library.profiles.map { it.id }.filter { it.startsWith("console.") })
         assertEquals(shipped.scoped, library.scoped)
-        assertEquals(109, pictures.list()!!.size)
+        assertEquals(app.assets.list("console-presets/keys")!!.size, pictures.list()!!.size)
 
         InputLibraries.update(app) { it.removeProfile("console.xbox").removeLayout("console.xbox.layout") }
         val edited = InputLibraries.read(app)

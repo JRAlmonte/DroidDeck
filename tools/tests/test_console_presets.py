@@ -13,7 +13,7 @@ ASSETS = REPO / "app/src/main/assets/console-presets"
 PAD_DEFAULTS = REPO / "tools/linuxfs/overlay/usr/local/bin/droiddeck-pad-defaults"
 
 F_KEYS = {59: 1, 60: 2, 61: 3, 62: 4, 63: 5, 64: 6, 65: 7, 66: 8, 67: 9, 68: 10, 87: 11, 88: 12}
-TAB, SPACE, SHIFT, INSERT = 15, 57, 42, 110
+TAB, SPACE, SHIFT, INSERT, CTRL, P = 15, 57, 42, 110, 29, 25
 
 
 def constants(path):
@@ -69,7 +69,7 @@ class ConsolePresetsTest(unittest.TestCase):
             self.assertEqual(b"\x89PNG", picture.read_bytes()[:4], picture.name)
 
     def test_every_preset_has_the_same_controls_sideways_and_upright(self):
-        self.assertEqual(17, len(self.layouts))
+        self.assertEqual(18, len(self.layouts))
         for id, layout in self.layouts.items():
             self.assertEqual([e["id"] for e in layout["elements"]], [e["id"] for e in layout["rotated"]], id)
             for e in layout["elements"] + layout["rotated"]:
@@ -123,6 +123,15 @@ class ConsolePresetsTest(unittest.TestCase):
             self.assertEqual(str(sdl1_keysym(code)), wanted[name], kind)
         self.assertEqual(([SHIFT, 63], [63]), (self.keys["xbox"]["save"], self.keys["xbox"]["load"]))
         self.assertNotIn("ff", self.keys["xbox"])
+
+    def test_azahar_is_given_the_keys_its_preset_presses(self):
+        bound = dict(self.pad["AZAHAR_KEYS"])
+        for kind, name in (("save", "Quick%20Save"), ("load", "Quick%20Load"), ("ff", "Toggle%20Turbo%20Mode")):
+            (code,) = self.keys["3ds"][kind]
+            self.assertEqual(qt_name(code), bound[name], kind)
+        self.assertEqual([CTRL, P], self.keys["3ds"]["shot"])
+        self.assertEqual("Ctrl+P", self.pad["AZAHAR_DEFAULT_KEYS"]["Capture%20Screenshot"])
+        self.assertTrue(set(bound.values()).isdisjoint(self.pad["AZAHAR_DEFAULT_KEYS"].values()))
 
 
 if __name__ == "__main__":

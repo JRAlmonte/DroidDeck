@@ -128,6 +128,7 @@ file, once per file, only where the action has no key and the key has no other a
 | PPSSPP (Linux store) | `controls.ini` `[ControlMapping]` | F2 save, F4 load, Tab fast-forward, F8 screenshot |
 | Flycast | `mappings/SDL_Keyboard.cfg`; the Flatpak's `config/user-dirs.dirs` | F2 save, F4 load; `XDG_PICTURES_DIR` set to `data/flycast/screenshots`, because Flycast saves a screenshot where `xdg-user-dir PICTURES` points and the Flatpak's home goes with the sandbox |
 | Dolphin | `Hotkeys.ini` | Insert added to save state slot 1 |
+| Azahar | `qt-config.ini` `[UI]` `Shortcuts\Main%20Window\<action>\KeySeq` | F1 Quick Save, F12 Quick Load, Tab Toggle Turbo Mode; Ctrl+P screenshot is Azahar's own |
 | xemu | `xemu.toml` `[general.snapshots.shortcuts]`, `[general]` | `f5 = 'quick'`; `screenshot_dir` set to a `screenshots` folder beside the file, because a Flatpak run throws away xemu's working folder |
 
 `tools/tests/test_console_presets.py` checks that the keys a preset presses are the keys the script binds.
@@ -166,11 +167,17 @@ Player 1 on the first gamepad (`[Rosalie's Mupen GUI - Input Plugin Profile 0]`,
 B, the right stick and B/Y are the C buttons, the left trigger is Z. A profile with a device already chosen is left
 alone, and it is written once.
 
+Azahar starts with Player 1 on the keyboard. The input profile its `qt-config.ini` `[Controls]` `profile` names gets the
+pad once, while its 3DS A is still a keyboard key: each binding is `api:controller,engine:sdl,maptype:all`, which
+answers to any SDL game controller without a GUID (Azahar 2126.2, `input_common/sdl/sdl_impl.cpp`). 3DS A, B, X and Y
+are the east, south, north and west buttons, ZL and ZR the triggers, the Circle Pad and C-Stick the two sticks. Azahar
+does not boot a `.cia`: it offers to install it, and the installed game plays from Azahar's own list.
+
 ## Tests
 
 `RomScopeTest`, `RomPrefsTest`, `LibraryRomScanTest`, `LibraryRunnersTest`, `EmulatorCatalogTest`, `UserAppsPlaysTest`,
 `EmulatorFilesTest`, `RetroArchCoresTest`, `CoverArtKeyTest`, `ScreenRectsTest`, `InputLibraryTest`,
 `SessionDisplayTest`, `OrientationTest`, `ConsolePresetsTest`, `PreviewRenderTest`, and
-`tools/tests/test_pad_defaults_{tuning,ryujinx,switch_files,screen,retroarch,rmg,hotkeys}.py`,
+`tools/tests/test_pad_defaults_{tuning,ryujinx,switch_files,screen,retroarch,rmg,hotkeys,azahar}.py`,
 `test_console_presets.py`, `test_flatpak_run_roms.py`. Launching an app emulator has been checked through its
 arguments and the files written, not on a device.

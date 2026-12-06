@@ -1086,6 +1086,72 @@ SWITCH_PLAYER1 = {
 }
 
 
+AZAHAR_FLATPAK = "org.azahar_emu.Azahar"
+# Azahar 2126.2 (src/input_common/sdl/sdl_impl.cpp): with api "controller" and maptype "all" a binding names no pad GUID and
+# answers to any SDL game controller. Numbers are SDL2's game controller buttons and axes; 3DS A is the east button.
+AZAHAR_PAD = "api:controller,engine:sdl,maptype:all,"
+AZAHAR_PLAYER1 = {
+    "button_a": "button:1", "button_b": "button:0", "button_x": "button:3", "button_y": "button:2",
+    "button_up": "button:11", "button_down": "button:12", "button_left": "button:13", "button_right": "button:14",
+    "button_l": "button:9", "button_r": "button:10", "button_start": "button:6", "button_select": "button:4",
+    "button_zl": "axis:4,direction:+,threshold:0.5", "button_zr": "axis:5,direction:+,threshold:0.5",
+    "button_home": "button:5",
+    "circle_pad": "axis_x:0,axis_y:1,deadzone:0.1", "c_stick": "axis_x:2,axis_y:3,deadzone:0.1",
+}
+
+
+def azahar_files():
+    return config_files(os.path.join(CONFIG, "azahar-emu/qt-config.ini"), AZAHAR_FLATPAK, "azahar-emu/qt-config.ini")
+
+
+# Azahar keeps one input profile per `profiles\<n>` entry and plays the one `profile` names (counted from 0). A profile that
+# still has the keyboard on 3DS A is Azahar's own default.
+def azahar_pad():
+    for qt in azahar_files():
+        marker = os.path.join(os.path.dirname(qt), ".droiddeck-pad")
+        if os.path.exists(marker):
+            continue
+        touch(qt)
+        with open(qt, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+        span = ini_section(lines, "Controls")
+        if not span:
+            lines += ["", "[Controls]"]
+            span = (len(lines), len(lines))
+        current = {l.split("=", 1)[0].strip(): l.split("=", 1)[1].strip() for l in lines[span[0]:span[1]] if "=" in l}
+        try:
+            index = int(current.get("profile", "0")) + 1
+        except ValueError:
+            index = 1
+        prefix = f"profiles\\{index}\\"
+        if "engine:keyboard" not in current.get(prefix + "button_a", "engine:keyboard"):
+            open(marker, "w").close()
+            continue
+        wanted = {prefix + key: f'"{AZAHAR_PAD}{binding}"' for key, binding in AZAHAR_PLAYER1.items()}
+        if prefix + "name" not in current:
+            wanted[prefix + "name"] = "Default"
+        try:
+            size = int(current.get("profiles\\size", "0"))
+        except ValueError:
+            size = 0
+        if size < index:
+            wanted["profiles\\size"] = str(index)
+        body = [l for l in lines[span[0]:span[1]]
+                if l.split("=", 1)[0].strip().removesuffix("\\default") not in wanted]
+        while body and not body[-1].strip():
+            body.pop()
+        for key, value in wanted.items():
+            if key.startswith(prefix) and not key.endswith("\\name"):
+                body.append(f"{key}\\default=false")
+            body.append(f"{key}={value}")
+        lines[span[0]:span[1]] = body + [""]
+        with open(qt + ".tmp", "w", encoding="utf-8") as f:
+            f.write("\n".join(lines).rstrip("\n") + "\n")
+        os.replace(qt + ".tmp", qt)
+        open(marker, "w").close()
+        print(f"droiddeck-pad-defaults: Azahar: Player 1 on the controller ({qt})")
+
+
 def switch_emulators():
     switch_pads(CONFIG)
     for _, app_id in SWITCH_FORKS:
@@ -1888,10 +1954,49 @@ def keys_xemu():
         open(marker, "w").close()
 
 
+# Qt writes a shortcut's group and name with spaces as %20. Azahar 2126.2's defaults leave Quick Save, Quick Load and Toggle
+# Turbo Mode without a key and capture screenshots with Ctrl+P.
+AZAHAR_SHORTCUT = "Shortcuts\\Main%20Window\\{}\\KeySeq"
+AZAHAR_KEYS = (("Quick%20Save", "F1"), ("Quick%20Load", "F12"), ("Toggle%20Turbo%20Mode", "Tab"))
+AZAHAR_DEFAULT_KEYS = {"Capture%20Screenshot": "Ctrl+P", "Continue/Pause%20Emulation": "F4", "Load%20Amiibo": "F2",
+                       "Remove%20Amiibo": "F3", "Stop%20Emulation": "F5", "Restart%20Emulation": "F6",
+                       "Toggle%20Custom%20Textures": "F7", "Rotate%20Screens%20Upright": "F8", "Swap%20Screens": "F9",
+                       "Toggle%20Screen%20Layout": "F10", "Fullscreen": "F11", "Exit%20Fullscreen": "Esc"}
+
+
+def keys_azahar():
+    for qt in azahar_files():
+        marker = keys_once(qt)
+        if not marker:
+            continue
+        with open(qt, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+        span = ini_section(lines, "UI")
+        current = {l.split("=", 1)[0].strip(): l.split("=", 1)[1].strip() for l in (lines[span[0]:span[1]] if span else ()) if "=" in l}
+
+        def key_of(action):
+            name = AZAHAR_SHORTCUT.format(action)
+            if current.get(name + "\\default") == "false":
+                return current.get(name, "").strip('"')
+            return AZAHAR_DEFAULT_KEYS.get(action, "")
+
+        held = {key_of(a) for a in AZAHAR_DEFAULT_KEYS}
+        held |= {v.strip('"') for k, v in current.items() if k.startswith("Shortcuts\\") and k.endswith("\\KeySeq")
+                 and current.get(k + "\\default") == "false"}
+        done = []
+        for action, key in AZAHAR_KEYS:
+            if not key_of(action) and key not in held:
+                qt_set(qt, "UI", AZAHAR_SHORTCUT.format(action), key, "")
+                done.append(action.replace("%20", " "))
+        if done:
+            print(f"droiddeck-pad-defaults: Azahar: keys for {', '.join(done)} ({qt})")
+        open(marker, "w").close()
+
+
 # The keys DroidDeck's console presets press (tools/console-presets/generate.py), bound once per settings file where the
 # action has no key of the user's and the key has no other action.
 def hotkeys():
-    for step in (keys_duckstation, keys_armsx2, keys_melonds, keys_simple64, keys_ppsspp, keys_flycast, keys_dolphin, keys_xemu):
+    for step in (keys_duckstation, keys_armsx2, keys_melonds, keys_simple64, keys_ppsspp, keys_flycast, keys_dolphin, keys_xemu, keys_azahar):
         try:
             step()
         except Exception as e:
@@ -2260,7 +2365,7 @@ def game_screen():
 
 
 def run_all():
-    for step in (rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, ryujinx, rmg, tuning, hotkeys, switch_emulators, emulator_files, game_controls, game_screen):
+    for step in (rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen):
         try:
             step()
         except Exception as e:
