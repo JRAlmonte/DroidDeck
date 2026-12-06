@@ -59,6 +59,12 @@ class EmulatorsInstallTest(unittest.TestCase):
         self.assertIn('exec /usr/local/bin/droiddeck-flatpak-run org.ppsspp.PPSSPP "$@"', launcher)
         self.assertTrue(executable)
 
+    def test_a_core_that_crashes_on_arm_cpus_with_bti_is_not_installed(self):
+        _, calls, _, _ = self.run_install()
+        install = next(line for line in calls.splitlines() if line.startswith("apt /usr/bin/apt-get install"))
+        self.assertIn(" libretro-snes9x", install)
+        self.assertNotIn("bsnes-mercury", install)
+
     def test_helper_failure_does_not_publish_a_launcher(self):
         result, calls, launcher, _ = self.run_install("helper")
         self.assertNotEqual(0, result.returncode)

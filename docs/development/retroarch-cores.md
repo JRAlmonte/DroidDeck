@@ -23,7 +23,7 @@ core that plays it and the libretro-thumbnails collection its covers come from.
 
 Only cores the Emulators package installs from Ubuntu are listed. `alternatives` adds `sameboy` (Game Boy, Game Boy
 Color), `desmume` (DS) and `mednafen_psx` (PS1); RetroArch lists those systems' games too, and where it has two cores
-for a system its page picks one (see `emulator-setup.md`), stored as `retroarch:<core>`. Ubuntu's `bsnes_mercury_performance` is installed too but not offered: it
+for a system its page picks one (see `emulator-setup.md`), stored as `retroarch:<core>`. Ubuntu's `bsnes_mercury_performance` is not installed: it
 stops with an illegal instruction at its first frame on a Snapdragon 8 Elite Gen 5.
 
 RetroArch lists games only from these folders, each with its own file types, `.zip` and `.7z` included (not for the CD

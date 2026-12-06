@@ -45,6 +45,12 @@ class LibraryRomScanTest {
         assertEquals(listOf("/root/ROMs/Game.iso", "/root/ROMs/misc/Other.chd"), games("armsx2").map { it.guestPath })
     }
 
+    @Test fun dolphinListsRommsGameCubeFolderAsGameCube() {
+        put("ngc/Super Smash Bros. Melee (USA).rvz")
+        assertEquals(listOf("/root/ROMs/ngc/Super Smash Bros. Melee (USA).rvz"), games("dolphin").map { it.guestPath })
+        assertEquals("system:gc", RomScope.forGame("/root/ROMs/ngc/Super Smash Bros. Melee (USA).rvz").system)
+    }
+
     @Test fun aPs3GameFolderIsOneGame() {
         File(roms, "ps3/Demon's Souls/PS3_GAME").mkdirs()
         assertEquals(listOf("/root/ROMs/ps3/Demon's Souls"), games("rpcs3").map { it.guestPath })
