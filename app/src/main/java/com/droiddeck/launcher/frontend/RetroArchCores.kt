@@ -1,12 +1,17 @@
 package com.droiddeck.launcher.frontend
 
 object RetroArchCores {
-    class System(val name: String, val folders: List<String>, val exts: Set<String>, val core: String, val covers: String? = null)
+    class System(val name: String, val folders: List<String>, val exts: Set<String>, val core: String, val covers: String? = null,
+        val hidden: Set<String> = emptySet(), val arcadeNames: Boolean = false)
 
     const val CORES_DIR = "/usr/lib/aarch64-linux-gnu/libretro"
     private const val SUFFIX = "_libretro.so"
     const val CHOICE = "retroarch:"
     const val SYSTEM_DIR = "root/.config/retroarch/system"
+
+    // FBNeo's BIOS sets (isbios in its arcade DAT); they sit beside the games and are not games.
+    private val FBNEO_BIOS = setOf("atarisy1", "bubsys", "cchip", "decocass", "isgsm", "midssio", "namcoc69", "namcoc70", "namcoc75",
+        "system22", "neogeo", "neocdz", "nmk004", "pgm", "model1io2", "model1io", "skns", "systemy2", "konamigx", "ym2608")
 
     // Only systems whose cores droiddeck-emulators installs.
     val systems = listOf(
@@ -25,6 +30,11 @@ object RetroArchCores {
         System("Virtual Boy", listOf("virtualboy", "vb"), setOf("vb", "vboy", "zip", "7z"), "mednafen_vb", "Nintendo_-_Virtual_Boy"),
         System("WonderSwan", listOf("wonderswan", "wswan"), setOf("ws", "zip", "7z"), "mednafen_wswan", "Bandai_-_WonderSwan"),
         System("WonderSwan Color", listOf("wonderswancolor", "wsc"), setOf("wsc", "zip", "7z"), "mednafen_wswan", "Bandai_-_WonderSwan_Color"),
+        System("Arcade", listOf("arcade", "fbneo"), setOf("zip", "7z"), "fbneo", "FBNeo_-_Arcade_Games", FBNEO_BIOS, arcadeNames = true),
+        System("Neo Geo", listOf("neogeomvs", "neogeoaes", "neogeo"), setOf("zip", "7z"), "fbneo", "FBNeo_-_Arcade_Games", FBNEO_BIOS, arcadeNames = true),
+        System("Atari 2600", listOf("atari2600"), setOf("a26", "bin", "zip", "7z"), "stella", "Atari_-_2600"),
+        System("Atari 5200", listOf("atari5200"), setOf("a52", "bin", "zip", "7z"), "atari800", "Atari_-_5200"),
+        System("Atari 7800", listOf("atari7800"), setOf("a78", "bin", "zip", "7z"), "prosystem", "Atari_-_7800"),
     )
 
     val alternatives = listOf(
@@ -39,6 +49,7 @@ object RetroArchCores {
     private val firmware = mapOf(
         "Sega CD" to listOf("bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"),
         "PC Engine CD" to listOf("syscard3.pce"),
+        "Atari 5200" to listOf("5200.rom"),
     )
 
     private val coreFirmware = mapOf("mednafen_psx" to listOf("scph5501.bin", "scph5500.bin", "scph5502.bin"))

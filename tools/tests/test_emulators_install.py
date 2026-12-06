@@ -4,17 +4,28 @@ import shlex
 import subprocess
 import tempfile
 import unittest
+import zipfile
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "linuxfs/overlay/usr/local/bin/droiddeck-emulators"
+BUILDBOT_CORES = ("fbneo", "stella", "prosystem", "atari800")
+
+
+def elf(machine):
+    return b"\x7fELF\x02\x01\x01" + bytes(11) + machine.to_bytes(2, "little") + bytes(40)
 
 
 class EmulatorsInstallTest(unittest.TestCase):
-    def run_install(self, failure=""):
+    def run_install(self, failure="", cores=None):
         with tempfile.TemporaryDirectory(prefix="emulator install 'quoted' ") as directory:
             root = Path(directory)
             bin_dir = root / "bin"
             bin_dir.mkdir()
+            buildbot = root / "buildbot"
+            buildbot.mkdir()
+            for core, body in (cores if cores is not None else {c: elf(183) for c in BUILDBOT_CORES}).items():
+                with zipfile.ZipFile(buildbot / f"{core}_libretro.so.zip", "w") as z:
+                    z.writestr(f"{core}_libretro.so", body)
             calls = root / "calls"
             launcher = root / "PPSSPPSDL"
             helper = root / "droiddeck-flatpak"
@@ -43,7 +54,8 @@ class EmulatorsInstallTest(unittest.TestCase):
             script = root / "install"
             script.write_text(SCRIPT.read_text()
                               .replace("/usr/local/bin/droiddeck-flatpak install", shlex.quote(str(helper)) + " install")
-                              .replace("/usr/local/bin/PPSSPPSDL", shlex.quote(str(launcher))))
+                              .replace("/usr/local/bin/PPSSPPSDL", shlex.quote(str(launcher)))
+                              .replace("https://buildbot.libretro.com/nightly/linux/aarch64/latest", shlex.quote(buildbot.as_uri())))
             env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ["PATH"],
                        CALLS=str(calls), FAILURE=failure)
             result = subprocess.run(["bash", str(script), "install"], env=env,
@@ -64,6 +76,25 @@ class EmulatorsInstallTest(unittest.TestCase):
         install = next(line for line in calls.splitlines() if line.startswith("apt /usr/bin/apt-get install"))
         self.assertIn(" libretro-snes9x", install)
         self.assertNotIn("bsnes-mercury", install)
+
+    def test_cores_ubuntu_lacks_come_from_the_libretro_buildbot(self):
+        result, calls, _, _ = self.run_install()
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("== STEP RetroArch cores", result.stdout)
+        for core in BUILDBOT_CORES:
+            line = next(l for l in calls.splitlines() if l.startswith("apt /usr/bin/install") and f"/{core}_libretro.so " in l)
+            self.assertTrue(line.endswith(f" /usr/lib/aarch64-linux-gnu/libretro/{core}_libretro.so"), line)
+
+    def test_a_core_that_is_missing_or_not_for_arm64_fails_the_install(self):
+        for name, cores in (("missing", {c: elf(183) for c in BUILDBOT_CORES[1:]}),
+                            ("x86-64", {**{c: elf(183) for c in BUILDBOT_CORES}, "stella": elf(62)})):
+            with self.subTest(name):
+                result, calls, _, _ = self.run_install(cores=cores)
+                self.assertNotEqual(0, result.returncode)
+                bad = "fbneo" if name == "missing" else "stella"
+                self.assertIn(f"== FAIL {bad}", result.stdout)
+                self.assertNotIn(f"/{bad}_libretro.so ", calls)
+                self.assertNotIn("/atari800_libretro.so ", calls)
 
     def test_helper_failure_does_not_publish_a_launcher(self):
         result, calls, launcher, _ = self.run_install("helper")

@@ -57,8 +57,9 @@ def art(name, fill, glyph, ink="#FFFFFF"):
 
 def text_art(text, colour):
     INKS.setdefault(colour, len(INKS))
-    plain = "".join(ch if ch.isalnum() else {"+": "plus", "−": "minus"}.get(ch, "_") for ch in text.lower())
+    plain = "".join(ch if ch.isalnum() else {"+": "plus", "−": "minus", "*": "star", "#": "hash"}.get(ch, "_") for ch in text.lower())
     name = "t%d_%s.png" % (INKS[colour], plain)
+    assert ART.get(name, ("text", text, colour)) == ("text", text, colour), (name, text)
     ART[name] = ("text", text, colour)
     return name
 
@@ -154,6 +155,13 @@ DREAMCAST_FACE = {"e": ("b", "B", "#2B62C9", "#FFFFFF", None), "s": ("a", "A", "
                   "n": ("y", "Y", "#2E9F55", "#FFFFFF", None), "w": ("x", "X", "#E7B822", "#FFFFFF", None)}
 XBOX_FACE = {"e": ("b", "B", "#D8362F", "#FFFFFF", None), "s": ("a", "A", "#3FA535", "#FFFFFF", None),
              "n": ("y", "Y", "#E9B81F", "#FFFFFF", None), "w": ("x", "X", "#2D62C8", "#FFFFFF", None)}
+
+
+ATARI_RED = "#C8202A"
+ARCADE_PANEL = (("a", "1", -0.105, 0.085), ("b", "2", 0, 0.05), ("rb", "5", 0.105, 0.03),
+                ("x", "3", -0.12, -0.04), ("y", "4", -0.015, -0.075), ("lb", "6", 0.09, -0.095))
+ARCADE_FILL = {"1": "#D8303A", "2": "#E8B923", "5": "#2E9C4B", "3": "#2B55C4", "4": "#ECECEC", "6": BLACK}
+NEOGEO_FACE = (("a", "A", "#D8303A"), ("b", "B", "#E8B923"), ("x", "C", "#2E9C4B"), ("y", "D", "#2B55C4"))
 
 
 def grey(control, label):
@@ -315,6 +323,49 @@ def upright():
     # The New 3DS has the SNES's face colours.
     dual(preset("3ds", "3DS", ["3ds"], "#D12C3A"), "snes", SNES_FACE, "L", "ZL", "R", "ZR", "SELECT", "START")
 
+    # FBNeo's classic RetroPad (src/burner/libretro/retro_input.cpp, RETRO_DEVICE_ID_FIRE01..06): its first two columns
+    # are the face buttons, bottom then top, and the third is R under L. Select drops a coin.
+    p = preset("arcade", "Arcade", ["arcade"], "#3A6FD8")
+    p.qam()
+    p.dpad(0.16, 0.205, 0.08)
+    for control, label, x, y in ARCADE_PANEL:
+        whole(0.84 + x, 0.84)
+        p.add(control, 0.84 + x, 0.205 + y, 0.095, name=label, image=art(f"cp_arc_{label}.png", ARCADE_FILL[label], label))
+    start_select(p, 0.47, select="COIN")
+
+    # FBNeo puts the Neo Geo's A, B, C and D on the RetroPad's B, A, Y and X.
+    p = preset("neogeo", "Neo Geo", ["neogeomvs"], "#C9A23A")
+    p.qam()
+    p.dpad(INNER_LEFT, 0.26, 0.094)
+    for (control, label, fill), x, y in zip(NEOGEO_FACE, (-0.12, -0.04, 0.04, 0.12), (0.32, 0.27, 0.235, 0.215)):
+        whole(0.81 + x, 0.81)
+        p.add(control, 0.81 + x, y, 0.075, name=label, image=art(f"cp_neo_{label.lower()}.png", fill, label))
+    start_select(p, 0.46, select="COIN")
+
+    # Stella: Fire on the RetroPad's B, the console's Select and Reset switches on Select and Start.
+    p = preset("atari2600", "Atari 2600", ["atari2600"], "#A0522D")
+    p.qam()
+    p.dpad(INNER_LEFT, 0.26, 0.094)
+    p.add("a", INNER_RIGHT, 0.26, 0.16, name="Fire", image=art("cp_a26_fire.png", ATARI_RED, "FIRE"))
+    start_select(p, 0.46, start="RESET")
+
+    # atari800 in 5200 mode: the two fire buttons on B and A, keypad * and # on X and Y, Pause on Select.
+    p = preset("atari5200", "Atari 5200", ["atari5200"], "#4A4B55")
+    p.qam()
+    p.dpad(INNER_LEFT, 0.26, 0.094)
+    two(p, "a52", "b", "a", ATARI_RED, label_a="2", label_b="1")
+    p.pill("y", 0.44, 0.13, "*", 0.08, 0.05)
+    p.pill("x", 0.56, 0.13, "#", 0.08, 0.05)
+    start_select(p, 0.46, select="PAUSE")
+
+    # ProSystem: buttons 1 and 2 on B and A, the console's Reset on Y, Select on Select and Pause on Start.
+    p = preset("atari7800", "Atari 7800", ["atari7800"], "#7A7F8A")
+    p.qam()
+    p.dpad(INNER_LEFT, 0.26, 0.094)
+    two(p, "a78", "b", "a", ATARI_RED, label_a="2", label_b="1")
+    p.pill("x", 0.5, 0.13, "RESET", 0.11, 0.044)
+    start_select(p, 0.46, start="PAUSE")
+
 
 # evdev key codes of each emulator's save state, load state, fast forward and screenshot keys. droiddeck-pad-defaults
 # binds the ones an emulator does not have by itself (its hotkeys step); tools/tests/test_console_presets.py compares
@@ -329,7 +380,8 @@ def keys(*names):
 
 RETROARCH = {"save": keys("f2"), "load": keys("f4"), "ff": keys("space"), "shot": keys("f8")}
 HOTKEYS = {
-    **{k: RETROARCH for k in ("nes", "gameboy", "gba", "snes", "genesis", "mastersystem", "pcengine")},
+    **{k: RETROARCH for k in ("nes", "gameboy", "gba", "snes", "genesis", "mastersystem", "pcengine", "arcade", "neogeo",
+                              "atari2600", "atari5200", "atari7800")},
     "playstation": {"save": keys("f2"), "load": keys("f1"), "ff": keys("tab"), "shot": keys("f10"), "latch": True},
     "playstation2": {"save": keys("f1"), "load": keys("f3"), "ff": keys("tab"), "shot": keys("f8")},
     "psp": {"save": keys("f2"), "load": keys("f4"), "ff": keys("tab"), "shot": keys("f8"), "latch": True},
@@ -502,6 +554,19 @@ def sideways_all():
         "legacy:lb": ("E", 0.418, 0.675, 0.065, 0.065), "legacy:rb": ("E", 0.418, 0.835, 0.065, 0.065),
         **without(LOW_ROW, "x.ff"),
     })
+    sideways("arcade", {
+        **QAM, **SIDE_DPAD, **START_SELECT, **ROW,
+        "legacy:a": ("E", 0.394, 0.64, 0.11, 0.11), "legacy:b": ("E", 0.282, 0.62, 0.11, 0.11), "legacy:rb": ("E", 0.17, 0.6, 0.11, 0.11),
+        "legacy:x": ("E", 0.4, 0.475, 0.1, 0.1), "legacy:y": ("E", 0.29, 0.455, 0.1, 0.1), "legacy:lb": ("E", 0.18, 0.435, 0.1, 0.1),
+    })
+    sideways("neogeo", {
+        **QAM, **SIDE_DPAD, **START_SELECT, **ROW,
+        **{f"legacy:{c}": ("E", v, cy, 0.09, 0.09) for (c, _, _), v, cy in zip(NEOGEO_FACE, (0.4, 0.32, 0.24, 0.16), (0.62, 0.57, 0.535, 0.515))},
+    })
+    sideways("atari2600", {**QAM, **SIDE_DPAD, "legacy:a": ("E", 0.28, 0.55, 0.18, 0.18), **START_SELECT, **ROW})
+    sideways("atari5200", {**QAM, **SIDE_DPAD, **side_two(), **START_SELECT, **ROW,
+                           "legacy:y": ("E", 0.365, 0.76, 0.12, 0.075), "legacy:x": ("E", 0.195, 0.76, 0.12, 0.075)})
+    sideways("atari7800", {**QAM, **SIDE_DPAD, **side_two(), **START_SELECT, **ROW, "legacy:x": side_pill("R", 0, 0.34)})
     bar = 0.4537
     for key, elements in SIDEWAYS.items():
         left = min(e["x"] for e in elements) * SIDEWAYS_ASPECT

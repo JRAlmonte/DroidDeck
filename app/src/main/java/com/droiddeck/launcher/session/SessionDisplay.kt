@@ -85,11 +85,12 @@ object SessionDisplay {
 
     const val UNFOLDED_MAX_GAME_SHARE = 0.8f
 
-    // Each one-screen system's picture shape, by its "system:" scope; the DS and 3DS keep the session's own output.
+    // Each one-screen system's picture shape, by its "system:" scope; the DS and 3DS keep the session's own output, and so
+    // does arcade, whose games are wide or upright.
     private val GAME_ASPECTS: Map<String, Pair<Int, Int>> = buildMap {
         for (folder in listOf("switch", "ps3", "wiiu", "psp")) put(folder, 16 to 9)
         for (folder in listOf("ps1", "ps2", "gc", "n64", "dreamcast", "xbox", "nes", "snes", "genesis", "mastersystem",
-            "sg1000", "pcengine", "segacd", "pcenginecd")) put(folder, 4 to 3)
+            "sg1000", "pcengine", "segacd", "pcenginecd", "neogeomvs", "atari2600", "atari5200", "atari7800")) put(folder, 4 to 3)
         put("gba", 3 to 2)
         for (folder in listOf("gb", "gbc", "gamegear")) put(folder, 10 to 9)
         for (folder in listOf("wonderswan", "wonderswancolor")) put(folder, 14 to 9)

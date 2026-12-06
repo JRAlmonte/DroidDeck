@@ -57,7 +57,7 @@ class ConsolePresetsTest {
         ConsolePresets.ensure(app)
         val library = InputLibraries.read(app)
 
-        assertEquals(18, presets.size)
+        assertEquals(23, presets.size)
         assertEquals(listOf("game", "desktop") + presets.map { it.id }, library.profiles.map { it.id })
         assertEquals(before.layouts, library.layouts.take(before.layouts.size))
         assertEquals(before.bindings, library.bindings.take(before.bindings.size))
@@ -74,6 +74,10 @@ class ConsolePresetsTest {
         assertEquals("console.gameboy", library.forScope(listOf("system:gbc")).activeId(false))
         assertEquals("console.3ds", library.forScope(listOf("system:3ds")).activeId(false))
         assertEquals("console.nintendopad", library.forScope(listOf("system:switch")).activeId(false))
+        for ((folder, preset) in listOf("arcade" to "arcade", "neogeomvs" to "neogeo", "atari2600" to "atari2600",
+                "atari5200" to "atari5200", "atari7800" to "atari7800")) {
+            assertEquals(folder, "console.$preset", library.forScope(listOfNotNull(RomScope.system(folder))).activeId(false))
+        }
         assertEquals(InputProfile.GAME, library.activeId(false))
         assertEquals(library, InputLibraries.decode(prefs.getString("library", null)!!))
     }
@@ -81,13 +85,16 @@ class ConsolePresetsTest {
     @Test fun everySystemWithAFixedPictureAndTheTwoScreenOnesHaveAPreset() {
         val systems = shipped.scoped.keys
         for (system in listOf("nes", "snes", "gb", "gbc", "gba", "genesis", "segacd", "mastersystem", "gamegear", "sg1000", "pcengine",
-            "pcenginecd", "n64", "ps1", "ps2", "ps3", "psp", "dreamcast", "gc", "xbox", "switch", "wiiu", "ds", "3ds")) {
+            "pcenginecd", "n64", "ps1", "ps2", "ps3", "psp", "dreamcast", "gc", "xbox", "switch", "wiiu", "ds", "3ds", "arcade",
+            "neogeomvs", "atari2600", "atari5200", "atari7800")) {
             assertTrue(system, "system:$system" in systems)
             assertNotNull(system, Library.systemFor(system))
             assertEquals(system, Library.systemKey(system))
         }
         for (key in systems) assertTrue(key, RomScope.valid(key))
-        assertTrue(systems.filter { it != "system:ds" && it != "system:3ds" }.all { SessionDisplay.gameSize(listOf(it)) != null })
+        val ownShape = setOf("system:ds", "system:3ds", "system:arcade")
+        assertTrue(systems.filter { it !in ownShape }.all { SessionDisplay.gameSize(listOf(it)) != null })
+        assertNull(SessionDisplay.gameSize(listOf("system:arcade")))
     }
 
     @Test fun everyPresetHasBothArrangementsItsPicturesAndItsKeys() {
@@ -291,7 +298,7 @@ class ConsolePresetsTest {
         assertEquals(5, library.layout("console.nes", InputRole.PRIMARY)!!.elements.size)
         assertEquals("console.nes", library.scoped.getValue("system:nes").profile)
         assertEquals("mine", File(pictures, "cp_nes_a.png").readText())
-        assertEquals(18, library.profiles.count { it.id.startsWith("console.") })
+        assertEquals(23, library.profiles.count { it.id.startsWith("console.") })
     }
 
     @Test fun aFullLibraryIsLeftAloneAndReadsAsBefore() {

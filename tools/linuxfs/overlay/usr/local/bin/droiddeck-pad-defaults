@@ -2153,6 +2153,8 @@ RETROARCH_BIOS = {
     ("segacd", "megacd"): ("bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"),
     ("pcenginecd", "pcecd", "tgcd"): ("syscard3.pce",),
     ("ps1", "psx"): ("scph5501.bin", "scph5500.bin", "scph5502.bin"),
+    ("atari5200",): ("5200.rom",),
+    ("arcade", "fbneo", "neogeomvs", "neogeoaes", "neogeo"): ("neogeo.zip",),
 }
 
 

@@ -81,6 +81,16 @@ class SwitchFilesTest(unittest.TestCase):
         self.assertEqual("cemu", (self.home / ".local/share/Cemu/keys.txt").read_text())
         self.assertEqual("sega", (self.home / ".config/retroarch/system/bios_CD_U.bin").read_text())
 
+    def test_retroarch_takes_the_5200_and_neo_geo_bios_from_their_systems(self):
+        (self.roms / "atari5200/bios").mkdir(parents=True)
+        (self.roms / "atari5200/bios/5200.rom").write_text("5200")
+        (self.roms / "neogeomvs/bios").mkdir(parents=True)
+        (self.roms / "neogeomvs/bios/neogeo.zip").write_text("neo")
+        (self.home / ".config/retroarch").mkdir(parents=True)
+        self.ns["retroarch_bios"]()
+        self.assertEqual("5200", (self.home / ".config/retroarch/system/5200.rom").read_text())
+        self.assertEqual("neo", (self.home / ".config/retroarch/system/neogeo.zip").read_text())
+
 
     def rpcs3(self, body):
         program = Path(self.tmp.name) / "rpcs3.AppImage"

@@ -118,6 +118,11 @@ or replaced preset stays that way. A preset that does not fit a full library wai
 copied to `files/screenkeys` where no file of that name exists. A saved library the app cannot read is not touched;
 once `InputLibraries` has replaced it (it keeps a recovery copy), the presets are offered again.
 
+The arcade, Neo Geo and Atari presets follow their cores' RetroPad mapping: FBNeo's classic panel (buttons 1 to 6 in
+two rows of three, coin on Select), the Neo Geo's A, B, C and D on the RetroPad's B, A, Y and X, Stella's single Fire
+with Select and Reset, atari800's two fire buttons with keypad `*` and `#`, and ProSystem's two buttons with Reset and
+Pause. They press RetroArch's own state, fast-forward and screenshot keys.
+
 The extra buttons press keys, and `droiddeck-pad-defaults` (`hotkeys`) binds those keys in each emulator's settings
 file, once per file, only where the action has no key and the key has no other action:
 

@@ -81,7 +81,9 @@ object CoverArt {
     }
 
     private fun findUrl(context: Context, rom: Library.Rom): String? {
-        val name = rom.hostPath.nameWithoutExtension.removeSuffix(".dec")
+        val file = rom.hostPath.nameWithoutExtension.removeSuffix(".dec")
+        val arcade = rom.emulatorId == "retroarch" && retroArchSystem(rom.guestPath)?.arcadeNames == true
+        val name = if (arcade) arcadeTitles(context)[file.lowercase()] ?: file else file
         for (collection in collectionsOf(rom)) {
             val exact = thumbnailUrl(collection, name)
             if (exists(exact)) return exact
@@ -143,6 +145,51 @@ object CoverArt {
     }
 
     private fun cachedOr(cache: File): List<String> = if (cache.isFile) cache.readLines() else emptyList()
+
+    // Arcade games are named by MAME's short set names; the thumbnails are named by FBNeo's game titles.
+    private const val FBNEO_DAT = "https://raw.githubusercontent.com/libretro/FBNeo/master/dats/" +
+        "FinalBurn%20Neo%20(ClrMame%20Pro%20XML%2C%20Arcade%20only).dat"
+    @Volatile private var arcadeTitleCache: Map<String, String>? = null
+
+    private fun arcadeTitles(context: Context): Map<String, String> {
+        arcadeTitleCache?.let { return it }
+        val cache = File(root(context), "index-fbneo-titles.txt")
+        val fresh = cache.isFile && System.currentTimeMillis() - cache.lastModified() < INDEX_TTL_MS
+        val titles = (if (fresh) null else through(FBNEO_DAT) { source, _ ->
+            try {
+                val c = open(source)
+                if (c.responseCode == 200) c.inputStream.bufferedReader().useLines(::arcadeTitles).takeIf { it.isNotEmpty() }
+                else { c.disconnect(); null }
+            } catch (e: Exception) { Log.w(TAG, "$source: $e"); null }
+        })?.also { map ->
+            cache.parentFile?.mkdirs()
+            cache.writeText(map.entries.joinToString("\n") { "${it.key}\t${it.value}" })
+        } ?: keptTitles(cache)
+        arcadeTitleCache = titles
+        return titles
+    }
+
+    // Without going to the network: what an earlier cover pass kept.
+    fun knownArcadeTitles(context: Context): Map<String, String> =
+        arcadeTitleCache ?: keptTitles(File(root(context), "index-fbneo-titles.txt"))
+
+    private fun keptTitles(cache: File): Map<String, String> =
+        cachedOr(cache).mapNotNull { line -> line.split('\t', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+
+    internal fun arcadeTitles(dat: Sequence<String>): Map<String, String> {
+        val titles = HashMap<String, String>()
+        var game: String? = null
+        for (line in dat) {
+            Regex("<game name=\"([^\"]+)\"").find(line)?.let { game = it.groupValues[1].lowercase() }
+            val description = Regex("<description>([^<]*)</description>").find(line)?.groupValues?.get(1) ?: continue
+            game?.let { titles[it] = unescape(description) }
+            game = null
+        }
+        return titles
+    }
+
+    private fun unescape(text: String) = text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+        .replace("&apos;", "'").replace("&amp;", "&")
 
 
     private fun isoFile(file: File, path: String, maxSize: Int): ByteArray? {

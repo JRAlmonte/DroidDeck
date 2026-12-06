@@ -24,4 +24,30 @@ class CoverArtKeyTest {
         assertEquals(listOf("Nintendo_-_Nintendo_DS"), CoverArt.collectionsOf(rom("/root/ROMs/nds/Game.nds")))
         assertEquals(emptyList<String>(), CoverArt.collectionsOf(rom("/root/ROMs/misc/Game.sfc")))
     }
+
+    @Test fun arcadeAndAtariGamesLookInTheirOwnCovers() {
+        fun rom(path: String) = Library.Rom("Game", File(path), path, "retroarch", core = "fbneo")
+        assertEquals(listOf("FBNeo_-_Arcade_Games"), CoverArt.collectionsOf(rom("/root/ROMs/arcade/mslug.zip")))
+        assertEquals(listOf("FBNeo_-_Arcade_Games"), CoverArt.collectionsOf(rom("/root/ROMs/neogeomvs/mslug.zip")))
+        assertEquals(listOf("Atari_-_2600"), CoverArt.collectionsOf(rom("/root/ROMs/atari2600/Pitfall!.a26")))
+        assertEquals(listOf("Atari_-_5200"), CoverArt.collectionsOf(rom("/root/ROMs/atari5200/Pac-Man.a52")))
+        assertEquals(listOf("Atari_-_7800"), CoverArt.collectionsOf(rom("/root/ROMs/atari7800/Galaga.a78")))
+    }
+
+    @Test fun anArcadeSetNameReadsAsTheTitleItsCoverIsNamedBy() {
+        val dat = """
+            |	<game name="mslug" romof="neogeo" sourcefile="neogeo/d_neogeo.cpp">
+            |		<description>Metal Slug - Super Vehicle-001</description>
+            |		<year>1996</year>
+            |	</game>
+            |	<game name="Pacman" cloneof="puckman" romof="puckman">
+            |		<description>Pac-Man (Midway)</description>
+            |	</game>
+            |	<game name="bbros">
+            |		<description>Buster Bros. &amp; Pang (USA)</description>
+            |	</game>
+        """.trimMargin().lineSequence()
+        assertEquals(mapOf("mslug" to "Metal Slug - Super Vehicle-001", "pacman" to "Pac-Man (Midway)", "bbros" to "Buster Bros. & Pang (USA)"),
+            CoverArt.arcadeTitles(dat))
+    }
 }

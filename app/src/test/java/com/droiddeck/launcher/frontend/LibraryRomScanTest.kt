@@ -66,6 +66,33 @@ class LibraryRomScanTest {
         assertEquals(listOf("mgba", "genesis_plus_gx", "snes9x"), games.map { it.core })
     }
 
+    @Test fun retroArchListsArcadeAndAtariGamesWithTheirCoresButNotArcadeBiosSets() {
+        put("arcade/mslug.zip")
+        put("arcade/neogeo.zip")
+        put("arcade/PGM.zip")
+        put("neogeomvs/kof98.zip")
+        put("neogeomvs/neogeo.zip")
+        put("atari2600/Pitfall! (USA).a26")
+        put("atari5200/Pac-Man (USA).a52")
+        put("atari7800/Galaga (USA).a78")
+        val games = games("retroarch")
+        assertEquals(listOf("/root/ROMs/arcade/mslug.zip", "/root/ROMs/atari2600/Pitfall! (USA).a26", "/root/ROMs/atari5200/Pac-Man (USA).a52",
+            "/root/ROMs/atari7800/Galaga (USA).a78", "/root/ROMs/neogeomvs/kof98.zip"), games.map { it.guestPath })
+        assertEquals(listOf("fbneo", "stella", "atari800", "prosystem", "fbneo"), games.map { it.core })
+        assertEquals("system:neogeomvs", RomScope.forGame("/root/ROMs/neogeomvs/kof98.zip").system)
+    }
+
+    @Test fun anArcadeGameIsNamedByTheTitleTheCoverPassKept() {
+        put("arcade/mslug.zip")
+        put("arcade/sf2.zip")
+        put("arcade/unknownset.zip")
+        File(app.filesDir, "covers").mkdirs()
+        File(app.filesDir, "covers/index-fbneo-titles.txt")
+            .writeText("mslug\tMetal Slug - Super Vehicle-001\nsf2\tStreet Fighter II: The World Warrior (World 910522)")
+        assertEquals(listOf("Metal Slug - Super Vehicle-001", "Street Fighter II: The World Warrior", "unknownset"),
+            games("retroarch").map { it.name })
+    }
+
     @Test fun retroArchListsA7zWhereItListsAZip() {
         put("gba/Game A.7z")
         put("genesis/Game B.7z")
