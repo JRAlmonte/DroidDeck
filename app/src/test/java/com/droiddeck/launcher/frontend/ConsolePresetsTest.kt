@@ -135,6 +135,62 @@ class ConsolePresetsTest {
         assertEquals(emptyList<String>(), covered)
     }
 
+    private val screens = listOf("w360dp-h800dp-xxhdpi", "w360dp-h640dp-xxhdpi", "w320dp-h568dp-xhdpi", "w411dp-h914dp-xxhdpi",
+        "w724dp-h784dp-xxhdpi", "w784dp-h724dp-xxhdpi", "w800dp-h360dp-xxhdpi")
+
+    // A control is tied to a third of the screen by its centre: a d-pad that spans two thirds loses an arm on a wider screen.
+    @Test fun aDpadKeepsItsArmsTogetherOnEveryScreen() {
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+        val broken = mutableListOf<String>()
+        for (screen in screens) {
+            RuntimeEnvironment.setQualifiers(screen)
+            val (width, height) = app.resources.displayMetrics.let { it.widthPixels to it.heightPixels }
+            for (preset in library.profiles.filter { it.id.startsWith("console.") }) {
+                val arms = OnScreenLayout.elements(app, library.layout(preset.id, InputRole.PRIMARY), width, height, Rect())
+                    .filter { it.control in setOf(InputControl.UP, InputControl.DOWN, InputControl.LEFT, InputControl.RIGHT) }
+                    .associateBy { it.control }
+                if (arms.isEmpty()) continue
+                val up = arms.getValue(InputControl.UP)
+                val left = arms.getValue(InputControl.LEFT)
+                val right = arms.getValue(InputControl.RIGHT)
+                val cell = up.width * width
+                val off = listOf((up.x - arms.getValue(InputControl.DOWN).x) * width, (left.y - right.y) * height,
+                    (right.x - left.x) * width - 2 * cell, (up.x - left.x) * width - cell)
+                if (off.any { kotlin.math.abs(it) > 2f }) broken += "${preset.id} on ${width}x$height"
+            }
+        }
+        assertEquals(emptyList<String>(), broken)
+    }
+
+    @Test fun noControlSitsUnderTheHideButton() {
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+        val covered = mutableListOf<String>()
+        for (screen in screens) {
+            RuntimeEnvironment.setQualifiers(screen)
+            val metrics = app.resources.displayMetrics
+            val (width, height) = metrics.widthPixels to metrics.heightPixels
+            // OnScreenControls gives the hide button the touches 26 dp around a centre 34 dp from the left and the bottom.
+            val near = 8 * metrics.density
+            val far = 60 * metrics.density
+            for (preset in library.profiles.filter { it.id.startsWith("console.") })
+                for (control in OnScreenLayout.elements(app, library.layout(preset.id, InputRole.PRIMARY), width, height, Rect())) {
+                    val left = control.x * width
+                    val top = control.y * height
+                    val right = left + control.width * width
+                    val bottom = top + control.height * height
+                    val reaches = if (control.kind == InputElementKind.STICK) {
+                        val x = ((left + right) / 2).coerceIn(near, far) - (left + right) / 2
+                        val y = ((top + bottom) / 2).coerceIn(height - far, height - near) - (top + bottom) / 2
+                        x * x + y * y < (right - left) * (right - left) / 4
+                    } else left < far && right > near && bottom > height - far && top < height - near
+                    if (reaches) covered += "${preset.id} ${control.id} on ${width}x$height"
+                }
+        }
+        assertEquals(emptyList<String>(), covered)
+    }
+
     @Test fun aLibraryTheUserBuiltKeepsEveryLayoutAndChoice() {
         var mine = InputLibraries.read(app).duplicateProfile(InputProfile.GAME, "My pad", "mine")
         val layout = mine.layout("mine", InputRole.PRIMARY)!!

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -101,7 +102,9 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
             if (screen) PicturePositionRow(host, chain, chain.first()) {}
             for (setting in settings.filter { it.hasChooser }) {
                 val chosen = remember(saved, key, setting) { RomPrefs.get(context, setting, key).orEmpty() }
-                val parent = remember(saved, inherited, setting) { RomPrefs.resolve(context, setting, inherited) ?: RomPrefs.default(context, setting, chain) }
+                val parent = remember(saved, inherited, setting, LocalConfiguration.current.smallestScreenWidthDp) {
+                    RomPrefs.resolve(context, setting, inherited) ?: RomPrefs.default(context, setting, chain)
+                }
                 val arranged = remember(saved, chain) { chain.any { ScreenRects.parse(RomPrefs.get(context, Setting.N3DS_SCREENS, it)) != null } }
                 val labels = setting.values.associateWith { stringResource(valueLabel(setting, it)) }
                 val unset = "" to (parent?.let { stringResource(R.string.input_quick_inherit, labels[it] ?: it) } ?: stringResource(R.string.rom_controls_unset))

@@ -1780,6 +1780,7 @@ def keys_ppsspp():
             open(marker, "w").close()
 
 
+FLYCAST_FLATPAK = "org.flycast.Flycast"
 FLYCAST_KEYBOARD = (
     (27, "btn_a"), (6, "btn_b"), (22, "btn_x"), (7, "btn_y"), (82, "btn_dpad1_up"), (81, "btn_dpad1_down"),
     (80, "btn_dpad1_left"), (79, "btn_dpad1_right"), (40, "btn_start"), (9, "btn_trigger_left"), (25, "btn_trigger_right"),
@@ -1790,8 +1791,20 @@ FLYCAST_KEYS = ((59, "btn_quick_save"), (61, "btn_jump_state"))
 FLYCAST_FILE_VERSION = 4
 
 
+# Flycast saves a screenshot where xdg-user-dir points, which in its Flatpak is a home folder that goes with the sandbox.
+def flycast_screenshots():
+    app = os.path.join(HOME, ".var/app", FLYCAST_FLATPAK)
+    dirs = os.path.join(app, "config/user-dirs.dirs")
+    if os.path.exists(dirs) or not (flatpak_installed(FLYCAST_FLATPAK) or os.path.isdir(app)):
+        return
+    inside = f".var/app/{FLYCAST_FLATPAK}/data/flycast/screenshots"
+    os.makedirs(os.path.join(HOME, inside), exist_ok=True)
+    seed(dirs, f'XDG_PICTURES_DIR="$HOME/{inside}"\n', "Flycast", f"screenshots go to {os.path.join(HOME, inside)}")
+
+
 def keys_flycast():
-    for emu in config_files(os.path.join(CONFIG, "flycast/emu.cfg"), "org.flycast.Flycast", "flycast/emu.cfg"):
+    flycast_screenshots()
+    for emu in config_files(os.path.join(CONFIG, "flycast/emu.cfg"), FLYCAST_FLATPAK, "flycast/emu.cfg"):
         cfg = os.path.join(os.path.dirname(emu), "mappings/SDL_Keyboard.cfg")
         if not os.path.isfile(cfg):
             binds = "".join(f"bind{i} = {code}:{name}\n" for i, (code, name) in enumerate(FLYCAST_KEYBOARD + FLYCAST_KEYS))

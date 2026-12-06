@@ -94,13 +94,19 @@ Game Boy and Game Gear. The emulator's window keeps that shape when the phone fo
 it. The session follows the orientation setting like any other: sideways until one is chosen, and with Portrait or
 Follow rotation the picture is full width at the top of an upright phone, above the preset's upright controls.
 
+The DS gets such an output when its two screens are the same size: 2:3 for **Top above bottom** and 8:3 for
+**Side by side** (`SessionDisplay.DsPair`). Until a layout is chosen, a phone held upright stacks them and an unfolded
+foldable puts them side by side, so the picture sits above the controls on both (`RomPrefs.default`).
+
 ## On-screen console presets
 
 Each console has its own on-screen controls: its buttons in their colours, and save state, load state, fast-forward
 and screenshot buttons where the emulator has the hotkey. `tools/console-presets/generate.py` writes them to
 `app/src/main/assets/console-presets` (`presets.json` in the controller library's storage format, `revision`, and the
 button pictures in `keys/`); run it again after changing it and commit what it writes. Every preset has a sideways
-arrangement and an upright one, drawn on a 3:5 frame with the controls in its bottom 31%.
+arrangement and an upright one, drawn on a 3:5 frame with the controls in its bottom 31%. The app ties each control
+to a third of the screen by its centre, so a cluster stays inside one third, and the bottom-left corner is left to the
+hide button (`ConsolePresetsTest` checks both on several screens).
 
 `ConsolePresets.ensure` adds them to the user's library when the launcher's scan (`scanEmulators`) finds an emulator
 with games, when an emulator or game page shows its controller rows, and when a game starts. It appends each preset's profile, layout and
@@ -120,7 +126,7 @@ file, once per file, only where the action has no key and the key has no other a
 | melonDS | `melonDS.toml` `[Instance0.Keyboard]` | `HK_FastForward` Space |
 | simple64 | `mupen64plus.cfg` `[CoreEvents]` | F3 screenshot, F4 speed limiter |
 | PPSSPP (Linux store) | `controls.ini` `[ControlMapping]` | F2 save, F4 load, Tab fast-forward, F8 screenshot |
-| Flycast | `mappings/SDL_Keyboard.cfg` | F2 save, F4 load |
+| Flycast | `mappings/SDL_Keyboard.cfg`; the Flatpak's `config/user-dirs.dirs` | F2 save, F4 load; `XDG_PICTURES_DIR` set to `data/flycast/screenshots`, because Flycast saves a screenshot where `xdg-user-dir PICTURES` points and the Flatpak's home goes with the sandbox |
 | Dolphin | `Hotkeys.ini` | Insert added to save state slot 1 |
 | xemu | `xemu.toml` `[general.snapshots.shortcuts]`, `[general]` | `f5 = 'quick'`; `screenshot_dir` set to a `screenshots` folder beside the file, because a Flatpak run throws away xemu's working folder |
 

@@ -161,6 +161,20 @@ class PadDefaultsHotkeysTest(unittest.TestCase):
             self.assertIn(expected, values)
         self.assertEqual(["4"], section(cfg, "emulator")["version"])
 
+    def test_flycast_flatpak_keeps_its_screenshots(self):
+        dirs = self.flatpak(FLYCAST, "user-dirs.dirs")
+        self.assertIn("screenshots go to", self.run_script())
+        self.assertEqual('XDG_PICTURES_DIR="$HOME/.var/app/org.flycast.Flycast/data/flycast/screenshots"\n', dirs.read_text())
+        self.assertTrue((self.home / ".var/app" / FLYCAST / "data/flycast/screenshots").is_dir())
+        dirs.write_text('XDG_PICTURES_DIR="$HOME/Pictures"\n')
+        self.assertNotIn("screenshots go to", self.run_script())
+        self.assertEqual('XDG_PICTURES_DIR="$HOME/Pictures"\n', dirs.read_text())
+
+    def test_flycast_without_its_flatpak_gets_no_folder_file(self):
+        self.write(".config/flycast/emu.cfg", "")
+        self.run_script()
+        self.assertFalse((self.home / ".var/app" / FLYCAST).exists())
+
     def test_flycast_file_of_the_user_gains_only_free_keys(self):
         emu = self.flatpak(FLYCAST, "flycast/emu.cfg")
         cfg = self.write((emu.parent / "mappings/SDL_Keyboard.cfg").relative_to(self.home),

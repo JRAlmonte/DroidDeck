@@ -31,6 +31,10 @@ BAND = 0.5 / 0.97008
 UPRIGHT_ASPECT = 0.6
 UPRIGHT_TOP = round(1 - BAND * UPRIGHT_ASPECT, 4)
 LEFT, RIGHT = 0.15, 0.85
+# The app's hide button takes touches in the bottom-left corner: 60 dp each way, 0.19 of a 320 dp phone's width. A d-pad
+# that reaches below it stands right of it or ends above it, with the face buttons mirrored.
+INNER_LEFT, INNER_RIGHT = 0.235, 0.765
+LOW_DPAD = 0.274
 
 ART = {}
 INKS = {}
@@ -91,6 +95,7 @@ class Pad:
         return self
 
     def dpad(self, cx, cy, cell):
+        whole(cx - cell, cx + cell)
         for control, dx, dy in DPAD:
             self.add(control, cx + dx * cell, cy + dy * cell, cell)
         return self
@@ -102,15 +107,23 @@ class Pad:
         return self.add("qam", 0.5, cy, 0.06)
 
 
-def two(p, prefix, a, b, fill, ink="#FFFFFF", label_a="A", label_b="B", d=0.14, cy=0.26, diagonal=False):
+# The app ties a control to the left, middle or right third of the screen by its centre, so a cluster that spans two
+# thirds comes apart on a screen of another shape.
+def whole(*centres):
+    assert len({min(int(c * 3), 2) for c in centres}) == 1 and all(abs(c * 3 - round(c * 3)) > 0.01 for c in centres), centres
+
+
+def two(p, prefix, a, b, fill, ink="#FFFFFF", label_a="A", label_b="B", d=0.14, cx=INNER_RIGHT, cy=0.26, diagonal=False):
     off = 0.075
     rise = 0.04 if diagonal else 0
-    p.add(b, RIGHT - off, cy + rise, d, name=label_b, image=art(f"cp_{prefix}_{label_b.lower()}.png", fill, label_b, ink))
-    p.add(a, RIGHT + off, cy - rise, d, name=label_a, image=art(f"cp_{prefix}_{label_a.lower()}.png", fill, label_a, ink))
+    whole(cx - off, cx + off)
+    p.add(b, cx - off, cy + rise, d, name=label_b, image=art(f"cp_{prefix}_{label_b.lower()}.png", fill, label_b, ink))
+    p.add(a, cx + off, cy - rise, d, name=label_a, image=art(f"cp_{prefix}_{label_a.lower()}.png", fill, label_a, ink))
 
 
 def diamond(p, prefix, spec, cx=RIGHT, cy=0.26, d=0.095, off=0.082):
     pos = {"e": (off, 0), "s": (0, off), "w": (-off, 0), "n": (0, -off)}
+    whole(cx - off, cx + off)
     for k, (control, label, fill, ink, glyph) in spec.items():
         p.add(control, cx + pos[k][0], cy + pos[k][1], d, name=label, image=art(f"cp_{prefix}_{k}.png", fill, glyph or label, ink))
 
@@ -167,28 +180,28 @@ def dual(p, prefix, spec, l1, l2, r1, r2, select, start):
 def upright():
     p = preset("nes", "NES", ["nes"], "#E0362C")
     p.qam()
-    p.dpad(LEFT, 0.26, 0.094)
+    p.dpad(INNER_LEFT, 0.26, 0.094)
     two(p, "nes", "b", "a", "#D5202A")
     start_select(p, 0.46)
 
     p = preset("gameboy", "Game Boy", ["gb", "gbc"], "#B03A7A")
     p.qam()
-    p.dpad(LEFT, 0.26, 0.094)
+    p.dpad(INNER_LEFT, 0.26, 0.094)
     two(p, "gb", "b", "a", "#9C1F5F", diagonal=True)
     start_select(p, 0.46)
 
     p = preset("gba", "GBA", ["gba"], "#6C63C7")
     p.qam()
-    p.dpad(LEFT, 0.29, 0.078)
-    two(p, "gba", "b", "a", "#C9CBE0", ink="#3B3878", cy=0.29, diagonal=True)
+    p.dpad(INNER_LEFT, 0.285, 0.078)
+    two(p, "gba", "b", "a", "#C9CBE0", ink="#3B3878", cy=0.285, diagonal=True)
     p.pill("lb", 0.09, 0.045, "L", 0.15)
     p.pill("rb", 0.91, 0.045, "R", 0.15)
     start_select(p, 0.47)
 
     p = preset("snes", "SNES", ["snes"], "#8C7BD1")
     p.qam()
-    p.dpad(LEFT, 0.29, 0.078)
-    diamond(p, "snes", SNES_FACE, cy=0.29)
+    p.dpad(INNER_LEFT, 0.285, 0.078)
+    diamond(p, "snes", SNES_FACE, cx=INNER_RIGHT, cy=0.285)
     p.pill("lb", 0.09, 0.045, "L", 0.15)
     p.pill("rb", 0.91, 0.045, "R", 0.15)
     start_select(p, 0.47)
@@ -206,22 +219,23 @@ def upright():
 
     p = preset("genesis", "Genesis", ["genesis", "segacd"], "#D8DADF")
     p.qam()
-    p.dpad(0.16, 0.27, 0.08)
+    p.dpad(0.16, 0.205, 0.08)
     for control, label, x, y, d in (("x", "A", -0.105, 0.085, 0.1), ("a", "B", 0, 0.05, 0.1), ("b", "C", 0.105, 0.03, 0.1),
                                     ("lb", "X", -0.12, -0.035, 0.08), ("y", "Y", -0.025, -0.07, 0.08), ("rb", "Z", 0.075, -0.09, 0.08)):
-        p.add(control, 0.84 + x, 0.27 + y, d, name=label,
+        whole(0.84 + x, 0.84)
+        p.add(control, 0.84 + x, 0.205 + y, d, name=label,
               image=art(f"cp_gen_{label.lower()}.png", BLACK if d > 0.09 else "#4A4C52", label))
     start_select(p, 0.47, select="MODE")
 
     p = preset("mastersystem", "Master System", ["mastersystem", "gamegear", "sg1000"], "#D8282F")
     p.qam()
-    p.dpad(LEFT, 0.26, 0.094)
+    p.dpad(INNER_LEFT, 0.26, 0.094)
     two(p, "sms", "b", "a", BLACK, label_a="2", label_b="1")
     start_select(p, 0.46, select=None, start="PAUSE")
 
     p = preset("pcengine", "PC Engine", ["pcengine", "pcenginecd"], "#F0782A")
     p.qam()
-    p.dpad(LEFT, 0.26, 0.094)
+    p.dpad(INNER_LEFT, 0.26, 0.094)
     two(p, "pce", "b", "a", "#4B4E55", label_a="I", label_b="II")
     start_select(p, 0.46, start="RUN")
 
@@ -229,7 +243,7 @@ def upright():
     # (RMG_PLAYER1 in droiddeck-pad-defaults).
     p = preset("n64", "N64", ["n64"], "#9AA0AA")
     p.qam()
-    p.add("ls", LEFT, 0.3, 0.2)
+    p.add("ls", LEFT, 0.225, 0.2)
     p.add("a", 0.745, 0.405, 0.1, name="A", image=art("cp_n64_a.png", "#2456C8", "A"))
     p.add("x", 0.675, 0.29, 0.1, name="B", image=art("cp_n64_b.png", "#1F9A4A", "B"))
     for control, label, glyph, dx, dy in (("rt", "C up", "up", 0, -1), ("r3", "C right", "right", 1, 0),
@@ -261,7 +275,7 @@ def upright():
     p = preset("dreamcast", "Dreamcast", ["dreamcast"], "#F28A2E")
     p.qam()
     p.add("ls", LEFT, 0.2, 0.16)
-    p.dpad(LEFT, 0.405, 0.055)
+    p.dpad(LOW_DPAD, 0.41, 0.055)
     diamond(p, "dc", DREAMCAST_FACE, cy=0.29)
     p.pill("lt", 0.09, 0.04, "L", 0.15, 0.05)
     p.pill("rt", 0.91, 0.04, "R", 0.15, 0.05)
@@ -270,12 +284,12 @@ def upright():
     p = preset("gamecube", "GameCube", ["gc"], "#6A5FD0")
     p.qam()
     p.add("ls", LEFT, 0.21, 0.17)
-    p.dpad(0.215, 0.41, 0.062)
+    p.dpad(LOW_DPAD, 0.41, 0.055)
     p.add("a", 0.835, 0.215, 0.13, name="A", image=art("cp_gc_a.png", "#1FA38A", "A"))
     p.add("x", 0.735, 0.29, 0.075, name="B", image=art("cp_gc_b.png", "#D8303A", "B"))
     p.add("b", 0.94, 0.19, 0.078, name="X", image=art("cp_gc_x.png", "#C9CCD3", "X", "#2B2D33"))
     p.add("y", 0.81, 0.105, 0.078, name="Y", image=art("cp_gc_y.png", "#C9CCD3", "Y", "#2B2D33"))
-    p.add("rs", 0.785, 0.425, 0.13, name="C", image=art("cp_gc_c.png", YELLOW, "C", "#2B2B2B"))
+    p.add("rs", 1 - LOW_DPAD, 0.425, 0.13, name="C", image=art("cp_gc_c.png", YELLOW, "C", "#2B2B2B"))
     p.pill("lt", 0.09, 0.04, "L", 0.15, 0.05)
     p.pill("rt", 0.915, 0.035, "R", 0.14, 0.046)
     p.pill("rb", 0.93, 0.095, "Z", 0.1, 0.04)
@@ -289,7 +303,7 @@ def upright():
     p = preset("xbox", "Xbox", ["xbox"], "#7BC043")
     p.qam()
     p.add("ls", LEFT, 0.21, 0.17)
-    p.dpad(0.215, 0.41, 0.062)
+    p.dpad(LOW_DPAD, 0.41, 0.055)
     diamond(p, "xb", XBOX_FACE, cx=0.85, cy=0.2, d=0.09, off=0.075)
     p.add("rs", 0.735, 0.415, 0.15)
     p.add("lb", 0.9, 0.365, 0.06, name="White", image=art("cp_xb_white.png", "#ECECEC", ""))
