@@ -82,6 +82,56 @@ class SwitchFilesTest(unittest.TestCase):
         self.assertEqual("sega", (self.home / ".config/retroarch/system/bios_CD_U.bin").read_text())
 
 
+    def rpcs3(self, body):
+        program = Path(self.tmp.name) / "rpcs3.AppImage"
+        program.write_text("#!/bin/sh\necho \"$@\" >> \"$HOME/ran\"\n" + body)
+        program.chmod(0o755)
+        self.ns["RPCS3_PROGRAM"] = str(program)
+        self.ns["APPIMAGE_EXEC"] = str(Path(self.tmp.name) / "droiddeck-appimage-exec")
+        self.ns["PROC"] = str(Path(self.tmp.name) / "proc")
+        (Path(self.tmp.name) / "proc/7").mkdir(parents=True)
+        (Path(self.tmp.name) / "proc/7/comm").write_text("bash\n")
+        held = self.roms / "ps3/bios"
+        held.mkdir(parents=True)
+        (held / "PS3UPDAT.PUP").write_bytes(b"SCEUF")
+        self.home.mkdir(exist_ok=True)
+        return held / "PS3UPDAT.PUP"
+
+    def test_rpcs3_installs_the_firmware_file_once_without_its_window(self):
+        pup = self.rpcs3('mkdir -p "$HOME/.config/rpcs3/dev_flash/vsh/etc" && echo 4.70 > "$HOME/.config/rpcs3/dev_flash/vsh/etc/version.txt"\n')
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            self.ns["rpcs3_firmware"]()
+            self.ns["rpcs3_firmware"]()
+        self.assertEqual([f"--headless --installfw {pup}"], (self.home / "ran").read_text().splitlines())
+
+    def test_rpcs3_installs_through_the_appimage_launcher_where_there_is_one(self):
+        pup = self.rpcs3('mkdir -p "$HOME/.config/rpcs3/dev_flash/vsh/etc" && echo 4.70 > "$HOME/.config/rpcs3/dev_flash/vsh/etc/version.txt"\n')
+        launcher = Path(self.ns["APPIMAGE_EXEC"])
+        launcher.write_text('#!/bin/sh\necho "$1" > "$HOME/launched"\nexec "$@"\n')
+        launcher.chmod(0o755)
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            self.ns["rpcs3_firmware"]()
+        self.assertEqual(self.ns["RPCS3_PROGRAM"], (self.home / "launched").read_text().strip())
+        self.assertEqual([f"--headless --installfw {pup}"], (self.home / "ran").read_text().splitlines())
+
+    def test_a_firmware_file_rpcs3_refused_is_not_tried_again_until_it_changes(self):
+        pup = self.rpcs3("exit 1\n")
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            self.ns["rpcs3_firmware"]()
+            self.ns["rpcs3_firmware"]()
+            self.assertEqual(1, len((self.home / "ran").read_text().splitlines()))
+            pup.write_bytes(b"SCEUF again")
+            self.ns["rpcs3_firmware"]()
+        self.assertEqual(2, len((self.home / "ran").read_text().splitlines()))
+
+    def test_no_firmware_install_starts_while_rpcs3_runs(self):
+        self.rpcs3("exit 1\n")
+        (Path(self.tmp.name) / "proc/7/comm").write_text("AppRun.wrapped\n")
+        (Path(self.tmp.name) / "proc/7/exe").symlink_to("/root/.cache/droiddeck-appimage/0/squashfs-root/usr/bin/rpcs3")
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            self.ns["rpcs3_firmware"]()
+        self.assertFalse((self.home / "ran").exists())
+
     def test_xemu_takes_its_bios_mcpx_and_disk_and_keeps_a_path_that_still_works(self):
         xbox = self.roms / "xbox/bios"
         xbox.mkdir(parents=True)

@@ -209,7 +209,7 @@ class RetroArchDefaults(unittest.TestCase):
         self.run_script()
         self.assertEqual(config.read_text(), "custom controls\n")
 
-    def test_without_a_system_config_only_the_system_folder_is_added(self):
+    def test_without_a_system_config_only_the_system_and_cache_folders_are_added(self):
         (self.tmp / "retroarch.system.cfg").unlink()
         self.cfg.parent.mkdir(parents=True)
         self.cfg.write_text(SAVED_DEFAULTS.replace("udev", "sdl2"))
@@ -218,9 +218,19 @@ class RetroArchDefaults(unittest.TestCase):
         after = self.cfg.read_text()
         self.assertTrue(after.startswith(before), after)
         added = {line.partition("=")[0].strip() for line in after[len(before):].splitlines()}
-        self.assertEqual({"system_directory"}, added)
+        self.assertEqual({"system_directory", "cache_directory"}, added)
         self.run_script()
         self.assertEqual(self.cfg.read_text(), after)
+
+    def test_archives_unpack_into_a_cache_folder_unless_one_is_chosen(self):
+        self.cfg.parent.mkdir(parents=True)
+        self.cfg.write_text(SAVED_DEFAULTS + 'cache_directory = ""\nsystem_directory = "default"\n')
+        values = self.run_script()
+        self.assertEqual("~/.cache/retroarch", values["cache_directory"])
+        self.assertEqual("~/.config/retroarch/system", values["system_directory"])
+        self.assertTrue((self.tmp / ".cache/retroarch").is_dir())
+        self.cfg.write_text(SAVED_DEFAULTS + 'cache_directory = "/mnt/cache"\n')
+        self.assertEqual("/mnt/cache", self.run_script()["cache_directory"])
 
 
 if __name__ == "__main__":

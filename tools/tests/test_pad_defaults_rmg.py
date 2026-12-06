@@ -61,6 +61,10 @@ class PadDefaultsRmgTest(unittest.TestCase):
         self.assertEqual(('"1"', '"1"', '"0"'), (pad["AnalogStickUp_InputType"], pad["AnalogStickUp_Data"], pad["AnalogStickUp_ExtraData"]))
         self.assertEqual(('"1;0"', '"righty+;b"', '"3;1"', '"1;0"'),
                          tuple(pad[f"CButtonDown_{k}"] for k in ("InputType", "Name", "Data", "ExtraData")))
+        self.assertEqual(('"1;1"', '"righty-;righttrigger+"', '"3;5"', '"0;1"'),
+                         tuple(pad[f"CButtonUp_{k}"] for k in ("InputType", "Name", "Data", "ExtraData")))
+        self.assertEqual(('"1;0"', '"rightx+;rightstick"', '"2;8"', '"1;0"'),
+                         tuple(pad[f"CButtonRight_{k}"] for k in ("InputType", "Name", "Data", "ExtraData")))
         for control in ("A", "B", "Start", "DpadUp", "DpadDown", "DpadLeft", "DpadRight", "CButtonUp", "CButtonDown", "CButtonLeft",
                         "CButtonRight", "LeftShoulder", "RightShoulder", "ZTrigger", "AnalogStickUp", "AnalogStickDown",
                         "AnalogStickLeft", "AnalogStickRight"):

@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 import zipfile
@@ -921,9 +922,14 @@ input_r_y_minus_axis = "-3"
 """
 
 
+# Without a cache folder RetroArch unpacks an archived game beside the archive, where a copy left by a killed run lists
+# as a second game.
 RETROARCH_FOLDERS = {
     "system_directory": "~/.config/retroarch/system",
+    "cache_directory": "~/.cache/retroarch",
 }
+RETROARCH_UNSET = ("", "default")
+PROC = os.environ.get("DROIDDECK_PROC", "/proc")
 
 
 RETROARCH_SYSTEM_CFG = "/etc/retroarch.cfg"
@@ -960,8 +966,40 @@ def retroarch_installed_cores(d):
     return None
 
 
+def running(program):
+    for pid in os.listdir(PROC) if os.path.isdir(PROC) else ():
+        if not pid.isdigit():
+            continue
+        try:
+            # An AppImage's program runs under the name AppRun.wrapped.
+            if os.path.basename(os.readlink(os.path.join(PROC, pid, "exe"))) == program:
+                return True
+        except OSError:
+            pass
+        try:
+            with open(os.path.join(PROC, pid, "comm"), encoding="ascii", errors="replace") as f:
+                if f.read().strip() == program:
+                    return True
+        except OSError:
+            pass
+    return False
+
+
+def retroarch_cache():
+    cache = os.path.expanduser(RETROARCH_FOLDERS["cache_directory"])
+    os.makedirs(cache, exist_ok=True)
+    if running("retroarch"):
+        return
+    for entry in os.scandir(cache):
+        if entry.is_dir(follow_symlinks=False):
+            shutil.rmtree(entry.path, ignore_errors=True)
+        else:
+            os.unlink(entry.path)
+
+
 def retroarch():
     d = os.path.join(CONFIG, "retroarch")
+    retroarch_cache()
     seed(os.path.join(d, "autoconfig/sdl2/Xbox 360 Controller.cfg"), RETROARCH_PROFILE, "RetroArch (profile)")
     cfg = os.path.join(d, "retroarch.cfg")
     system = retroarch_system_values()
@@ -1004,6 +1042,9 @@ def retroarch():
         key, value = cfg_value(l)
         if key in RETROARCH_FOLDERS:
             seen.add(key)
+            if value in RETROARCH_UNSET:
+                lines[i] = f'{key} = "{RETROARCH_FOLDERS[key]}"'
+                changed = True
         if key in system and value is not None:
             seen.add(key)
         if (
@@ -1046,18 +1087,30 @@ SWITCH_PLAYER1 = {
 
 
 def switch_emulators():
-    for name in sorted(os.listdir(CONFIG)) if os.path.isdir(CONFIG) else ():
-        cfg = os.path.join(CONFIG, name, "qt-config.ini")
-        marker = os.path.join(CONFIG, name, ".droiddeck-pad")
+    switch_pads(CONFIG)
+    for _, app_id in SWITCH_FORKS:
+        if app_id:
+            switch_pads(os.path.join(HOME, ".var/app", app_id, "config"))
+
+
+def switch_pads(root):
+    for name in sorted(os.listdir(root)) if os.path.isdir(root) else ():
+        cfg = os.path.join(root, name, "qt-config.ini")
+        marker = os.path.join(root, name, ".droiddeck-pad")
         if os.path.exists(marker) or not os.path.isfile(cfg):
             continue
         with open(cfg, encoding="utf-8", errors="replace") as f:
             lines = f.read().splitlines()
+        # A fork known by name gets the pad before its first run; any other program's file must show the keyboard default.
+        unset = "engine:keyboard" if any(name == fork for fork, _ in SWITCH_FORKS) else ""
         span = ini_section(lines, "Controls")
         if not span:
-            continue
+            if not unset:
+                continue
+            lines += ["", "[Controls]"]
+            span = (len(lines), len(lines))
         current = {l.split("=", 1)[0]: l.split("=", 1)[1] for l in lines[span[0]:span[1]] if "=" in l}
-        if "engine:keyboard" not in current.get("player_0_button_a", ""):
+        if "engine:keyboard" not in current.get("player_0_button_a", unset):
             continue
         wanted = {"player_0_connected": "true", "player_0_type": "0"}
         for key, binding in SWITCH_PLAYER1.items():
@@ -1224,8 +1277,8 @@ RMG_PLAYER1 = {
     "A": [(0, 0, 0, "a")], "B": [(0, 2, 0, "x")], "Start": [(0, 6, 0, "start")],
     "DpadUp": [(0, 11, 0, "dpup")], "DpadDown": [(0, 12, 0, "dpdown")],
     "DpadLeft": [(0, 13, 0, "dpleft")], "DpadRight": [(0, 14, 0, "dpright")],
-    "CButtonUp": [(1, 3, 0, "righty-")], "CButtonDown": [(1, 3, 1, "righty+"), (0, 1, 0, "b")],
-    "CButtonLeft": [(1, 2, 0, "rightx-"), (0, 3, 0, "y")], "CButtonRight": [(1, 2, 1, "rightx+")],
+    "CButtonUp": [(1, 3, 0, "righty-"), (1, 5, 1, "righttrigger+")], "CButtonDown": [(1, 3, 1, "righty+"), (0, 1, 0, "b")],
+    "CButtonLeft": [(1, 2, 0, "rightx-"), (0, 3, 0, "y")], "CButtonRight": [(1, 2, 1, "rightx+"), (0, 8, 0, "rightstick")],
     "LeftShoulder": [(0, 9, 0, "leftshoulder")], "RightShoulder": [(0, 10, 0, "rightshoulder")],
     "ZTrigger": [(1, 4, 1, "lefttrigger+")],
     "AnalogStickUp": [(1, 1, 0, "lefty-")], "AnalogStickDown": [(1, 1, 1, "lefty+")],
@@ -1591,6 +1644,247 @@ def tuning():
             print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
 
 
+BOM = "\ufeff"
+
+
+def keys_once(path):
+    return once(path, "hotkeys") if os.path.isfile(path) else None
+
+
+# PPSSPP starts its files with a byte order mark, which ini_section and ini_set take for part of the first section's name.
+def bind_free(path, section, wanted, what):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    mark = BOM if text.startswith(BOM) else ""
+    lines = text[len(mark):].splitlines()
+    span = ini_section(lines, section)
+    pairs = [tuple(x.strip() for x in l.split("=", 1)) for l in (lines[span[0]:span[1]] if span else ()) if "=" in l]
+    bound = {k for k, v in pairs if v}
+    held = {token.strip() for _, v in pairs for token in v.split(",")}
+    done = [k for k, v in wanted if k not in bound and v not in held]
+    if not done:
+        return
+    if span is None:
+        lines += ["", f"[{section}]"]
+        span = (len(lines), len(lines))
+    end = span[1]
+    while end > span[0] and not lines[end - 1].strip():
+        end -= 1
+    for k, v in wanted:
+        if k not in done:
+            continue
+        for i in range(span[0], end):
+            if "=" in lines[i] and lines[i].split("=", 1)[0].strip() == k:
+                lines[i] = f"{k} = {v}"
+                break
+        else:
+            lines.insert(end, f"{k} = {v}")
+            end += 1
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        f.write(mark + "\n".join(lines) + "\n")
+    os.replace(path + ".tmp", path)
+    print(f"droiddeck-pad-defaults: {what}: keys for {', '.join(done)} ({path})")
+
+
+DUCKSTATION_KEYS = (("SaveSelectedSaveState", "Keyboard/F2"), ("LoadSelectedSaveState", "Keyboard/F1"),
+                    ("FastForward", "Keyboard/Tab"), ("Screenshot", "Keyboard/F10"))
+ARMSX2_KEYS = (("SaveStateToSlot", "Keyboard/F1"), ("LoadStateFromSlot", "Keyboard/F3"),
+               ("ToggleTurbo", "Keyboard/Tab"), ("Screenshot", "Keyboard/F8"))
+
+
+def keys_duckstation():
+    ini = os.path.join(CONFIG, "duckstation/settings.ini")
+    legacy = os.path.join(HOME, ".local/share/duckstation/settings.ini")
+    if not os.path.isfile(ini) and os.path.isfile(legacy):
+        ini = legacy
+    marker = keys_once(ini)
+    if marker:
+        bind_free(ini, "Hotkeys", DUCKSTATION_KEYS, "DuckStation")
+        open(marker, "w").close()
+
+
+def keys_armsx2():
+    ini = os.path.join(CONFIG, "ARMSX2/inis/PCSX2.ini")
+    marker = keys_once(ini)
+    if marker:
+        bind_free(ini, "Hotkeys", ARMSX2_KEYS, "ARMSX2")
+        open(marker, "w").close()
+
+
+MELONDS_KEYS = "Instance0.Keyboard"
+MELONDS_FAST_FORWARD = "32"
+
+
+def keys_melonds():
+    path = os.path.join(CONFIG, "melonDS/melonDS.toml")
+    marker = keys_once(path)
+    if not marker:
+        return
+    with open(path, encoding="utf-8", errors="replace") as f:
+        lines = f.read().splitlines()
+    span = ini_section(lines, MELONDS_KEYS)
+    held = {l.split("=", 1)[1].strip() for l in (lines[span[0]:span[1]] if span else ()) if "=" in l}
+    if toml_get(lines, MELONDS_KEYS, "HK_FastForward") in (None, "-1") and MELONDS_FAST_FORWARD not in held:
+        toml_set(lines, MELONDS_KEYS, "HK_FastForward", MELONDS_FAST_FORWARD)
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            f.write("\n".join(lines).rstrip("\n") + "\n")
+        os.replace(path + ".tmp", path)
+        print(f"droiddeck-pad-defaults: melonDS: Space holds fast forward ({path})")
+    open(marker, "w").close()
+
+
+SIMPLE64_FLATPAK = "io.github.simple64.simple64"
+SIMPLE64_KEYS = (("Kbd Mapping Screenshot", "293", "284"), ("Kbd Mapping Speed Limiter Toggle", "121", "285"))
+
+
+# The core drops a CoreEvents section that has no Version.
+def keys_simple64():
+    for cfg in config_files("", SIMPLE64_FLATPAK, "mupen64plus/mupen64plus.cfg"):
+        if not os.path.isfile(cfg):
+            seed(cfg, "[CoreEvents]\n\nVersion = 1\n" + "".join(f"{k} = {v}\n" for k, _, v in SIMPLE64_KEYS),
+                 "simple64", "F3 takes a screenshot, F4 toggles the speed limit")
+            continue
+        marker = keys_once(cfg)
+        if not marker:
+            continue
+        held = set()
+        with open(cfg, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+        span = ini_section(lines, "CoreEvents")
+        for l in lines[span[0]:span[1]] if span else ():
+            if l.startswith("Kbd Mapping") and "=" in l:
+                held.add(l.split("=", 1)[1].strip())
+        done = [k for k, default, v in SIMPLE64_KEYS if ini_get(cfg, "CoreEvents", k) == default and v not in held]
+        for k, _, v in SIMPLE64_KEYS:
+            if k in done:
+                ini_set(cfg, "CoreEvents", k, v)
+        if done:
+            print(f"droiddeck-pad-defaults: simple64: F3 takes a screenshot, F4 toggles the speed limit ({cfg})")
+        open(marker, "w").close()
+
+
+PPSSPP_FLATPAK = "org.ppsspp.PPSSPP"
+PPSSPP_KEYS = (("Save State", "1-132"), ("Load State", "1-134"), ("Fast-forward", "1-61"), ("Screenshot", "1-138"))
+
+
+# PPSSPP drops its built-in mapping of every control once the file has a ControlMapping section.
+def keys_ppsspp():
+    for ini in config_files(os.path.join(CONFIG, "ppsspp/PSP/SYSTEM/controls.ini"), PPSSPP_FLATPAK, "ppsspp/PSP/SYSTEM/controls.ini"):
+        seed(ini, PPSSPP_CONTROLS, "PPSSPP")
+        marker = keys_once(ini)
+        if marker:
+            with open(ini, encoding="utf-8", errors="replace") as f:
+                mapped = ini_section(f.read().removeprefix(BOM).splitlines(), "ControlMapping")
+            if mapped:
+                bind_free(ini, "ControlMapping", PPSSPP_KEYS, "PPSSPP")
+            open(marker, "w").close()
+
+
+FLYCAST_KEYBOARD = (
+    (27, "btn_a"), (6, "btn_b"), (22, "btn_x"), (7, "btn_y"), (82, "btn_dpad1_up"), (81, "btn_dpad1_down"),
+    (80, "btn_dpad1_left"), (79, "btn_dpad1_right"), (40, "btn_start"), (9, "btn_trigger_left"), (25, "btn_trigger_right"),
+    (43, "btn_menu"), (44, "btn_fforward"), (12, "btn_analog_up"), (14, "btn_analog_down"), (13, "btn_analog_left"),
+    (15, "btn_analog_right"), (4, "btn_d"), (69, "btn_screenshot"),
+)
+FLYCAST_KEYS = ((59, "btn_quick_save"), (61, "btn_jump_state"))
+FLYCAST_FILE_VERSION = 4
+
+
+def keys_flycast():
+    for emu in config_files(os.path.join(CONFIG, "flycast/emu.cfg"), "org.flycast.Flycast", "flycast/emu.cfg"):
+        cfg = os.path.join(os.path.dirname(emu), "mappings/SDL_Keyboard.cfg")
+        if not os.path.isfile(cfg):
+            binds = "".join(f"bind{i} = {code}:{name}\n" for i, (code, name) in enumerate(FLYCAST_KEYBOARD + FLYCAST_KEYS))
+            seed(cfg, "[digital]\n" + binds + "\n[emulator]\ndead_zone = 10\nmapping_name = Keyboard\nrumble_power = 100\n"
+                 f"saturation = 100\nversion = {FLYCAST_FILE_VERSION}\n", "Flycast", "its keyboard keys, F2 saves a state, F4 loads it")
+            open(keys_once(cfg), "w").close()
+            continue
+        marker = keys_once(cfg)
+        if not marker:
+            continue
+        try:
+            version = int(ini_get(cfg, "emulator", "version") or "1")
+        except ValueError:
+            version = 0
+        if version >= 3:
+            with open(cfg, encoding="utf-8", errors="replace") as f:
+                lines = f.read().splitlines()
+            span = ini_section(lines, "digital")
+            pairs = [l.split("=", 1)[1].strip().split(":", 1) for l in (lines[span[0]:span[1]] if span else ()) if "=" in l and ":" in l]
+            codes, names = {p[0] for p in pairs}, {p[1] for p in pairs}
+            count = 0
+            while ini_get(cfg, "digital", f"bind{count}"):
+                count += 1
+            done = []
+            for code, name in FLYCAST_KEYS:
+                if name not in names and str(code) not in codes:
+                    ini_set(cfg, "digital", f"bind{count}", f"{code}:{name}")
+                    count += 1
+                    done.append(name)
+            if done:
+                print(f"droiddeck-pad-defaults: Flycast: F2 saves a state, F4 loads it ({cfg})")
+        open(marker, "w").close()
+
+
+DOLPHIN_SAVE = "Save State/Save State Slot 1"
+DOLPHIN_SAVE_DEFAULT = "@(Shift+F1)"
+DOLPHIN_SAVE_KEY = "Insert"
+
+
+# Dolphin polls its keys: Shift and F1 pressed in the same instant also fire plain F1, which loads the state.
+def keys_dolphin():
+    ini = os.path.join(CONFIG, "dolphin-emu/Hotkeys.ini")
+    marker = keys_once(ini)
+    if not marker:
+        return
+    with open(ini, encoding="utf-8", errors="replace") as f:
+        held = any(DOLPHIN_SAVE_KEY in l.split("=", 1)[1] for l in f.read().splitlines() if "=" in l)
+    if ini_get(ini, "Hotkeys", DOLPHIN_SAVE) in (None, "", DOLPHIN_SAVE_DEFAULT) and not held:
+        ini_set(ini, "Hotkeys", DOLPHIN_SAVE, f"{DOLPHIN_SAVE_DEFAULT} | {DOLPHIN_SAVE_KEY}")
+        print(f"droiddeck-pad-defaults: Dolphin: Insert saves a state ({ini})")
+    open(marker, "w").close()
+
+
+XEMU_SHORTCUTS = "general.snapshots.shortcuts"
+XEMU_SNAPSHOT = "'quick'"
+
+
+# xemu's F5 loads and Shift+F5 saves only the snapshot named here. With no folder named, a screenshot goes to xemu's
+# working folder, which a Flatpak run throws away.
+def keys_xemu():
+    for toml in config_files(os.path.join(HOME, ".local/share/xemu/xemu/xemu.toml"), "app.xemu.xemu", "xemu/xemu/xemu.toml", data=True):
+        marker = keys_once(toml)
+        if not marker:
+            continue
+        with open(toml, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+        done = []
+        if toml_get(lines, "general", "screenshot_dir") in (None, "''", '""'):
+            shots = os.path.join(os.path.dirname(toml), "screenshots")
+            os.makedirs(shots, exist_ok=True)
+            toml_set(lines, "general", "screenshot_dir", f"'{shots}'")
+            done.append(f"screenshots go to {shots}")
+        if toml_get(lines, XEMU_SHORTCUTS, "f5") in (None, "''", '""'):
+            toml_set(lines, XEMU_SHORTCUTS, "f5", XEMU_SNAPSHOT)
+            done.append(f"F5 loads and Shift+F5 saves the snapshot {XEMU_SNAPSHOT}")
+        if done:
+            with open(toml + ".tmp", "w", encoding="utf-8") as f:
+                f.write("\n".join(lines).rstrip("\n") + "\n")
+            os.replace(toml + ".tmp", toml)
+            print(f"droiddeck-pad-defaults: xemu: {', '.join(done)} ({toml})")
+        open(marker, "w").close()
+
+
+# The keys DroidDeck's console presets press (tools/console-presets/generate.py), bound once per settings file where the
+# action has no key of the user's and the key has no other action.
+def hotkeys():
+    for step in (keys_duckstation, keys_armsx2, keys_melonds, keys_simple64, keys_ppsspp, keys_flycast, keys_dolphin, keys_xemu):
+        try:
+            step()
+        except Exception as e:
+            print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
+
+
 BIOS_NAMES = ("bios", "BIOS", "firmware")
 
 
@@ -1772,8 +2066,40 @@ def xemu_files():
             print(f"droiddeck-pad-defaults: xemu: {', '.join(done)} from the BIOS folder ({toml})")
 
 
+RPCS3_PROGRAM = os.environ.get("DROIDDECK_RPCS3", "/opt/appimages/rpcs3.AppImage")
+RPCS3_FIRMWARE = "PS3UPDAT.PUP"
+APPIMAGE_EXEC = "/usr/local/bin/droiddeck-appimage-exec"
+
+
+def rpcs3_firmware():
+    d = os.path.join(CONFIG, "rpcs3")
+    installed = os.path.join(d, "dev_flash/vsh/etc/version.txt")
+    pup = held_file(held_folders(("ps3",)), RPCS3_FIRMWARE)
+    if not pup or os.path.isfile(installed) or not os.path.isfile(RPCS3_PROGRAM) or running("rpcs3"):
+        return
+    st = os.stat(pup)
+    tried = f"{st.st_size}:{int(st.st_mtime)}"
+    marker = os.path.join(d, ".droiddeck-firmware")
+    if os.path.isfile(marker):
+        with open(marker, encoding="utf-8") as f:
+            if f.read().strip() == tried:
+                return
+    os.makedirs(d, exist_ok=True)
+    try:
+        # An AppImage does not start by itself in the guest.
+        launcher = [APPIMAGE_EXEC] if os.path.isfile(APPIMAGE_EXEC) else []
+        subprocess.run(launcher + [RPCS3_PROGRAM, "--headless", "--installfw", pup], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"droiddeck-pad-defaults: RPCS3: firmware install: {e}")
+    with open(marker, "w", encoding="utf-8") as f:
+        f.write(tried)
+    result = "installed" if os.path.isfile(installed) else "not installed, RPCS3 refused it"
+    print(f"droiddeck-pad-defaults: RPCS3: firmware from the BIOS folder {result} ({pup})")
+
+
 def emulator_files():
-    for step in (switch_files, cemu_keys, retroarch_bios, xemu_files):
+    for step in (switch_files, cemu_keys, retroarch_bios, xemu_files, rpcs3_firmware):
         try:
             step()
         except Exception as e:
@@ -1921,7 +2247,7 @@ def game_screen():
 
 
 def run_all():
-    for step in (rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, switch_emulators, ryujinx, rmg, tuning, emulator_files, game_controls, game_screen):
+    for step in (rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, ryujinx, rmg, tuning, hotkeys, switch_emulators, emulator_files, game_controls, game_screen):
         try:
             step()
         except Exception as e:
