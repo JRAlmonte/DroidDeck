@@ -55,5 +55,22 @@ class DesktopCatalogTest {
         assertEquals(entry.size, found.size)
         assertEquals(entry.kind, found.kind)
     }
-}
 
+    @Test fun anEmulatorsInstallMissingACoreItNowShipsIsIncomplete() {
+        val root = temporary.root
+        File(root, DesktopPack.INFO).apply { parentFile.mkdirs(); writeText("""{"tag":"desktop-kde-r2","url":"u","sha256":"s","size":1}""") }
+        val cores = (com.droiddeck.launcher.frontend.RetroArchCores.systems + com.droiddeck.launcher.frontend.RetroArchCores.alternatives)
+            .map { File(root, com.droiddeck.launcher.frontend.RetroArchCores.corePath(it.core).removePrefix("/")) }.distinct()
+        cores.forEach { it.parentFile.mkdirs(); it.writeText("so") }
+        assertFalse(DesktopCatalog.emulatorsIncomplete(root))
+
+        val marker = File(root, ".droiddeck-pkg-${DesktopCatalog.EMULATORS_ID}").apply { writeText("1") }
+        assertFalse(DesktopCatalog.emulatorsIncomplete(root))
+
+        cores.single { it.name == "yabasanshiro_libretro.so" }.delete()
+        assertTrue(DesktopCatalog.emulatorsIncomplete(root))
+
+        marker.writeText("")
+        assertFalse(DesktopCatalog.emulatorsIncomplete(root))
+    }
+}

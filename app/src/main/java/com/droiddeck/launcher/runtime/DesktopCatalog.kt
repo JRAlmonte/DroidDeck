@@ -7,6 +7,7 @@ import com.droiddeck.launcher.BuildConfig
 import com.droiddeck.launcher.R
 import com.droiddeck.launcher.core.Downloader
 import com.droiddeck.launcher.core.FileUtils
+import com.droiddeck.launcher.frontend.RetroArchCores
 import org.json.JSONObject
 import java.io.File
 
@@ -251,6 +252,21 @@ object DesktopCatalog {
             if (!keepDownload) download.delete()
             release()
         }
+    }
+
+    private val emulatorCores: Set<String>
+        get() = (RetroArchCores.systems + RetroArchCores.alternatives).map { it.core }.toSet()
+
+    fun emulatorsIncomplete(context: Context): Boolean = emulatorsIncomplete(LinuxRuntime.rootDir(context))
+
+    fun emulatorsIncomplete(root: File): Boolean =
+        desktopFromPack(root) && !FileUtils.readString(File(root, ".droiddeck-pkg-$EMULATORS_ID")).isNullOrBlank() &&
+            emulatorCores.any { !File(root, RetroArchCores.corePath(it).removePrefix("/")).isFile }
+
+    fun completeEmulators(context: Context, listener: LinuxRuntimeInstaller.ProgressListener?): String? = synchronized(installLock) {
+        val version = installed(context, EMULATORS_ID) ?: return null
+        if (!emulatorsIncomplete(context)) return null
+        installEmulators(context, Entry(EMULATORS_ID, "RetroArch", 1, version, "script", "", "", 0L, "", "", ""), null, listener)
     }
 
     private fun installEmulators(context: Context, entry: Entry, cancelled: Downloader.Cancellation?,

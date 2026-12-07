@@ -2907,6 +2907,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         val first = DesktopCatalog.interrupted(this).firstOrNull()
         if (first == null) {
             Thread({ DesktopCatalog.pruneDownloads(this) }, "prune-pkg").start()
+            completeEmulators()
             return
         }
         pkgId = first.id; pkgStage = getString(R.string.deskpkg_installing, first.name); pkgPercent = -1
@@ -2921,6 +2922,24 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                 refresh()
             }
         }, "resume-pkg").start()
+    }
+
+    private fun completeEmulators() {
+        if (emulatorsChecked || busy || LinuxRuntimeInstaller.isBusy() || pkgStage != null || SessionState.running) return
+        emulatorsChecked = true
+        Thread({
+            if (!DesktopCatalog.emulatorsIncomplete(this)) return@Thread
+            ui.post { pkgId = DesktopCatalog.EMULATORS_ID; pkgStage = getString(R.string.store_starting); pkgPercent = -1 }
+            val problem = DesktopCatalog.completeEmulators(this) { stage, percent ->
+                ui.post { pkgStage = stage; pkgPercent = percent }
+            }
+            ui.post {
+                pkgStage = null; pkgId = null
+                if (problem != null) android.widget.Toast.makeText(this, getString(R.string.main_pkg_problem, "RetroArch", problem), android.widget.Toast.LENGTH_LONG).show()
+                refreshPackages()
+                rescanEmulators()
+            }
+        }, "complete-emulators").start()
     }
 
     private fun installPackage(id: String) {
@@ -3906,6 +3925,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
 
     companion object {
         private val PROCESS = java.util.UUID.randomUUID().toString()
+        private var emulatorsChecked = false
         private const val STATE_PROCESS = "process"
         private const val REQUEST_NOTIFICATIONS = 7103
         private const val EXTRA_RESTARTED = "com.droiddeck.launcher.extra.RESTARTED"
