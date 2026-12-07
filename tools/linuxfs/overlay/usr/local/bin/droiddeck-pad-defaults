@@ -1602,6 +1602,21 @@ def tuning_azahar():
         open(marker, "w").close()
 
 
+# With no screenshot folder set, Azahar 2126.2 writes the picture to "/<title>_<time>.png" and fails without a word.
+def azahar_screenshots():
+    for qt in azahar_files():
+        marker = once(qt, "azahar-screenshots")
+        if not marker:
+            continue
+        base = os.path.dirname(os.path.dirname(qt))
+        data = os.path.join(os.path.dirname(base), "data") if base.startswith(os.path.join(HOME, ".var/app")) else os.path.join(HOME, ".local/share")
+        shots = os.path.join(data, "azahar-emu/screenshots") + "/"
+        touch(qt)
+        if tune_qt(qt, "UI", "Paths\\screenshotPath", shots, ""):
+            print(f"droiddeck-pad-defaults: Azahar: screenshots go to {shots} ({qt})")
+        open(marker, "w").close()
+
+
 SWITCH_FORKS = (("eden", "dev.eden_emu.eden"), ("citron", None), ("sudachi", None), ("suyu", None), ("yuzu", None))
 
 
@@ -1774,7 +1789,7 @@ def rpcs3_decoders():
 
 
 def tuning():
-    for step in (tuning_duckstation, duckstation_updates, duckstation_shortcut_prompt, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, tuning_switch_forks,
+    for step in (tuning_duckstation, duckstation_updates, duckstation_shortcut_prompt, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, azahar_screenshots, tuning_switch_forks,
                  tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3, rpcs3_decoders):
         try:
             step()

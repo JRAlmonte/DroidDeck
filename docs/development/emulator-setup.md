@@ -140,7 +140,7 @@ file, once per file, only where the action has no key and the key has no other a
 | PPSSPP (Linux store) | `controls.ini` `[ControlMapping]` | F2 save, F4 load, Tab fast-forward, F8 screenshot |
 | Flycast | `mappings/SDL_Keyboard.cfg`; the Flatpak's `config/user-dirs.dirs` | F2 save, F4 load; `XDG_PICTURES_DIR` set to `data/flycast/screenshots`, because Flycast saves a screenshot where `xdg-user-dir PICTURES` points and the Flatpak's home goes with the sandbox; an `xdg-pictures` filesystem override for when a desktop session has made the host's `user-dirs.dirs`, which Flatpak binds over the app's, and the Flatpak's `host:ro` would leave that folder read-only (`persistent` does nothing for an app that sees home) |
 | Dolphin | `Hotkeys.ini` | Insert added to save state slot 1 |
-| Azahar | `qt-config.ini` `[UI]` `Shortcuts\Main%20Window\<action>\KeySeq` | F1 Quick Save, F12 Quick Load, Tab Toggle Turbo Mode; Ctrl+P screenshot is Azahar's own |
+| Azahar | `qt-config.ini` `[UI]` `Shortcuts\Main%20Window\<action>\KeySeq` | F1 Quick Save, F12 Quick Load, Tab Toggle Turbo Mode; Ctrl+P screenshot is Azahar's own, and `Paths\screenshotPath` is set to its data folder's `screenshots/` when empty, because with none Azahar writes the picture to `/` and fails without a word |
 | xemu | `xemu.toml` `[general.snapshots.shortcuts]`, `[general]` | `f5 = 'quick'`; `screenshot_dir` set to a `screenshots` folder beside the file, because a Flatpak run throws away xemu's working folder |
 
 `tools/tests/test_console_presets.py` checks that the keys a preset presses are the keys the script binds.

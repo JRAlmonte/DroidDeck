@@ -111,6 +111,18 @@ class PadDefaultsTuningTest(unittest.TestCase):
                           "async_shader_compilation": "true"}, {k: renderer[k] for k in
                           ("graphics_api", "graphics_api\\default", "resolution_factor", "async_shader_compilation")})
 
+    def test_azahar_gets_a_screenshot_folder_unless_one_is_set(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.flatpak(home, "org.azahar_emu.Azahar")
+            self.run_script(home, ELITE)
+            qt = Path(home) / ".var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini"
+            self.assertEqual(f"{home}/.var/app/org.azahar_emu.Azahar/data/azahar-emu/screenshots/", self.section(qt, "UI")["Paths\\screenshotPath"])
+            own = Path(home) / ".config/azahar-emu/qt-config.ini"
+            own.parent.mkdir(parents=True)
+            own.write_text("[UI]\nPaths\\screenshotPath=/sdcard/Pictures\n")
+            self.run_script(home, ELITE)
+            self.assertEqual("/sdcard/Pictures", self.section(own, "UI")["Paths\\screenshotPath"])
+
     def test_a_game_list_of_the_users_own_is_left_alone(self):
         with tempfile.TemporaryDirectory() as home:
             qt = Path(home) / ".config/azahar-emu/qt-config.ini"
