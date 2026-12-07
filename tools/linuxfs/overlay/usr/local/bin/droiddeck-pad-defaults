@@ -544,8 +544,10 @@ def dolphin_data():
         pass
     work = tempfile.mkdtemp(prefix="dolphin-data-", dir="/tmp")
     try:
-        subprocess.run([DOLPHIN_APPIMAGE, "--appimage-extract", "usr/share/dolphin-emu/*"], cwd=work,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+        # Dolphin's AppImage is not squashfs, so its own --appimage-extract finds nothing; the launcher's unpacker reads it.
+        fex = "/usr/local/bin/droiddeck-fex"
+        unpack = [fex, "extract", DOLPHIN_APPIMAGE] if os.access(fex, os.X_OK) else [DOLPHIN_APPIMAGE, "--appimage-extract", "usr/share/dolphin-emu/*"]
+        subprocess.run(unpack, cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
         src = os.path.join(work, "squashfs-root/usr/share/dolphin-emu")
         if not os.path.isfile(os.path.join(src, "Sys/GC/font_western.bin")):
             print("droiddeck-pad-defaults: Dolphin: could not unpack its data from the AppImage")
