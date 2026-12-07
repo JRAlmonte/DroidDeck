@@ -54,6 +54,21 @@ class PadDefaultsTuningTest(unittest.TestCase):
             self.run_script(home, ELITE)
             self.assertEqual("1", self.section(ini, "GPU")["ResolutionScale"])
 
+    def test_duckstation_stops_asking_about_updates_once(self):
+        with tempfile.TemporaryDirectory() as home:
+            ini = Path(home) / ".config/duckstation/settings.ini"
+            ini.parent.mkdir(parents=True)
+            ini.write_text("[AutoUpdater]\nLastVersion = abc\n")
+            self.run_script(home, ELITE)
+            self.assertEqual({"LastVersion": "abc", "CheckAtStartup": "false"}, self.section(ini, "AutoUpdater"))
+            ini.write_text(ini.read_text().replace("CheckAtStartup = false", "CheckAtStartup = true"))
+            self.run_script(home, ELITE)
+            self.assertEqual("true", self.section(ini, "AutoUpdater")["CheckAtStartup"])
+        with tempfile.TemporaryDirectory() as home:
+            self.run_script(home, ELITE)
+            ini = Path(home) / ".config/duckstation/settings.ini"
+            self.assertEqual("false", self.section(ini, "AutoUpdater")["CheckAtStartup"])
+
     def test_dolphin_gets_resolution_and_asynchronous_shaders(self):
         with tempfile.TemporaryDirectory() as home:
             (Path(home) / ".config/dolphin-emu").mkdir(parents=True)

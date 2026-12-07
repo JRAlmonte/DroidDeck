@@ -1508,16 +1508,31 @@ def tune_qt(path, section, key, value, *defaults):
     return False
 
 
-def tuning_duckstation():
+def duckstation_ini():
     ini = os.path.join(CONFIG, "duckstation/settings.ini")
     legacy = os.path.join(HOME, ".local/share/duckstation/settings.ini")
-    if not os.path.isfile(ini) and os.path.isfile(legacy):
-        ini = legacy
+    return legacy if not os.path.isfile(ini) and os.path.isfile(legacy) else ini
+
+
+def tuning_duckstation():
+    ini = duckstation_ini()
     marker = once(ini, "duckstation") if os.path.isfile(ini) else None
     if not marker:
         return
     if tune_ini(ini, "GPU", "ResolutionScale", tuned("duckstation_scale"), "1"):
         print(f"droiddeck-pad-defaults: DuckStation: {tuned('duckstation_scale')}x resolution for {soc_tier()} tier ({ini})")
+    open(marker, "w").close()
+
+
+# DuckStation's startup update check opens a dialog over the game that the pad cannot close; the AppImage
+# comes from DroidDeck's package list.
+def duckstation_updates():
+    ini = duckstation_ini()
+    marker = once(ini, "duckstation-updates") if os.path.isfile(ini) else None
+    if not marker:
+        return
+    if tune_ini(ini, "AutoUpdater", "CheckAtStartup", "false", "true"):
+        print(f"droiddeck-pad-defaults: DuckStation: no update check at startup ({ini})")
     open(marker, "w").close()
 
 
@@ -1703,7 +1718,7 @@ def tuning_rpcs3_in(d):
 
 
 def tuning():
-    for step in (tuning_duckstation, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, tuning_switch_forks,
+    for step in (tuning_duckstation, duckstation_updates, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, tuning_switch_forks,
                  tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3):
         try:
             step()
