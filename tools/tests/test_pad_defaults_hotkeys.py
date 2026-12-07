@@ -170,6 +170,19 @@ class PadDefaultsHotkeysTest(unittest.TestCase):
         self.assertNotIn("screenshots go to", self.run_script())
         self.assertEqual('XDG_PICTURES_DIR="$HOME/Pictures"\n', dirs.read_text())
 
+    def test_flycast_flatpak_keeps_pictures_when_the_desktop_made_the_hosts_folder_file(self):
+        self.flatpak(FLYCAST, "flycast/emu.cfg")
+        overrides = self.home / ".local/share/flatpak/overrides" / FLYCAST
+        overrides.parent.mkdir(parents=True)
+        overrides.write_text("[Context]\nfilesystems=xdg-download;\npersistent=.mydata;\n\n[Environment]\nA=1\n")
+        self.assertIn("screenshots in the desktop's Pictures folder", self.run_script())
+        text = overrides.read_text()
+        self.assertIn("filesystems=xdg-download;xdg-pictures;\n", text)
+        self.assertIn("persistent=.mydata;\n", text)
+        self.assertIn("[Environment]\nA=1\n", text)
+        self.assertNotIn("screenshots in the desktop's Pictures folder", self.run_script())
+        self.assertEqual(text, overrides.read_text())
+
     def test_flycast_without_its_flatpak_gets_no_folder_file(self):
         self.write(".config/flycast/emu.cfg", "")
         self.run_script()

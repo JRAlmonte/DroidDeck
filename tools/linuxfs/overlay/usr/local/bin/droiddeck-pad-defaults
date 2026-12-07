@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+import configparser
 import glob
 import hashlib
 import json
@@ -1929,10 +1930,36 @@ FLYCAST_FILE_VERSION = 4
 
 
 # Flycast saves a screenshot where xdg-user-dir points, which in its Flatpak is a home folder that goes with the sandbox.
+def flatpak_grant(app_id, key, value):
+    path = os.path.join(HOME, ".local/share/flatpak/overrides", app_id)
+    keys = configparser.ConfigParser(delimiters=("=",), interpolation=None, strict=False)
+    keys.optionxform = str
+    try:
+        keys.read(path)
+    except configparser.Error:
+        return False
+    if not keys.has_section("Context"):
+        keys.add_section("Context")
+    kept = [f for f in keys.get("Context", key, fallback="").split(";") if f]
+    if value in kept:
+        return False
+    keys.set("Context", key, ";".join(kept + [value]) + ";")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        keys.write(f, space_around_delimiters=False)
+    return True
+
+
 def flycast_screenshots():
     app = os.path.join(HOME, ".var/app", FLYCAST_FLATPAK)
+    if not (flatpak_installed(FLYCAST_FLATPAK) or os.path.isdir(app)):
+        return
+    # Flatpak binds the host's ~/.config/user-dirs.dirs over the app's own once a desktop session has made one, and the
+    # Flatpak's host:ro leaves that ~/Pictures read-only.
+    if flatpak_grant(FLYCAST_FLATPAK, "filesystems", "xdg-pictures"):
+        print("droiddeck-pad-defaults: Flycast: may save screenshots in the desktop's Pictures folder")
     dirs = os.path.join(app, "config/user-dirs.dirs")
-    if os.path.exists(dirs) or not (flatpak_installed(FLYCAST_FLATPAK) or os.path.isdir(app)):
+    if os.path.exists(dirs):
         return
     inside = f".var/app/{FLYCAST_FLATPAK}/data/flycast/screenshots"
     os.makedirs(os.path.join(HOME, inside), exist_ok=True)
