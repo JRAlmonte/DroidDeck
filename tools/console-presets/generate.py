@@ -162,8 +162,8 @@ ARCADE_PANEL = (("a", "1", -0.105, 0.085), ("b", "2", 0, 0.05), ("rb", "5", 0.10
                 ("x", "3", -0.12, -0.04), ("y", "4", -0.015, -0.075), ("lb", "6", 0.09, -0.095))
 ARCADE_FILL = {"1": "#D8303A", "2": "#E8B923", "5": "#2E9C4B", "3": "#2B55C4", "4": "#ECECEC", "6": BLACK}
 JAGUAR_FACE = (("x", "C"), ("a", "B"), ("b", "A"))
-SATURN_FACE = (("a", "A", -0.105, 0.085, 0.1), ("b", "B", 0, 0.05, 0.1), ("lb", "C", 0.105, 0.03, 0.1),
-               ("x", "X", -0.12, -0.035, 0.08), ("y", "Y", -0.025, -0.07, 0.08), ("rb", "Z", 0.075, -0.09, 0.08))
+SATURN_FACE = (("a", "A", -0.105, 0.085, 0.1), ("b", "B", 0, 0.05, 0.1), ("rb", "C", 0.105, 0.03, 0.1),
+               ("x", "X", -0.12, -0.035, 0.08), ("y", "Y", -0.025, -0.07, 0.08), ("lb", "Z", 0.075, -0.09, 0.08))
 NEOGEO_FACE = (("a", "A", "#D8303A"), ("b", "B", "#E8B923"), ("x", "C", "#2E9C4B"), ("y", "D", "#2B55C4"))
 
 
@@ -381,8 +381,7 @@ def upright():
         p.pill(control, x, 0.13, label, 0.07, 0.05)
     start_select(p, 0.46, select="PAUSE", start="OPTION")
 
-    # YabaSanshiro: A, B and X, Y on the RetroPad's face buttons, C on L1, Z on R1, L and R on the triggers. Beetle
-    # Saturn, the other Saturn core, swaps C and Z.
+    # Beetle Saturn (input.c): A, B and X, Y on the RetroPad's face buttons, C on R1, Z on L1, L and R on the triggers.
     p = preset("saturn", "Saturn", ["saturn"], "#5E6270")
     p.qam()
     p.dpad(0.16, 0.205, 0.08)

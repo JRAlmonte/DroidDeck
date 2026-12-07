@@ -95,19 +95,18 @@ class SwitchFilesTest(unittest.TestCase):
         held = self.roms / "saturn/bios"
         held.mkdir(parents=True)
         sums = self.ns["RETROARCH_BIOS_SUMS"][("saturn",)]
-        us, jp101 = sums[1][1][0], sums[2][1][0]
+        us, jp101 = sums[0][1][0], sums[1][1][0]
         found = {}
         for name, text in (("Sega Saturn BIOS (USA).bin", "us"), ("Sega Saturn BIOS v1.01 (JAP).bin", "jp101"), ("notes.txt", "x")):
             (held / name).write_text(text)
             found[self.ns["md5_of"](str(held / name))] = text
         self.ns["RETROARCH_BIOS_SUMS"][("saturn",)] = (
-            ("saturn_bios.bin", ("not-held", next(k for k, v in found.items() if v == "us"))),
             ("mpr-17933.bin", (next(k for k, v in found.items() if v == "us"),)),
             ("sega_101.bin", (next(k for k, v in found.items() if v == "jp101"),)))
         (self.home / ".config/retroarch").mkdir(parents=True)
         self.ns["retroarch_bios"]()
         system = self.home / ".config/retroarch/system"
-        self.assertEqual({"saturn_bios.bin": "us", "mpr-17933.bin": "us", "sega_101.bin": "jp101"},
+        self.assertEqual({"mpr-17933.bin": "us", "sega_101.bin": "jp101"},
                          {p.name: p.read_text() for p in system.iterdir()})
         self.assertEqual(("3240872c70984b6cbfda1586cab68dbe", "85ec9ca47d8f6807718151cbcca8b964"), (us, jp101))
 

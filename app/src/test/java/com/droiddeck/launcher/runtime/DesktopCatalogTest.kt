@@ -67,7 +67,7 @@ class DesktopCatalogTest {
         val marker = File(root, ".droiddeck-pkg-${DesktopCatalog.EMULATORS_ID}").apply { writeText("1") }
         assertFalse(DesktopCatalog.emulatorsIncomplete(root))
 
-        cores.single { it.name == "yabasanshiro_libretro.so" }.delete()
+        cores.single { it.name == "mednafen_saturn_libretro.so" }.delete()
         assertTrue(DesktopCatalog.emulatorsIncomplete(root))
 
         marker.writeText("")

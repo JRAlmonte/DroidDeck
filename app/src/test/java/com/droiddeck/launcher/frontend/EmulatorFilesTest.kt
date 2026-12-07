@@ -75,8 +75,7 @@ class EmulatorFilesTest {
             Library.SystemPlay("saturn", "Saturn", listOf(Library.Runner("retroarch:$core", "retroarch", "RetroArch", setOf("cue"), core)), "retroarch:$core")))
         File(roms, "saturn/bios").mkdirs()
         File(roms, "saturn/bios/Sega Saturn BIOS (EUR).bin").writeBytes(ByteArray(512))
-        assertEquals(listOf(Triple("Saturn", false, false)), states(saturn("yabasanshiro")))
-        assertEquals(listOf("saturn_bios.bin"), EmulatorFiles.status(rootfs, roms, saturn("yabasanshiro")).single().need.files)
+        assertEquals(listOf(Triple("Saturn", false, false)), states(saturn("mednafen_saturn")))
         assertEquals(listOf("mpr-17933.bin", "sega_101.bin"), EmulatorFiles.status(rootfs, roms, saturn("mednafen_saturn")).single().need.files)
         val zeros = "bf619eac0cdf3f68d496ea9344137e8b"
         assertTrue(RetroArchCores.heldAs(File(roms, "saturn/bios"), "mpr-17933.bin", mapOf("mpr-17933.bin" to setOf(zeros))))

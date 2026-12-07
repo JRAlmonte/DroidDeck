@@ -82,7 +82,7 @@ class LibraryRomScanTest {
         assertEquals(listOf("/root/ROMs/arcade/mslug.zip", "/root/ROMs/atari2600/Pitfall! (USA).a26", "/root/ROMs/atari5200/Pac-Man (USA).a52",
             "/root/ROMs/atari7800/Galaga (USA).a78", "/root/ROMs/jaguar/Tempest 2000 (1994).jag", "/root/ROMs/neogeomvs/kof98.zip",
             "/root/ROMs/saturn/Nights into Dreams (USA).cue"), games.map { it.guestPath })
-        assertEquals(listOf("fbneo", "stella", "atari800", "prosystem", "virtualjaguar", "fbneo", "yabasanshiro"), games.map { it.core })
+        assertEquals(listOf("fbneo", "stella", "atari800", "prosystem", "virtualjaguar", "fbneo", "mednafen_saturn"), games.map { it.core })
         assertEquals("system:neogeomvs", RomScope.forGame("/root/ROMs/neogeomvs/kof98.zip").system)
     }
 

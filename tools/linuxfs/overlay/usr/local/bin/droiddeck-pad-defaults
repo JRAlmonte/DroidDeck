@@ -2173,12 +2173,10 @@ RETROARCH_BIOS = {
     ("arcade", "fbneo", "neogeomvs", "neogeoaes", "neogeo"): ("neogeo.zip",),
 }
 # Saturn BIOS dumps go by many names (RomM keeps "Sega Saturn BIOS (USA).bin"), so they are told apart by MD5:
-# mpr-17933 is the US/EU BIOS, sega_101 the Japanese v1.01, and YabaSanshiro's saturn_bios.bin is the Japanese v1.00,
-# or the US one where that is all there is.
+# mpr-17933 is the US/EU BIOS and sega_101 the Japanese v1.01, the two Beetle Saturn reads.
 SATURN_US = "3240872c70984b6cbfda1586cab68dbe"
 RETROARCH_BIOS_SUMS = {
-    ("saturn",): (("saturn_bios.bin", ("af5828fdff51384f99b3c4926be27762", SATURN_US)), ("mpr-17933.bin", (SATURN_US,)),
-                  ("sega_101.bin", ("85ec9ca47d8f6807718151cbcca8b964",))),
+    ("saturn",): (("mpr-17933.bin", (SATURN_US,)), ("sega_101.bin", ("85ec9ca47d8f6807718151cbcca8b964",))),
 }
 
 
