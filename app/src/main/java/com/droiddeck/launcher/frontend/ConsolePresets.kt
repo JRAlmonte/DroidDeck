@@ -9,7 +9,9 @@ import com.droiddeck.launcher.input.InputProfile
 import com.droiddeck.launcher.input.InputRole
 import com.droiddeck.launcher.input.InputSelection
 import com.droiddeck.launcher.input.MAX_SCOPES
+import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
 
 // The on-screen controls of each console, written by tools/console-presets/generate.py into assets/console-presets.
 object ConsolePresets {
@@ -20,6 +22,7 @@ object ConsolePresets {
     private const val OFFERED = "consolePresetsOffered"
     private const val RECOVERED = "consolePresetsRecovered"
     private const val LIBRARY = "library"
+    private const val SHIPPED = "consolePresetsShipped"
     private const val MAX_PROFILES = 64
     private const val MAX_LAYOUTS = 256
     private const val MAX_BINDINGS = 512
@@ -49,25 +52,79 @@ object ConsolePresets {
         val revision = asset(context, "revision").trim()
         val recovered = InputLibraries.hasLibraryRecovery(context)
         val replaced = recovered && !prefs.getBoolean(RECOVERED, false)
-        if (!replaced && prefs.getString(REVISION, null) == revision) return
+        if (!replaced && prefs.getString(REVISION, null) == revision && prefs.contains(SHIPPED)) return
         // InputLibraries.update replaces a library it cannot read: that is left to an edit the user makes.
         if (prefs.getString(LIBRARY, null)?.let { InputLibraries.decode(it, context) == null } == true) return
         val shipped = checkNotNull(InputLibraries.decode(asset(context, "presets.json"))) { "presets.json does not decode" }
-        copyPictures(context)
+        val records = records(prefs.getStringSet(SHIPPED, null).orEmpty())
+        val pictures = copyPictures(context, records)
         var offered = if (replaced) emptySet() else prefs.getStringSet(OFFERED, null).orEmpty().toSet()
-        InputLibraries.update(context) { library -> merge(library, shipped, offered).also { offered = it.second }.first }
-        prefs.edit().putString(REVISION, revision).putStringSet(OFFERED, offered).putBoolean(RECOVERED, recovered).apply()
+        val stored = InputLibraries.update(context) { library ->
+            merge(library, shipped, offered).let { (merged, seen) -> offered = seen; refresh(merged, shipped, records) }
+        }
+        val ours = presetIds(stored).filter { asShipped(stored, shipped, it) }.mapNotNull { id -> fingerprint(stored, id)?.let { "preset:$id=$it" } }
+        prefs.edit().putString(REVISION, revision).putStringSet(OFFERED, offered).putBoolean(RECOVERED, recovered)
+            .putStringSet(SHIPPED, (ours + pictures.map { (name, hash) -> "picture:$name=$hash" }).toSet()).apply()
     }
 
-    private fun copyPictures(context: Context) {
-        val folder = File(context.filesDir, InputButtonImages.DIR).apply { mkdirs() }
-        for (name in context.assets.list("$DIR/keys").orEmpty()) {
-            val target = File(folder, name)
-            if (target.exists()) continue
-            val part = File(folder, "$name.part")
-            context.assets.open("$DIR/keys/$name").use { input -> part.outputStream().use { input.copyTo(it) } }
-            check(part.renameTo(target)) { "could not write $target" }
+    private fun asShipped(library: InputLibrary, shipped: InputLibrary, id: String): Boolean {
+        val part = shipped.profiles.firstOrNull { it.id == id }?.parts?.get(InputRole.PRIMARY) ?: return false
+        if (library.profiles.firstOrNull { it.id == id }?.parts?.get(InputRole.PRIMARY) != part) return false
+        val layout = shipped.layouts.first { it.id == part.layout }
+        return library.layouts.firstOrNull { it.id == layout.id }?.copy(screen = layout.screen) == layout &&
+            library.bindings.firstOrNull { it.id == part.bindings } == shipped.preset(part.bindings)
+    }
+
+    private fun records(saved: Set<String>) = saved.associate { it.substringBeforeLast('=') to it.substringAfterLast('=') }
+
+    private fun presetIds(library: InputLibrary) = library.profiles.map { it.id }.filter { it.startsWith(PREFIX) }.toSet()
+
+    private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }.take(32)
+
+    // What the library holds for a preset's own layout and bindings, as they are stored.
+    internal fun fingerprint(library: InputLibrary, id: String): String? {
+        val part = library.profiles.firstOrNull { it.id == id }?.parts?.get(InputRole.PRIMARY) ?: return null
+        val layout = library.layouts.firstOrNull { it.id == part.layout } ?: return null
+        val bindings = library.bindings.firstOrNull { it.id == part.bindings } ?: return null
+        val encoded = JSONObject(InputLibraries.encode(InputLibrary(emptyList(), listOf(layout), listOf(bindings))))
+        return hash((encoded.getJSONArray("layouts").toString() + encoded.getJSONArray("bindings").toString()).toByteArray())
+    }
+
+    // A preset still as the app last wrote it takes the new revision's layout and buttons; one the user changed stays theirs.
+    internal fun refresh(library: InputLibrary, shipped: InputLibrary, records: Map<String, String>): InputLibrary {
+        var result = library
+        for (profile in shipped.profiles.filter { it.id.startsWith(PREFIX) }) {
+            val recorded = records["preset:${profile.id}"] ?: continue
+            if (fingerprint(result, profile.id) != recorded || asShipped(result, shipped, profile.id)) continue
+            val part = profile.parts.getValue(InputRole.PRIMARY)
+            if (result.profile(profile.id).parts[InputRole.PRIMARY] != part) continue
+            val bindings = shipped.preset(part.bindings)
+            val layout = shipped.layouts.first { it.id == part.layout }
+            result = result.copy(layouts = result.layouts.map { if (it.id == layout.id) layout.copy(screen = it.screen) else it },
+                bindings = result.bindings.map { if (it.id == bindings.id) bindings else it })
         }
+        return result
+    }
+
+    // A picture still as the app last wrote it is replaced by the new one; one the user put under that name stays.
+    private fun copyPictures(context: Context, records: Map<String, String>): Map<String, String> {
+        val folder = File(context.filesDir, InputButtonImages.DIR).apply { mkdirs() }
+        val ours = mutableMapOf<String, String>()
+        for (name in context.assets.list("$DIR/keys").orEmpty()) {
+            val bytes = context.assets.open("$DIR/keys/$name").use { it.readBytes() }
+            val target = File(folder, name)
+            val fresh = hash(bytes)
+            if (target.exists()) {
+                val current = hash(target.readBytes())
+                if (current == fresh) ours[name] = fresh
+                if (current == fresh || current != records["picture:$name"]) continue
+            }
+            val part = File(folder, "$name.part")
+            part.writeBytes(bytes)
+            check(part.renameTo(target)) { "could not write $target" }
+            ours[name] = fresh
+        }
+        return ours
     }
 
     // A preset or a console's choice of it is offered once: what the user then edits, removes or picks instead stays theirs.

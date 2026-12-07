@@ -115,7 +115,10 @@ with games, when an emulator or game page shows its controller rows, and when a 
 bindings and points `scoped["system:<key>"]` at it, once: an id or a system choice the user already has is left as it
 is, and what has been offered (`consolePresetsOffered` in `input-profiles`) is not offered again, so an edited, removed
 or replaced preset stays that way. A preset that does not fit a full library waits for the next revision. Pictures are
-copied to `files/screenkeys` where no file of that name exists. A saved library the app cannot read is not touched;
+copied to `files/screenkeys` where no file of that name exists. A new revision updates what the user has not changed:
+`consolePresetsShipped` records a fingerprint of each preset's layout and bindings and of each picture as the app last
+wrote them, and only a preset or picture that still matches its fingerprint is replaced by the shipped one. Anything
+the user edited, and anything the app did not write, stays as it is. A saved library the app cannot read is not touched;
 once `InputLibraries` has replaced it (it keeps a recovery copy), the presets are offered again.
 
 The arcade, Neo Geo and Atari presets follow their cores' RetroPad mapping: FBNeo's classic panel (buttons 1 to 6 in

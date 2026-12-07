@@ -279,6 +279,75 @@ class ConsolePresetsTest {
         assertEquals("console.playstation", library.scoped.getValue("system:psp").profile)
     }
 
+    // Stands in for an earlier app: the stored preset and picture are older ones, recorded as what that app wrote.
+    private fun shippedEarlier(preset: String, picture: String) {
+        InputLibraries.update(app) { library ->
+            val layout = library.layout(preset, InputRole.PRIMARY)!!
+            val bindings = library.preset(library.profile(preset).binding(InputRole.PRIMARY))
+            library.withLayout(layout.copy(elements = layout.elements.map { it.copy(x = it.x * .9f) }))
+                .withPreset(bindings.copy(name = "Earlier", elements = bindings.elements - bindings.elements.keys.first()))
+        }
+        File(pictures, picture).writeText("earlier")
+        val records = prefs.getStringSet("consolePresetsShipped", null)!!.filterNot { it.startsWith("preset:$preset=") || it.startsWith("picture:$picture=") } +
+            "preset:$preset=${ConsolePresets.fingerprint(InputLibraries.read(app), preset)}" +
+            "picture:$picture=${java.security.MessageDigest.getInstance("SHA-256").digest("earlier".toByteArray()).joinToString("") { "%02x".format(it) }.take(32)}"
+        prefs.edit().putStringSet("consolePresetsShipped", records.toSet()).commit()
+    }
+
+    @Test fun aPresetAndPictureLeftAsAnEarlierAppWroteThemTakeTheNewRevision() {
+        ConsolePresets.ensure(app)
+        shippedEarlier("console.saturn", "cp_nes_a.png")
+        InputLibraries.update(app) { it.selectScopedProfile("system:sg1000", "console.saturn") }
+        val chosen = InputLibraries.read(app).scoped
+
+        newRevision()
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app)
+
+        assertEquals(shipped.layout("console.saturn", InputRole.PRIMARY)!!.elements, library.layout("console.saturn", InputRole.PRIMARY)!!.elements)
+        assertEquals(shipped.preset("console.saturn.buttons"), library.preset("console.saturn.buttons"))
+        assertEquals(chosen, library.scoped)
+        val asShipped = app.assets.open("console-presets/keys/cp_nes_a.png").use { it.readBytes() }
+        assertTrue(asShipped.contentEquals(File(pictures, "cp_nes_a.png").readBytes()))
+
+        InputLibraries.update(app) { it.withPreset(it.preset("console.saturn.buttons").copy(name = "Mine")) }
+        val edited = InputLibraries.read(app)
+        newRevision()
+        ConsolePresets.ensure(app)
+        assertEquals(edited, InputLibraries.read(app))
+    }
+
+    @Test fun anAppThatAddedPresetsBeforeTheyWereRecordedRecordsThemOnItsNextStart() {
+        ConsolePresets.ensure(app)
+        val recorded = prefs.getStringSet("consolePresetsShipped", null)!!.toSet()
+        assertEquals(presets.size, recorded.count { it.startsWith("preset:") })
+        prefs.edit().remove("consolePresetsShipped").commit()
+        val before = InputLibraries.read(app)
+
+        restart()
+        ConsolePresets.ensure(app)
+
+        assertEquals(recorded, prefs.getStringSet("consolePresetsShipped", null))
+        assertEquals(before, InputLibraries.read(app))
+    }
+
+    @Test fun anEarlierPresetTheUserThenChangedStaysTheirs() {
+        ConsolePresets.ensure(app)
+        shippedEarlier("console.saturn", "cp_nes_a.png")
+        InputLibraries.update(app) { library ->
+            val layout = library.layout("console.saturn", InputRole.PRIMARY)!!
+            library.withLayout(layout.copy(elements = layout.elements.drop(1)))
+        }
+        File(pictures, "cp_nes_a.png").writeText("mine")
+        val before = InputLibraries.read(app)
+
+        newRevision()
+        ConsolePresets.ensure(app)
+
+        assertEquals(before, InputLibraries.read(app))
+        assertEquals("mine", File(pictures, "cp_nes_a.png").readText())
+    }
+
     @Test fun presetsInstalledByHandUnderTheSameNamesAreLeftAsTheyAre() {
         InputLibraries.update(app) { library ->
             val nes = shipped.layout("console.nes", InputRole.PRIMARY)!!
