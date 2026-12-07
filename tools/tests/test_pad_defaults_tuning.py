@@ -72,6 +72,15 @@ class PadDefaultsTuningTest(unittest.TestCase):
             ini = Path(home) / ".config/duckstation/settings.ini"
             self.assertEqual("false", self.section(ini, "AutoUpdater")["CheckAtStartup"])
 
+    def test_duckstation_stops_asking_for_a_launcher_shortcut_once(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.run_script(home, ELITE)
+            ini = Path(home) / ".config/duckstation/settings.ini"
+            self.assertEqual("true", self.section(ini, "Main")["NoDesktopFile"])
+            ini.write_text(ini.read_text().replace("NoDesktopFile = true", "NoDesktopFile = false"))
+            self.run_script(home, ELITE)
+            self.assertEqual("false", self.section(ini, "Main")["NoDesktopFile"])
+
     def test_dolphin_gets_resolution_and_asynchronous_shaders(self):
         with tempfile.TemporaryDirectory() as home:
             (Path(home) / ".config/dolphin-emu").mkdir(parents=True)

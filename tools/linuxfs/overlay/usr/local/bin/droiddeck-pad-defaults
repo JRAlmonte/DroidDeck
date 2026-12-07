@@ -1536,6 +1536,18 @@ def duckstation_updates():
     open(marker, "w").close()
 
 
+# DuckStation's AppImage asks at every start whether to add a launcher shortcut, over the game, until "Don't ask again"
+# is ticked (qthost.cpp CheckDesktopFile).
+def duckstation_shortcut_prompt():
+    ini = duckstation_ini()
+    marker = once(ini, "duckstation-shortcut") if os.path.isfile(ini) else None
+    if not marker:
+        return
+    if tune_ini(ini, "Main", "NoDesktopFile", "true", "false"):
+        print(f"droiddeck-pad-defaults: DuckStation: no launcher shortcut question ({ini})")
+    open(marker, "w").close()
+
+
 def tuning_armsx2():
     ini = os.path.join(CONFIG, "ARMSX2/inis/PCSX2.ini")
     marker = once(ini, "armsx2") if os.path.isfile(ini) else None
@@ -1761,7 +1773,7 @@ def rpcs3_decoders():
 
 
 def tuning():
-    for step in (tuning_duckstation, duckstation_updates, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, tuning_switch_forks,
+    for step in (tuning_duckstation, duckstation_updates, duckstation_shortcut_prompt, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, tuning_switch_forks,
                  tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3, rpcs3_decoders):
         try:
             step()
