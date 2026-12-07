@@ -86,6 +86,7 @@ class RomPrefsTest {
             RomPrefs.env(mapOf("dsLayout.system:ds" to "1", "dsSizing.rom:nds/Mario.nds" to "2")::get, keys))
         assertEquals(listOf("DROIDDECK_DS_LAYOUT=2", "DROIDDECK_DS_SIZING=0"), RomPrefs.env(mapOf("dsLayout.system:ds" to "2")::get, keys))
         assertEquals(listOf("DROIDDECK_DS_LAYOUT=3"), RomPrefs.env(mapOf("dsLayout.system:ds" to "3")::get, keys))
+        RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, "system:ds", "3")
         assertNull(RomPrefs.dsPair(app, keys))
         RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, "system:ds", "1")
         assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.dsPair(app, keys))
@@ -97,9 +98,10 @@ class RomPrefsTest {
         assertNull(RomPrefs.dsPair(app, keys))
     }
 
-    @Test fun anUprightPhoneStacksDsScreensUntilALayoutIsChosen() {
+    // Sideways the stacked pair sits between the left and right controls; side by side it would run under them.
+    @Test fun aPhoneStacksDsScreensUntilALayoutIsChosen() {
         val keys = listOf("rom:nds/Mario.nds", "system:ds")
-        assertEquals(emptyList<String>(), RomPrefs.env(app, keys))
+        assertEquals(listOf("DROIDDECK_DS_LAYOUT=1", "DROIDDECK_DS_SIZING=0"), RomPrefs.env(app, keys))
         com.droiddeck.launcher.session.SessionPrefs.setOrientation(app, "steam", android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         assertEquals(listOf("DROIDDECK_DS_LAYOUT=1", "DROIDDECK_DS_SIZING=0"), RomPrefs.env(app, keys))
         assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.dsPair(app, keys))

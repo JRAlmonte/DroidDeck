@@ -95,8 +95,9 @@ it. The session follows the orientation setting like any other: sideways until o
 Follow rotation the picture is full width at the top of an upright phone, above the preset's upright controls.
 
 The DS gets such an output when its two screens are the same size: 2:3 for **Top above bottom** and 8:3 for
-**Side by side** (`SessionDisplay.DsPair`). Until a layout is chosen, a phone held upright stacks them and an unfolded
-foldable puts them side by side, so the picture sits above the controls on both (`RomPrefs.default`).
+**Side by side** (`SessionDisplay.DsPair`). Until a layout is chosen, a phone stacks them and an unfolded foldable puts
+them side by side (`RomPrefs.default`): upright the picture sits above the controls, and on a phone held sideways the
+stacked pair sits between the left and right controls, where two screens side by side would run under them.
 
 ## On-screen console presets
 

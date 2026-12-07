@@ -37,11 +37,12 @@ object RomPrefs {
     fun defaultPicturePosition(scope: List<String>, ds: SessionDisplay.DsPair? = null) =
         if (SessionDisplay.gameSize(scope, ds) != null) "top" else "center"
 
-    // Held upright, a phone fits two full-width DS screens only one above the other. An unfolded screen fits them side by side above the controls.
+    // A phone fits two DS screens clear of its controls only one above the other: upright above them, sideways between them.
+    // An unfolded screen fits them side by side above the controls.
     fun default(context: Context, setting: Setting, keys: List<String>): String? = when {
         setting != Setting.DS_LAYOUT || DS_SYSTEM !in keys -> null
         context.resources.configuration.smallestScreenWidthDp >= SessionDisplay.UNFOLDED_MIN_DP -> DS_BESIDE.takeIf { SessionDisplay.foldable(context) }
-        else -> DS_STACKED.takeIf { SessionPrefs.portrait(context, com.droiddeck.launcher.session.SessionService.MODE_RUN) }
+        else -> DS_STACKED
     }
 
     fun dsPair(context: Context, keys: List<String>): SessionDisplay.DsPair? =
