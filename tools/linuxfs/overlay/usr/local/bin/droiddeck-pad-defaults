@@ -2311,6 +2311,41 @@ def rpcs3_firmware():
     print(f"droiddeck-pad-defaults: RPCS3: firmware from the BIOS folder {result} ({pup})")
 
 
+# Flathub releases that crash on start, with the last release that ran. Azahar 2127.1 segfaults or aborts before its
+# window opens, with or without a controller config (azahar-emu/azahar#2929, #2955).
+FLATPAK_HOLDS = {
+    AZAHAR_FLATPAK: ({"2127.1"}, "2126.2", "39d1b884780a727499b59de097ef09aa507b23bd4340205ded4ba2c3b44020c6", "azahar"),
+}
+
+
+def flatpak_version(app_id):
+    folder = os.path.join(HOME, ".local/share/flatpak/app", app_id, "current/active/files/share/metainfo")
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
+        with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as f:
+            found = re.search(r'<release\s[^>]*version="([^"]+)"', f.read())
+        if found:
+            return found.group(1)
+    return None
+
+
+def flatpak_holds():
+    for app_id, (broken, good, commit, program) in FLATPAK_HOLDS.items():
+        version = flatpak_version(app_id)
+        if version not in broken or running(program):
+            continue
+        env = dict(os.environ, FLATPAK_BWRAP=os.environ.get("FLATPAK_BWRAP", "/usr/local/bin/droiddeck-bwrap"))
+        try:
+            out = subprocess.run(["flatpak", "--user", "update", "-y", "--noninteractive", f"--commit={commit}", app_id],
+                                 stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=900, env=env)
+            failure = None if out.returncode == 0 else (out.stderr.strip().splitlines() or [f"exit {out.returncode}"])[-1]
+        except (OSError, subprocess.TimeoutExpired) as e:
+            failure = str(e)
+        if failure or flatpak_version(app_id) != good:
+            print(f"droiddeck-pad-defaults: {app_id}: {version} crashes on start, going back to {good} failed: {failure or flatpak_version(app_id)}")
+        else:
+            print(f"droiddeck-pad-defaults: {app_id}: {version} crashes on start, back to {good}")
+
+
 def emulator_files():
     for step in (switch_files, cemu_keys, retroarch_bios, xemu_files, rpcs3_firmware):
         try:
@@ -2460,7 +2495,7 @@ def game_screen():
 
 
 def run_all():
-    for step in (rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen):
+    for step in (flatpak_holds, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen):
         try:
             step()
         except Exception as e:
