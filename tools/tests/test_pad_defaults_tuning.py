@@ -11,10 +11,13 @@ GEN1 = "Snapdragon 8 Gen 1 (SM8450)"
 
 
 class PadDefaultsTuningTest(unittest.TestCase):
-    def run_script(self, home, soc=None):
+    def run_script(self, home, soc=None, maps=None):
         env = {"PATH": "/usr/bin:/bin", "HOME": str(home)}
         if soc:
             env["DD_SOC_NAME"] = soc
+        if maps is not None:
+            (Path(home) / "maps").write_text(maps)
+            env["DROIDDECK_PROC_MAPS"] = str(Path(home) / "maps")
         return subprocess.run([sys.executable, str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
 
     def section(self, path, name):
@@ -159,6 +162,26 @@ class PadDefaultsTuningTest(unittest.TestCase):
         self.assertIn("Shader Mode: Async Recompiler (multi-threaded)", cfg)
         self.assertIn("Resolution Scale: 150", cfg)
         self.assertEqual("/games/: /root/ROMs/ps3/\n", vfs)
+
+    def test_rpcs3_interprets_on_a_39_bit_address_space_once(self):
+        phone = "5c0a400000-5c0a5a1000 r--p 00000000 fd:2c 4005 /usr/bin/python3\n7ff5792000-7ff57b4000 rw-p 0 00:00 0 [stack]\n"
+        with tempfile.TemporaryDirectory() as home:
+            cfg = Path(home) / ".config/rpcs3/config.yml"
+            cfg.parent.mkdir(parents=True)
+            cfg.write_text("Core:\n  PPU Decoder: Recompiler (LLVM)\n  PPU Threads: 2\nVideo:\n  Resolution Scale: 100\n")
+            out = self.run_script(home, ELITE, phone)
+            text = cfg.read_text()
+            self.assertIn("Core:\n  SPU Decoder: Interpreter (dynamic)\n  PPU Decoder: Interpreter (static)\n  PPU Threads: 2\nVideo:", text)
+            self.assertIn("RPCS3: PPU Decoder Interpreter (static), SPU Decoder Interpreter (dynamic)", out.stdout)
+            cfg.write_text(text.replace("Interpreter (static)", "Recompiler (LLVM)"))
+            self.run_script(home, ELITE, phone)
+            self.assertIn("PPU Decoder: Recompiler (LLVM)", cfg.read_text())
+
+    def test_rpcs3_keeps_its_recompilers_where_the_address_space_holds_them(self):
+        desktop = "55d0c6a00000-55d0c6a21000 r--p 00000000 08:02 1 /usr/bin/python3\n7ffd3e1f2000-7ffd3e213000 rw-p 0 00:00 0 [stack]\n"
+        with tempfile.TemporaryDirectory() as home:
+            self.run_script(home, ELITE, desktop)
+            self.assertNotIn("Decoder", (Path(home) / ".config/rpcs3/config.yml").read_text())
 
     def test_no_linux_store_rpcs3_folder_is_made_while_its_flatpak_is_not_installed(self):
         with tempfile.TemporaryDirectory() as home:

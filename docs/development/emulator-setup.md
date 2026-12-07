@@ -165,10 +165,11 @@ a 39-bit address space.
 Eden and the other yuzu forks start with Player 1 on the keyboard. Their `qt-config.ini`, in `~/.config/<name>` or a
 Flatpak's `~/.var/app/<id>/config/<name>`, gets Player 1 on the pad once, while it still shows the keyboard.
 
-RPCS3 runs no game on a 39-bit address space. Its LLVM memory manager (`MemoryManager1` in `Utilities/JITLLVM.cpp`)
-reserves each block at a hint from 512 GB up and retries until the kernel returns that address, which such a kernel
-never does: the game stays on "Compiling PPU Modules". With both decoders on the interpreter the test game started and
-then failed in its own decompression.
+RPCS3's LLVM memory manager (`MemoryManager1` in `Utilities/JITLLVM.cpp`) reserves each block at a hint from 512 GB up
+and retries until the kernel returns that address, which a 39-bit kernel never does: games stay on "Compiling PPU
+Modules". On such a kernel RPCS3 gets the static PPU interpreter and the dynamic SPU interpreter once, where its
+`config.yml` still has the LLVM recompilers. The static SPU interpreter breaks EDGE zlib ("inflate error (-3)" in Lost
+Dimension). Lost Dimension reaches its title menu this way on a Snapdragon 8 Elite Gen 5.
 
 Rosalie's Mupen GUI maps no controller by itself, so a game shows "NO CONTROLLER" until a profile exists. It gets
 Player 1 on the first gamepad (`[Rosalie's Mupen GUI - Input Plugin Profile 0]`, device "Automatic"): A and X are A and

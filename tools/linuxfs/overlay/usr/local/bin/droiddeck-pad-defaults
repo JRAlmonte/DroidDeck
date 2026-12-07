@@ -1717,9 +1717,52 @@ def tuning_rpcs3_in(d):
     open(marker, "w").close()
 
 
+# RPCS3's LLVM memory manager (Utilities/JITLLVM.cpp) reserves each block at a hint from 512 GB up and retries until the
+# kernel returns that address, which a 39-bit kernel never does: games stay on "Compiling PPU Modules". Its static SPU
+# interpreter breaks EDGE zlib (Lost Dimension: "inflate error (-3)"); the dynamic one does not.
+RPCS3_DECODERS = (("PPU Decoder", "Interpreter (static)"), ("SPU Decoder", "Interpreter (dynamic)"))
+
+
+def rpcs3_decoders():
+    try:
+        if address_bits() > 39:
+            return
+    except (OSError, ValueError, IndexError):
+        return
+    for d in rpcs3_folders():
+        cfg = os.path.join(d, "config.yml")
+        marker = once(cfg, "rpcs3-decoders") if os.path.isfile(cfg) else None
+        if not marker:
+            continue
+        with open(cfg, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+        at = next((i for i, l in enumerate(lines) if l.rstrip() == "Core:"), None)
+        if at is None:
+            lines += ["Core:"]
+            at = len(lines) - 1
+        end = next((i for i in range(at + 1, len(lines)) if lines[i] and not lines[i].startswith(" ")), len(lines))
+        changed = []
+        for key, value in RPCS3_DECODERS:
+            row = next((i for i in range(at + 1, end) if lines[i].strip().startswith(f"{key}:")), None)
+            if row is None:
+                lines.insert(at + 1, f"  {key}: {value}")
+                end += 1
+            elif lines[row].split(":", 1)[1].strip() == "Recompiler (LLVM)":
+                lines[row] = f"  {key}: {value}"
+            else:
+                continue
+            changed.append(f"{key} {value}")
+        if changed:
+            with open(cfg + ".tmp", "w", encoding="utf-8") as f:
+                f.write("\n".join(lines).rstrip("\n") + "\n")
+            os.replace(cfg + ".tmp", cfg)
+            print(f"droiddeck-pad-defaults: RPCS3: {', '.join(changed)} for a 39-bit address space ({cfg})")
+        open(marker, "w").close()
+
+
 def tuning():
     for step in (tuning_duckstation, duckstation_updates, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, tuning_switch_forks,
-                 tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3):
+                 tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3, rpcs3_decoders):
         try:
             step()
         except Exception as e:
