@@ -1400,7 +1400,6 @@
     <string name="content_open_named">فتح %1$s</string>
     <string name="content_games">الألعاب</string>
     <string name="content_choose_roms">اختر مجلد ROMs.</string>
-    <string name="content_retroarch_roms">تصفّح إلى /root/ROMs في RetroArch.</string>
     <string name="content_add_roms">أضف ألعاب %1$s إلى ROMs/%2$s.</string>
     <string name="content_install_named">تثبيت %1$s</string>
     <string name="content_stop_to_install">أوقف الجلسة للتثبيت</string>

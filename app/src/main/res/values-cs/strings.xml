@@ -1386,7 +1386,6 @@
     <string name="content_open_named">Otevřít %1$s</string>
     <string name="content_games">Hry</string>
     <string name="content_choose_roms">Vyberte složku ROMs.</string>
-    <string name="content_retroarch_roms">Přejděte v RetroArchu na /root/ROMs.</string>
     <string name="content_add_roms">Přidejte hry %1$s do ROMs/%2$s.</string>
     <string name="content_install_named">Instalovat %1$s</string>
     <string name="content_stop_to_install">Instalace vyžaduje zastavení relace</string>

@@ -1366,7 +1366,6 @@
     <string name="content_open_named">Buka %1$s</string>
     <string name="content_games">Gim</string>
     <string name="content_choose_roms">Pilih folder ROM.</string>
-    <string name="content_retroarch_roms">Jelajahi ke /root/ROMs di RetroArch.</string>
     <string name="content_add_roms">Tambahkan gim %1$s ke ROMs/%2$s.</string>
     <string name="content_install_named">Instal %1$s</string>
     <string name="content_stop_to_install">Hentikan sesi untuk menginstal</string>

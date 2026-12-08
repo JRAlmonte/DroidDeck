@@ -23,8 +23,11 @@ import com.droiddeck.launcher.input.SecondScreenMode
 /** The launcher as a whole: rail and page, opened on each tab through FrontEndState.navigate. */
 @Composable
 private fun Launcher(tab: String, games: List<com.droiddeck.launcher.frontend.Library.SteamGame> = sampleGames, ready: Boolean = true,
-    emulators: List<com.droiddeck.launcher.frontend.Library.Emulator> = emptyList()) =
-    PreviewHost { FrontEndScreen(sampleState(games = games, navigate = tab, ready = ready, emulators = emulators, romsDir = "/sdcard/ROMs".takeIf { emulators.isNotEmpty() }), sampleActions) }
+    emulators: List<com.droiddeck.launcher.frontend.Library.Emulator> = emptyList(), romsDir: String? = "/sdcard/ROMs".takeIf { emulators.isNotEmpty() }) =
+    PreviewHost { FrontEndScreen(sampleState(games = games, navigate = tab, ready = ready, emulators = emulators, romsDir = romsDir), sampleActions) }
+
+/** A real, empty ROMs folder, so the Files rows can offer Find on phone. */
+private fun emptyRoms(): java.io.File = java.nio.file.Files.createTempDirectory("preview-roms").toFile().apply { java.io.File(this, "psx").mkdirs() }
 
 @DroidDeckPreviews @Composable private fun SteamTabPreview() = Launcher("steam")
 @DroidDeckPreviews @Composable private fun SteamEmptyPreview() = Launcher("steam", games = emptyList())
@@ -175,6 +178,21 @@ internal val previewCases: List<PreviewCase> = listOf(
         Launcher("emu:retroarch", emulators = listOf(many) + sampleEmulators.filter { it.id != "retroarch" })
     },
     PreviewCase("rom-page") { Launcher("rom:duckstation:1", emulators = sampleEmulators) },
+    PreviewCase("emulator-page-missing-bios") { Launcher("emu:duckstation", emulators = sampleEmulators, romsDir = emptyRoms().path) },
+    PreviewCase("rom-page-missing-bios") {
+        val roms = emptyRoms()
+        val duck = com.droiddeck.launcher.frontend.Library.Emulator("duckstation", "DuckStation", "PS1", "/opt/appimages/duckstation.AppImage", true,
+            listOf("Final Fantasy VII", "Vagrant Story").map { com.droiddeck.launcher.frontend.Library.Rom(it, java.io.File(roms, "psx/$it.chd"), "/root/ROMs/psx/$it.chd", "duckstation") })
+        Launcher("rom:duckstation:1", emulators = listOf(duck) + sampleEmulators.filter { it.id != "duckstation" }, romsDir = roms.path)
+    },
+    PreviewCase("emulator-page-empty-hints") {
+        val cemu = com.droiddeck.launcher.frontend.Library.Emulator("cemu", "Cemu", "Wii U", "/opt/appimages/cemu.AppImage", true, emptyList())
+        Launcher("emu:cemu", emulators = listOf(cemu) + sampleEmulators, romsDir = emptyRoms().path)
+    },
+    PreviewCase("emulator-page-retroarch-empty") {
+        val ra = com.droiddeck.launcher.frontend.Library.Emulator("retroarch", "RetroArch", "many systems", "/usr/bin/retroarch", true, emptyList())
+        Launcher("emu:retroarch", emulators = listOf(ra) + sampleEmulators.filter { it.id != "retroarch" }, romsDir = emptyRoms().path)
+    },
     PreviewCase("emulator-page-flathub") { Launcher("emu:flathub-azahar", emulators = sampleEmulators) },
     PreviewCase("emulator-page-linked-app") { Launcher("emu:" + com.droiddeck.launcher.frontend.Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), emulators = sampleEmulators) },
 )

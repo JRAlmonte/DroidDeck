@@ -1378,7 +1378,6 @@
     <string name="content_open_named">Ouvrir %1$s</string>
     <string name="content_games">Jeux</string>
     <string name="content_choose_roms">Sélectionnez un dossier ROM.</string>
-    <string name="content_retroarch_roms">Dans RetroArch, naviguez vers /root/ROMs.</string>
     <string name="content_add_roms">Ajout de %1$s jeux à ROMs/%2$s.</string>
     <string name="content_install_named">Installer %1$s</string>
     <string name="content_stop_to_install">Arrêter la session pour installer</string>

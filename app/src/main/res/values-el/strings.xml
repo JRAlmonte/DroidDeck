@@ -1372,7 +1372,6 @@
     <string name="content_open_named">Άνοιγμα %1$s</string>
     <string name="content_games">Παιχνίδια</string>
     <string name="content_choose_roms">Επιλέξτε έναν φάκελο ROM.</string>
-    <string name="content_retroarch_roms">Μεταβείτε στο /root/ROMs στο RetroArch.</string>
     <string name="content_add_roms">Προσθέστε παιχνίδια %1$s στο ROMs/%2$s.</string>
     <string name="content_install_named">Εγκατάσταση %1$s</string>
     <string name="content_stop_to_install">Διακοπή συνεδρίας για εγκατάσταση</string>

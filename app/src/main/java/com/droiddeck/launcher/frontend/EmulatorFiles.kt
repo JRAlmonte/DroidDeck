@@ -6,8 +6,10 @@ object EmulatorFiles {
     class Need(
         val name: String?, val folders: List<String>, val files: List<String>, val target: String, val firmware: Boolean = false, val inApp: Boolean = false,
         val bios: Boolean = false, val xemuKey: String? = null, val installedAs: String? = null,
+        val match: ((File) -> Boolean)? = null, val inGames: Boolean = false,
     )
 
+    /** [folder] is where the file belongs, relative to the ROMs folder. */
     class Status(val need: Need, val found: Boolean, val installed: Boolean, val folder: String)
 
     private val biosNames = setOf("bios", "firmware")
@@ -61,6 +63,8 @@ object EmulatorFiles {
                     Need(null, xbox, listOf("xbox_hdd.qcow2"), toml, xemuKey = "hdd_path"),
                 )
             }
+            "duckstation" -> listOf(Need("PS1", listOf("psx", "ps1"), emptyList(), "", bios = true, match = { it.length() == 512L shl 10 }))
+            "armsx2" -> listOf(Need("PS2", listOf("ps2"), emptyList(), "", bios = true, match = { it.length() in (4L shl 20)..(8L shl 20) }))
             "cemu" -> listOf(Need("keys.txt", listOf("wiiu", "wii u"), listOf("keys.txt"), "root/.local/share/Cemu"))
             "rpcs3", "rpcs3-flatpak" -> listOf(
                 Need(null, listOf("ps3"), listOf("PS3UPDAT.PUP"), "${config("rpcs3")}/dev_flash/vsh/etc", inApp = flatpak != null || e.id != "rpcs3", installedAs = "version.txt"),
@@ -68,8 +72,10 @@ object EmulatorFiles {
             "retroarch" -> e.plays.mapNotNull { play ->
                 val core = play.runners.firstOrNull { it.key == play.chosen }?.core ?: return@mapNotNull null
                 val system = RetroArchCores.chosen(play.key, RetroArchCores.CHOICE + core) ?: return@mapNotNull null
+                val folders = Library.systemFor(play.key)?.folders ?: listOf(play.key)
+                if (system.core == "fbneo") return@mapNotNull Need(play.name, folders, listOf(NEOGEO), "", bios = true, inGames = true)
                 val files = RetroArchCores.firmware(system) ?: return@mapNotNull null
-                Need(play.name, Library.systemFor(play.key)?.folders ?: listOf(play.key), files, RetroArchCores.SYSTEM_DIR, bios = true)
+                Need(play.name, folders, files, RetroArchCores.SYSTEM_DIR, bios = true)
             }
             else -> emptyList()
         }
@@ -80,9 +86,10 @@ object EmulatorFiles {
             .flatMap { dir -> dir.listFiles { f -> f.isDirectory && f.name.lowercase() in biosNames }.orEmpty().sortedBy { it.name.lowercase() } }
 
     fun status(rootfs: File, romsRoot: File?, e: Library.Emulator): List<Status> = needs(e).map { need ->
-        val held = held(romsRoot, need.folders)
+        val system = romsRoot?.list()?.sorted()?.firstOrNull { it.lowercase() in need.folders } ?: need.folders.first()
+        val held = if (need.inGames) listOfNotNull(romsRoot?.let { File(it, system) }?.takeIf { it.isDirectory }) else held(romsRoot, need.folders)
+        val folder = if (need.inGames) system else held.firstOrNull()?.relativeTo(romsRoot!!)?.path ?: "$system/bios"
         val target = File(rootfs, need.target)
-        val folder = romsRoot?.list()?.sorted()?.firstOrNull { it.lowercase() in need.folders } ?: need.folders.first()
         need.xemuKey?.let { key ->
             val found = held.any { dir -> dir.listFiles().orEmpty().any { it.isFile && xemuKey(it) == key } }
             val set = xemuSetting(target, key)?.let { p ->
@@ -90,9 +97,26 @@ object EmulatorFiles {
             }
             return@map Status(need, found, set?.isFile == true, folder)
         }
+        if (need.target.isEmpty()) {
+            val found = held.any { dir -> dir.listFiles().orEmpty().any { f -> f.isFile && (need.match?.invoke(f) ?: need.files.any { it.equals(f.name, ignoreCase = true) }) } }
+            return@map Status(need, found, false, folder)
+        }
         val found = if (need.firmware) held.any { dir -> dir.listFiles { f -> f.isFile && f.name.lowercase().endsWith(".zip") }.orEmpty().isNotEmpty() }
             else held.any { dir -> need.files.any { File(dir, it).isFile || need.bios && RetroArchCores.heldAs(dir, it) } }
         val installed = if (need.firmware) !target.list().isNullOrEmpty() else (need.installedAs?.let(::listOf) ?: need.files).any { File(target, it).isFile }
         Status(need, found && !need.inApp, installed, folder)
     }
+
+    /** Copies [picked] to where [st] looks for it, under the name the emulator wants when it wants only one. */
+    fun place(romsRoot: File, st: Status, picked: File): File {
+        val dir = File(romsRoot, st.folder).apply { mkdirs() }
+        val name = st.need.files.singleOrNull()?.takeIf { !st.need.firmware } ?: picked.name
+        val out = File(dir, name)
+        val part = File(dir, ".$name.part")
+        picked.inputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+        if (!part.renameTo(out)) { out.delete(); check(part.renameTo(out)) { "could not move $part" } }
+        return out
+    }
+
+    private const val NEOGEO = "neogeo.zip"
 }

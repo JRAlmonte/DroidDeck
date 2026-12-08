@@ -27,6 +27,8 @@ fun RomsDialog(path: String?, onChoose: () -> Unit, onClear: () -> Unit, onDismi
                     stringResource(if (SessionPrefs.mountSharedStorage(LocalContext.current)) R.string.roms_text else R.string.roms_text_unmounted),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.roms_layout), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     path ?: stringResource(R.string.roms_none),

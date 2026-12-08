@@ -1364,7 +1364,6 @@
     <string name="content_open_named">%1$s\'i aç</string>
     <string name="content_games">Oyunlar</string>
     <string name="content_choose_roms">Bir ROM\'lar klasörü seçin.</string>
-    <string name="content_retroarch_roms">RetroArch\'ta /root/ROMs\'a göz atın.</string>
     <string name="content_add_roms">%1$s oyunlarını ROMs/%2$s\'e ekleyin.</string>
     <string name="content_install_named">%1$s\'i yükle</string>
     <string name="content_stop_to_install">Yüklemek için oturumu durdurun</string>

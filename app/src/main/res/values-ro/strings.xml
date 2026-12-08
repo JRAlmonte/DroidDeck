@@ -1379,7 +1379,6 @@
     <string name="content_open_named">Deschide %1$s</string>
     <string name="content_games">Jocuri</string>
     <string name="content_choose_roms">Alege un folder ROMs.</string>
-    <string name="content_retroarch_roms">Navighează la /root/ROMs în RetroArch.</string>
     <string name="content_add_roms">Adaugă jocuri %1$s în ROMs/%2$s.</string>
     <string name="content_install_named">Instalează %1$s</string>
     <string name="content_stop_to_install">Oprește sesiunea pentru a instala</string>

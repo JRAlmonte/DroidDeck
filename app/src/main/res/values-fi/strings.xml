@@ -1372,7 +1372,6 @@
     <string name="content_open_named">Avaa %1$s</string>
     <string name="content_games">Pelit</string>
     <string name="content_choose_roms">Valitse ROM-kansio.</string>
-    <string name="content_retroarch_roms">Selaa kohteeseen /root/ROMs RetroArchissa.</string>
     <string name="content_add_roms">Lisää %1$s-pelit kansioon ROMs/%2$s.</string>
     <string name="content_install_named">Asenna %1$s</string>
     <string name="content_stop_to_install">Lopeta istunto asentaaksesi</string>

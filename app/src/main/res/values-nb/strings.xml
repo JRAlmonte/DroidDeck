@@ -1372,7 +1372,6 @@
     <string name="content_open_named">Åpne %1$s</string>
     <string name="content_games">Spill</string>
     <string name="content_choose_roms">Velg en ROM-mappe.</string>
-    <string name="content_retroarch_roms">Bla til /root/ROMs i RetroArch.</string>
     <string name="content_add_roms">Legg %1$s-spill til i ROMs/%2$s.</string>
     <string name="content_install_named">Installer %1$s</string>
     <string name="content_stop_to_install">Avslutt sesjonen for å installere</string>

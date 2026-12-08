@@ -67,7 +67,7 @@ class EmulatorFilesTest {
         val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(snes, play))
         put(roms, "megacd/bios/bios_CD_E.bin")
         assertEquals(listOf(Triple("Sega CD", true, false)), states(e))
-        assertEquals("megacd", EmulatorFiles.status(rootfs, roms, e).single().folder)
+        assertEquals("megacd/bios", EmulatorFiles.status(rootfs, roms, e).single().folder)
     }
 
     @Test fun aSaturnBiosUnderAnyNameIsFoundByItsChecksum() {
@@ -80,5 +80,42 @@ class EmulatorFilesTest {
         val zeros = "bf619eac0cdf3f68d496ea9344137e8b"
         assertTrue(RetroArchCores.heldAs(File(roms, "saturn/bios"), "mpr-17933.bin", mapOf("mpr-17933.bin" to setOf(zeros))))
         assertFalse(RetroArchCores.heldAs(File(roms, "saturn/bios"), "sega_101.bin", mapOf("mpr-17933.bin" to setOf(zeros))))
+    }
+
+    @Test fun duckStationAndArmsx2FindTheirBiosByItsSizeInTheBiosFolder() {
+        val duck = Library.Emulator("duckstation", "DuckStation", "PS1", "", true, emptyList())
+        val armsx2 = Library.Emulator("armsx2", "ARMSX2", "PS2", "", true, emptyList())
+        assertEquals(listOf(Triple("PS1", false, false)), states(duck))
+        put(roms, "psx/bios/readme.txt")
+        File(roms, "psx/bios/whatever.bin").writeBytes(ByteArray(512 shl 10))
+        assertEquals(listOf(Triple("PS1", true, false)), states(duck))
+        assertEquals("psx/bios", EmulatorFiles.status(rootfs, roms, duck).single().folder)
+        File(roms, "ps2/bios").mkdirs()
+        File(roms, "ps2/bios/small.bin").writeBytes(ByteArray(512 shl 10))
+        assertEquals(listOf(Triple("PS2", false, false)), states(armsx2))
+        File(roms, "ps2/bios/scph39001.bin").writeBytes(ByteArray(4 shl 20))
+        assertEquals(listOf(Triple("PS2", true, false)), states(armsx2))
+    }
+
+    @Test fun fbneoLooksForNeoGeoZipBesideTheGames() {
+        val neo = Library.SystemPlay("neogeomvs", "Neo Geo", listOf(Library.Runner("retroarch:fbneo", "retroarch", "RetroArch", setOf("zip"), "fbneo")), "retroarch:fbneo")
+        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(neo))
+        File(roms, "neogeomvs").mkdirs()
+        val st = EmulatorFiles.status(rootfs, roms, e).single()
+        assertEquals(listOf("neogeomvs", "false"), listOf(st.folder, st.found.toString()))
+        put(roms, "neogeomvs/NeoGeo.zip")
+        assertTrue(EmulatorFiles.status(rootfs, roms, e).single().found)
+    }
+
+    @Test fun aPickedFileLandsWhereTheEmulatorLooksUnderTheNameItWants() {
+        val cemu = Library.Emulator("cemu", "Cemu", "Wii U", "", true, emptyList())
+        val picked = File(Files.createTempDirectory("dl").toFile(), "wiiu keys (1).txt").apply { writeText("k") }
+        val out = EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, cemu).single(), picked)
+        assertEquals(File(roms, "wiiu/bios/keys.txt"), out)
+        assertTrue(EmulatorFiles.status(rootfs, roms, cemu).single().found)
+        val duck = Library.Emulator("duckstation", "DuckStation", "PS1", "", true, emptyList())
+        val bios = File(picked.parentFile, "SCPH-1001.BIN").apply { writeBytes(ByteArray(512 shl 10)) }
+        assertEquals(File(roms, "psx/bios/SCPH-1001.BIN"), EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, duck).single(), bios))
+        assertFalse(File(roms, "psx/bios/.SCPH-1001.BIN.part").exists())
     }
 }

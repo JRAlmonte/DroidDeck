@@ -1366,7 +1366,6 @@
     <string name="content_open_named">%1$sを開く</string>
     <string name="content_games">ゲーム</string>
     <string name="content_choose_roms">ROMフォルダを選択してください。</string>
-    <string name="content_retroarch_roms">RetroArchで /root/ROMs に移動します。</string>
     <string name="content_add_roms">%1$sのゲームを ROMs/%2$s に追加してください。</string>
     <string name="content_install_named">%1$sをインストール</string>
     <string name="content_stop_to_install">セッションを停止してインストール</string>

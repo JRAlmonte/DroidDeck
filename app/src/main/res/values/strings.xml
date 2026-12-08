@@ -1635,7 +1635,7 @@
     <string name="content_open_named">Open %1$s</string>
     <string name="content_games">Games</string>
     <string name="content_choose_roms">Choose a ROMs folder.</string>
-    <string name="content_retroarch_roms">Browse to /root/ROMs in RetroArch.</string>
+    <string name="content_retroarch_folders">Put each system\'s games in its own folder: %1$s.</string>
     <string name="content_add_roms">Add %1$s games to ROMs/%2$s.</string>
     <string name="content_install_named">Install %1$s</string>
     <string name="content_stop_to_install">Stop session to install</string>
@@ -1769,6 +1769,7 @@
     <string name="roms_text">Shows up as /root/ROMs in each session. Internal storage is at /root/Storage.</string>
     <string name="roms_text_unmounted">Shows up as /root/ROMs in each session.</string>
     <string name="roms_none">No folder chosen</string>
+    <string name="roms_layout">Give each system a folder of its own, such as psx, snes or n64. Each emulator\'s page names the folders it reads.</string>
     <string name="roms_applies">Applies next session. SD cards work.</string>
     <string name="roms_choose">Choose folder</string>
     <string name="roms_change">Change folder</string>
@@ -4644,6 +4645,11 @@
     <string name="emu_files_ok">Installed</string>
     <string name="emu_files_ready">Found</string>
     <string name="emu_files_needed">Missing</string>
+    <string name="emu_files_find">Find on phone</string>
+    <string name="emu_files_bios_dump">a %1$s BIOS dump</string>
+    <string name="emu_files_found_in_place">In %1$s.</string>
+    <string name="emu_files_not_included">DroidDeck doesn\'t include these files. Dump them from your own console or search online for them, then tap Find on phone to copy them in.</string>
+    <string name="emu_files_copy_failed">Could not copy that file.</string>
     <string name="emu_settings_scope">Settings for</string>
     <string name="emu_settings_scope_rows">System</string>
     <string name="rom_controls_emulator">In the emulator</string>

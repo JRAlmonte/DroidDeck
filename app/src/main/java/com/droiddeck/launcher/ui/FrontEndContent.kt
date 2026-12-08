@@ -366,8 +366,11 @@ private fun Content(
                         if (e.games.isEmpty()) Rise(5) {
                             Note(
                                 if (s.romsDir == null) stringResource(R.string.content_choose_roms)
-                                else if (e.id == "retroarch") stringResource(R.string.content_retroarch_roms)
-                                else stringResource(R.string.content_add_roms, e.system, e.system.substringBefore(' ')),
+                                else if (e.id == "retroarch") stringResource(
+                                    R.string.content_retroarch_folders,
+                                    com.droiddeck.launcher.frontend.RetroArchCores.systems.joinToString(", ") { "ROMs/" + it.folders.first() },
+                                )
+                                else stringResource(R.string.content_add_roms, e.system, romsFolder(e)),
                             )
                         }
                         else Rise(5, Modifier.fillMaxWidth()) {
@@ -452,6 +455,7 @@ private fun Content(
                             if (g.art != null && !narrow) Poster(g.art, g.name, Modifier.width(detailPosterWidth))
                         }
                     }
+                    if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(3) { EmulatorFilesGroup(e, s, g) }
                     Rise(3) { RomSettingsGroup(e, g, a) }
                     val others = e.games.filter { it !== g }
                     if (others.isNotEmpty()) {
@@ -626,3 +630,7 @@ private fun systemLabel(e: Library.Emulator): String =
     if (e.systemRes != 0) stringResource(e.systemRes) else e.system.replaceFirstChar { it.uppercase() }
 
 private fun romSystem(rom: Library.Rom): String = rom.hostPath.parentFile?.name.orEmpty()
+
+private fun romsFolder(e: com.droiddeck.launcher.frontend.Library.Emulator): String =
+    e.plays.firstOrNull()?.key ?: com.droiddeck.launcher.frontend.Library.systems.firstOrNull { it.name == e.system }?.folders?.first()
+        ?: e.system.lowercase().filter { it.isLetterOrDigit() }

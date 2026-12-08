@@ -1372,7 +1372,6 @@
     <string name="content_open_named">%1$s megnyitása</string>
     <string name="content_games">Játékok</string>
     <string name="content_choose_roms">Válasszon ROMs mappát.</string>
-    <string name="content_retroarch_roms">Tallózzon a /root/ROMs mappához a RetroArchban.</string>
     <string name="content_add_roms">Adjon hozzá %1$s játékokat ide: ROMs/%2$s.</string>
     <string name="content_install_named">%1$s telepítése</string>
     <string name="content_stop_to_install">Állítsa le a munkamenetet a telepítéshez</string>

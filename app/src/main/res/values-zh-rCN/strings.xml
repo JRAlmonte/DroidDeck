@@ -1449,7 +1449,6 @@
     <string name="content_open_named">打开 %1$s</string>
     <string name="content_games">游戏</string>
     <string name="content_choose_roms">选择 ROM 文件夹。</string>
-    <string name="content_retroarch_roms">在 RetroArch 中浏览到 /root/ROMs。</string>
     <string name="content_add_roms">把 %1$s 游戏添加到 ROMs/%2$s。</string>
     <string name="content_install_named">安装 %1$s</string>
     <string name="content_stop_to_install">停止会话后才能安装</string>

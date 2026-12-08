@@ -1386,7 +1386,6 @@
     <string name="content_open_named">Відкрити %1$s</string>
     <string name="content_games">Ігри</string>
     <string name="content_choose_roms">Виберіть папку ROMs.</string>
-    <string name="content_retroarch_roms">Перейдіть до /root/ROMs у RetroArch.</string>
     <string name="content_add_roms">Додайте ігри %1$s у ROMs/%2$s.</string>
     <string name="content_install_named">Установити %1$s</string>
     <string name="content_stop_to_install">Завершіть сеанс, щоб установити</string>

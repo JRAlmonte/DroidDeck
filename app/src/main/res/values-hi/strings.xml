@@ -1372,7 +1372,6 @@
     <string name="content_open_named">%1$s खोलें</string>
     <string name="content_games">गेम</string>
     <string name="content_choose_roms">ROM फ़ोल्डर चुनें।</string>
-    <string name="content_retroarch_roms">RetroArch में /root/ROMs तक ब्राउज़ करें।</string>
     <string name="content_add_roms">%1$s गेम ROMs/%2$s में जोड़ें।</string>
     <string name="content_install_named">%1$s इंस्टॉल करें</string>
     <string name="content_stop_to_install">इंस्टॉल करने के लिए सेशन बंद करें</string>
