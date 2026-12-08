@@ -60,7 +60,9 @@ object OnScreenLayout {
         val generated = matched || PadKit.forOverlay(context, layout) != null && stored.any(::isGamepad) &&
             (dock != null || upright && layout.aspect >= 1f || !upright && layout.aspect > 0f && layout.aspect < 1f)
         val gamepad = if (generated) stored.filter(::isGamepad) else emptyList()
-        val others = fit(stored.filterNot { generated && isGamepad(it) || dock != null && it.alwaysShown }, reference.first, reference.second, width, height, safe)
+        val kept = stored.filterNot { generated && isGamepad(it) || dock != null && it.alwaysShown }
+        val others = if (dock == null && upright && width > height) fitBeside(kept, reference.first, reference.second, width, height, safe)
+            else fit(kept, reference.first, reference.second, width, height, safe)
         val regenerated = when {
             gamepad.isEmpty() -> emptyList()
             dock != null -> generator.dock(gamepad, dock.portrait, dock.grips, dock.left, dock.right)
@@ -287,6 +289,14 @@ object OnScreenLayout {
             val top = anchor(e.y, e.height, referenceHeight, h, scale).coerceIn(safe.top.toFloat(), max(safe.top.toFloat(), h - safe.bottom - eh))
             e.copy(x = left / w, y = top / h, width = ew / w, height = eh / h).bounded()
         }
+    }
+
+    // An upright arrangement on a screen held sideways meets the camera cutout on a side edge. Keeping each control clear
+    // of it on its own pushes an edge control onto its neighbour, so the whole arrangement is fitted beside the cutout.
+    private fun fitBeside(elements: List<InputSurfaceElement>, referenceWidth: Float, referenceHeight: Float, width: Int, height: Int, safe: Rect): List<InputSurfaceElement> {
+        val inner = (width - safe.left - safe.right).coerceAtLeast(1)
+        return fit(elements, referenceWidth, referenceHeight, inner, height, Rect(0, safe.top, 0, safe.bottom))
+            .map { it.copy(x = (it.x * inner + safe.left) / width, width = it.width * inner / width) }
     }
 
     private fun cluster(elements: List<InputSurfaceElement>, aspect: Float, width: Int, height: Int, safe: Rect): List<InputSurfaceElement> {

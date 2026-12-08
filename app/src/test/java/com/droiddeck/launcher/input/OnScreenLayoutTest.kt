@@ -96,6 +96,24 @@ class OnScreenLayoutTest {
         assertEquals(listOf(sideways.y), OnScreenLayout.oriented(edited, 2208, 1840).elements.map { it.y })
     }
 
+    @Test fun aSideCutoutMovesAnUprightArrangementWithoutPushingControlsTogether() {
+        SessionPrefs.setSteamController(context, SessionPrefs.CONTROLLER_NONE)
+        val edge = InputSurfaceElement(InputControl.LT, .015f, .04f, .15f, .05f)
+        val next = InputSurfaceElement(InputControl.LB, .19f, .04f, .12f, .05f)
+        val far = InputSurfaceElement(InputControl.RT, .835f, .04f, .15f, .05f)
+        val sideways = listOf(edge, next, far).map { it.copy(y = .5f) }
+        val layout = SavedInputLayout("custom", "Custom", sideways, aspect = 2400f / 1080, rotated = listOf(edge, next, far), rotatedAspect = .45f)
+        val (w, h) = 2352 to 2172
+        val clear = OnScreenLayout.elements(context, layout, w, h, Rect()).associate { it.control to px(it, w, h) }
+        val cut = OnScreenLayout.elements(context, layout, w, h, Rect(113, 0, 0, 0)).associate { it.control to px(it, w, h) }
+        assertEquals(113f, cut.getValue(InputControl.LT)[0] - clear.getValue(InputControl.LT)[0], 1f)
+        assertEquals(113f, cut.getValue(InputControl.LB)[0] - clear.getValue(InputControl.LB)[0], 1f)
+        assertTrue(cut.getValue(InputControl.LT).let { it[0] + it[2] } < cut.getValue(InputControl.LB)[0])
+        assertEquals(clear.getValue(InputControl.RT)[0], cut.getValue(InputControl.RT)[0], 1f)
+        val wide = OnScreenLayout.elements(context, layout, 2400, 1080, Rect(113, 0, 0, 0)).associate { it.control to px(it, 2400, 1080) }
+        assertEquals(.5f * 1080, wide.getValue(InputControl.LT)[1], 1f)
+    }
+
     @Test fun theBuiltInGamepadIsRegeneratedForEverySizeWithoutStretching() {
         SessionPrefs.setSteamController(context, SessionPrefs.CONTROLLER_NONE)
         val layout = gamepad()
