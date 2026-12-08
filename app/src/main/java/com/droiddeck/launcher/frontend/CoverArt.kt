@@ -18,6 +18,9 @@ object CoverArt {
     private const val INDEX_TTL_MS = 14L * 24 * 3600 * 1000
     private const val MAX_PER_PASS = 40
 
+    // Tried before the name list, which costs GitHub API calls (60 an hour for each network address).
+    private val REGIONS = listOf("USA", "USA, Europe", "World", "Europe", "Japan", "Japan, USA")
+
     private val collections = mapOf(
         "rpcs3" to listOf("Sony_-_PlayStation_3"),
         "armsx2" to listOf("Sony_-_PlayStation_2"),
@@ -51,8 +54,15 @@ object CoverArt {
     private fun wanted(context: Context, rom: Library.Rom): Boolean {
         if (rom.art != null || cached(context, rom) != null || collectionsOf(rom).isEmpty()) return false
         val miss = missFile(context, rom)
+        if (rom.emulatorId == "retroarch" && miss.isFile && miss.lastModified() < updatedAt(context)) return true
         return !(miss.isFile && System.currentTimeMillis() - miss.lastModified() < MISS_RETRY_MS)
     }
+
+    @Volatile private var updated: Long? = null
+
+    private fun updatedAt(context: Context): Long = updated ?: runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    }.getOrDefault(0L).also { updated = it }
 
     fun fetchMissing(context: Context, roms: List<Library.Rom>): Boolean {
         var found = false
@@ -87,6 +97,8 @@ object CoverArt {
         for (collection in collectionsOf(rom)) {
             val exact = thumbnailUrl(collection, name)
             if (exists(exact)) return exact
+            if (rom.emulatorId == "retroarch" && !arcade && tags(name).isEmpty())
+                REGIONS.firstNotNullOfOrNull { thumbnailUrl(collection, "$name ($it)").takeIf(::exists) }?.let { return it }
             nearest(name, names(context, collection))?.let { return thumbnailUrl(collection, it) }
         }
         return when (rom.emulatorId) {
