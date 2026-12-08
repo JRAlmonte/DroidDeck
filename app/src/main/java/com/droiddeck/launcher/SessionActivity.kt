@@ -3430,11 +3430,17 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         val program = intent.getStringExtra(SessionService.EXTRA_PROGRAM)
         val run = intent.getStringExtra(SessionService.EXTRA_MODE) == SessionService.MODE_RUN
         val scope = romScope()
-        val game = com.droiddeck.launcher.session.SessionDisplay.gameSize(scope, com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope))
+        val game = com.droiddeck.launcher.session.SessionDisplay.gameSize(scope, dsPair(scope))
         return if (run && game != null && !SessionPrefs.resolutionChosen(this, mode, portrait)) "${game.first}x${game.second}"
         else if (run && Library.drawsAtPanel(program) && !SessionPrefs.resolutionChosen(this, mode, portrait))
             com.droiddeck.launcher.session.SessionDisplay.MATCH_SCREEN
         else SessionPrefs.resolutionChoice(this, mode, com.droiddeck.launcher.session.SessionDisplay.panelSize(this), portrait)
+    }
+
+    // melonDS keeps the arrangement it started with, so a fold or a turn during a game must not reshape the output.
+    private fun dsPair(scope: List<String>): com.droiddeck.launcher.session.SessionDisplay.DsPair? {
+        startedDsPair?.takeIf { SessionState.running && it.first == scope }?.let { return it.second }
+        return com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope).also { startedDsPair = scope to it }
     }
 
     private fun refreshHz(): Float = refreshHz(null)
@@ -7633,6 +7639,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         private const val BTN_EXTRA = 0x114
         private val USB_MOUSE_BUTTONS = intArrayOf(PointerGestures.BTN_LEFT, PointerGestures.BTN_RIGHT, PointerGestures.BTN_MIDDLE, BTN_SIDE, BTN_EXTRA)
         private const val POINTER_CAPTURE_GRANT_MS = 500L
+        private var startedDsPair: Pair<List<String>, com.droiddeck.launcher.session.SessionDisplay.DsPair?>? = null
         private const val DESKTOP_GRAB_TAP_MS = 500L
         private const val DESKTOP_GRAB_MAX_TAPS = 8
         private const val DESKTOP_GRAB_RETRY_MS = 30_000L
