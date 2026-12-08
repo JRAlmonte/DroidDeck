@@ -9,12 +9,12 @@ class RetroArchCoresTest {
     private val snes9x = "/usr/lib/aarch64-linux-gnu/libretro/snes9x_libretro.so"
 
     @Test fun aSystemWhoseCoreIsNotInstalledIsNotListed() {
-        for (folder in listOf("n64", "dc", "psx")) assertNull(folder, RetroArchCores.forFolder(folder))
+        for (folder in listOf("dc", "psx")) assertNull(folder, RetroArchCores.forFolder(folder))
     }
 
     @Test fun arcadeAndAtariFoldersPickTheirBuildbotCores() {
         for ((folder, core) in listOf("arcade" to "fbneo", "neogeomvs" to "fbneo", "neogeo" to "fbneo", "atari2600" to "stella",
-                "atari5200" to "atari800", "atari7800" to "prosystem", "jaguar" to "virtualjaguar", "saturn" to "mednafen_saturn"))
+                "atari5200" to "atari800", "atari7800" to "prosystem", "jaguar" to "virtualjaguar", "saturn" to "mednafen_saturn", "n64" to "mupen64plus_next"))
             assertEquals(folder, core, RetroArchCores.forFolder(folder)?.core)
         assertEquals("mednafen_saturn", RetroArchCores.chosen("saturn", "retroarch:mednafen_saturn")?.core)
         assertNull(RetroArchCores.chosen("saturn", "retroarch:yabasanshiro"))

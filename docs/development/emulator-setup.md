@@ -33,7 +33,7 @@ set to `none` turns a known one off. The app's page has **Plays games of** for b
 | `azahar` | 3DS | `3ds`, `n3ds`, `new-nintendo-3ds` | `org.azahar_emu.Azahar` | none |
 | `flycast` | Dreamcast | `dreamcast`, `dc` | `org.flycast.Flycast` | none |
 | `rmg` | N64 | `n64` | `com.github.Rosalie241.RMG` | `--nogui -q` |
-| `simple64` | N64 | `n64` | `io.github.simple64.simple64` | `--nogui` |
+| `simple64` (no Get card: end-of-life on Flathub) | N64 | `n64` | `io.github.simple64.simple64` | `--nogui` |
 | `rpcs3-flatpak` | PS3 | `ps3` | `net.rpcs3.RPCS3` | `--no-gui` |
 | `xemu` | Xbox | `xbox` | `app.xemu.xemu` | `-dvd_path` |
 

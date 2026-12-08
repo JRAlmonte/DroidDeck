@@ -158,7 +158,7 @@ class LibraryRomScanTest {
 
     @Test fun flathubEmulatorsNotInstalledAreOfferedOnce() {
         val offers = Library.emulators(app) { true }.filter { it.flatpak != null }
-        assertEquals(listOf("Ryujinx", "Eden", "Azahar", "Flycast", "Rosalie's Mupen GUI", "simple64", "xemu"), offers.map { it.name })
+        assertEquals(listOf("Ryujinx", "Eden", "Azahar", "Flycast", "Rosalie's Mupen GUI", "xemu"), offers.map { it.name })
         assertEquals(listOf(false), offers.map { it.installed }.distinct())
         val withAzahar = Library.emulators(app, listOf(flatpak("org.azahar_emu.Azahar", "Azahar"))) { true }
         assertEquals(listOf(true), withAzahar.filter { it.name == "Azahar" }.map { it.installed })

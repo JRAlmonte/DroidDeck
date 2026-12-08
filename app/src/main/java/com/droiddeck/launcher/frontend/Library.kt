@@ -445,7 +445,7 @@ object Library {
     private fun gameTitle(f: File) = displayTitle(f.nameWithoutExtension.removeSuffix(".dec"))
 
     private fun flathubOffers(linked: List<AppEmulator>): List<Emulator> =
-        EmulatorCatalog.all.filter { entry -> linked.none { it.catalogId == entry.id } && specs.none { it.name.equals(entry.name, ignoreCase = true) } }
+        EmulatorCatalog.all.filter { entry -> entry.offered && linked.none { it.catalogId == entry.id } && specs.none { it.name.equals(entry.name, ignoreCase = true) } }
             .map { Emulator("flathub-${it.id}", it.name, it.system, "", false, emptyList(), icon = com.droiddeck.launcher.store.FlathubApi.iconUrl(it.flatpak), flatpak = it.flatpak) }
 
     class RomSystem(val name: String, val folders: List<String>, val exts: Set<String>)

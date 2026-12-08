@@ -26,14 +26,15 @@ core that plays it and the libretro-thumbnails collection its covers come from.
 | Atari 5200 | `atari5200` | `atari800` |
 | Atari 7800 | `atari7800` | `prosystem` |
 | Jaguar | `jaguar`, `atarijaguar` | `virtualjaguar` |
+| N64 | `n64` | `mupen64plus_next` |
 | Saturn | `saturn` | `mednafen_saturn` |
 
 Only cores the Emulators package installs are listed. Most come from Ubuntu. Ubuntu has no libretro build of FBNeo,
-Stella, ProSystem, atari800, Virtual Jaguar or Beetle Saturn, so `droiddeck-emulators` downloads their aarch64 builds from the libretro buildbot
+Stella, ProSystem, atari800, Virtual Jaguar, Beetle Saturn, Mupen64Plus-Next or melonDS DS, so `droiddeck-emulators` downloads their aarch64 builds from the libretro buildbot
 (`nightly/linux/aarch64/latest/<core>_libretro.so.zip`). It checks that each is an aarch64 ELF library, installs it into
-`CORES_DIR` and fails the install if one is missing. An install from before these cores were added gets them when the
-Emulators package is installed again. `alternatives` adds `sameboy` (Game Boy, Game Boy
-Color), `desmume` (DS), and `mednafen_psx` (PS1); RetroArch lists those systems' games too, and where it has two cores
+`CORES_DIR` and fails the install if one is missing. An install from before a core was added runs the script again the next time the app
+starts (`DesktopCatalog.completeEmulators`). `alternatives` adds `sameboy` (Game Boy, Game Boy
+Color), `melondsds` (DS; Ubuntu's older DeSmuME is no longer installed), and `mednafen_psx` (PS1); RetroArch lists those systems' games too, and where it has two cores
 for a system its page picks one (see `emulator-setup.md`), stored as `retroarch:<core>`. Ubuntu's `bsnes_mercury_performance` is not installed: it
 stops with an illegal instruction at its first frame on a Snapdragon 8 Elite Gen 5.
 
@@ -56,6 +57,9 @@ Gen 5. The buildbot's YabaSanshiro asks for a desktop OpenGL context, which Ubun
 refuses, so it is not installed. Beetle Saturn reads `mpr-17933.bin` (US/EU) and `sega_101.bin` (Japan); a Saturn BIOS
 in the system's BIOS folder is recognised by its MD5 under any name (`RetroArchCores.heldAs`, and the copy in
 `droiddeck-pad-defaults`).
+Mupen64Plus-Next asks for desktop OpenGL in its default renderer, so `droiddeck-pad-defaults` gives it a core override
+with `video_driver = "vulkan"` and, once, its paraLLEl RDP and RSP (`retroarch_n64`); a renderer chosen later in the
+core's options is kept. melonDS DS draws in software and needs no change.
 Virtual Jaguar needs no BIOS. The atari800 core starts 5200 games with Atari's `5200.rom` when
 it is in the system folder and with its built-in AltirraOS otherwise.
 

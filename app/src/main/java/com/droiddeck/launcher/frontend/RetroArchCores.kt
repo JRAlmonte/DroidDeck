@@ -36,13 +36,14 @@ object RetroArchCores {
         System("Atari 5200", listOf("atari5200"), setOf("a52", "bin", "zip", "7z"), "atari800", "Atari_-_5200"),
         System("Atari 7800", listOf("atari7800"), setOf("a78", "bin", "zip", "7z"), "prosystem", "Atari_-_7800"),
         System("Jaguar", listOf("jaguar", "atarijaguar"), setOf("j64", "jag", "rom", "abs", "cof", "prg", "zip", "7z"), "virtualjaguar", "Atari_-_Jaguar"),
+        System("N64", listOf("n64"), setOf("z64", "n64", "v64", "zip", "7z"), "mupen64plus_next", "Nintendo_-_Nintendo_64"),
         System("Saturn", listOf("saturn"), setOf("cue", "ccd", "chd", "toc", "m3u"), "mednafen_saturn", "Sega_-_Saturn"),
     )
 
     val alternatives = listOf(
         System("Game Boy", listOf("gb"), setOf("gb"), "sameboy"),
         System("Game Boy Color", listOf("gbc"), setOf("gbc", "gb"), "sameboy"),
-        System("DS", listOf("ds", "nds"), setOf("nds"), "desmume", "Nintendo_-_Nintendo_DS"),
+        System("DS", listOf("ds", "nds"), setOf("nds"), "melondsds", "Nintendo_-_Nintendo_DS"),
         System("PS1", listOf("ps1", "psx"), setOf("cue", "chd", "m3u", "pbp", "ccd"), "mednafen_psx", "Sony_-_PlayStation"),
     )
 

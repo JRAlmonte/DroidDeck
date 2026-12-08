@@ -1077,6 +1077,36 @@ def retroarch():
         print(f"droiddeck-pad-defaults: RetroArch: controller driver, packaged paths and BIOS folder ({cfg})")
 
 
+
+# Ubuntu's RetroArch is built for OpenGL ES; the buildbot's Mupen64Plus-Next asks for desktop GL and fails to load, so
+# it runs on its Vulkan renderer (paraLLEl RDP and RSP) instead.
+N64_PARALLEL = {"mupen64plus-rdp-plugin": "parallel", "mupen64plus-rsp-plugin": "parallel"}
+
+
+def retroarch_n64():
+    d = os.path.join(CONFIG, "retroarch/config/Mupen64Plus-Next")
+    seed(os.path.join(d, "Mupen64Plus-Next.cfg"), 'video_driver = "vulkan"\n', "RetroArch N64", "Vulkan, which the core needs here")
+    opt = os.path.join(d, "Mupen64Plus-Next.opt")
+    marker = os.path.join(d, ".droiddeck-parallel")
+    if os.path.exists(marker):
+        return
+    text = "".join(f'{k} = "{v}"\n' for k, v in N64_PARALLEL.items())
+    if not seed(opt, text, "RetroArch N64", "paraLLEl renderer"):
+        with open(opt, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+        seen = set()
+        for i, line in enumerate(lines):
+            key, value = cfg_value(line)
+            if key in N64_PARALLEL:
+                seen.add(key)
+                lines[i] = f'{key} = "{N64_PARALLEL[key]}"'
+        lines += [f'{k} = "{v}"' for k, v in N64_PARALLEL.items() if k not in seen]
+        with open(opt + ".tmp", "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        os.replace(opt + ".tmp", opt)
+        print(f"droiddeck-pad-defaults: RetroArch N64: paraLLEl renderer ({opt})")
+    open(marker, "w").close()
+
 SWITCH_PAD = "engine:sdl,port:0,guid:030000005e0400008e02000010010000,"
 SWITCH_PLAYER1 = {
     "button_a": "button:1", "button_b": "button:0", "button_x": "button:3", "button_y": "button:2",
@@ -2551,7 +2581,7 @@ def game_screen():
 
 
 def run_all():
-    for step in (flatpak_holds, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen):
+    for step in (flatpak_holds, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen):
         try:
             step()
         except Exception as e:

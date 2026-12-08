@@ -235,3 +235,29 @@ class RetroArchDefaults(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RetroArchN64(RetroArchDefaults):
+    def n64(self, name):
+        return self.config_home / "retroarch/config/Mupen64Plus-Next" / name
+
+    def test_mupen64plus_next_runs_on_vulkan_and_parallel(self):
+        self.run_script()
+        self.assertEqual('video_driver = "vulkan"\n', self.n64("Mupen64Plus-Next.cfg").read_text())
+        opt = self.n64("Mupen64Plus-Next.opt").read_text()
+        self.assertIn('mupen64plus-rdp-plugin = "parallel"', opt)
+        self.assertIn('mupen64plus-rsp-plugin = "parallel"', opt)
+
+    def test_an_existing_option_file_switches_once_and_then_keeps_the_users_choice(self):
+        opt = self.n64("Mupen64Plus-Next.opt")
+        opt.parent.mkdir(parents=True)
+        opt.write_text('mupen64plus-cpucore = "dynamic_recompiler"\nmupen64plus-rdp-plugin = "gliden64"\nmupen64plus-rsp-plugin = "hle"\n')
+        self.run_script()
+        text = opt.read_text()
+        self.assertIn('mupen64plus-cpucore = "dynamic_recompiler"', text)
+        self.assertIn('mupen64plus-rdp-plugin = "parallel"', text)
+        self.assertIn('mupen64plus-rsp-plugin = "parallel"', text)
+        opt.write_text('mupen64plus-rdp-plugin = "angrylion"\n')
+        self.run_script()
+        self.assertEqual('mupen64plus-rdp-plugin = "angrylion"\n', opt.read_text())
+

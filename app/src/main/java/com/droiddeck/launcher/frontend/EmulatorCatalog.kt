@@ -6,12 +6,14 @@ object EmulatorCatalog {
     class Entry(
         val id: String, val name: String, val system: String, val folders: List<String>, val exts: Set<String>,
         val flatpak: String, private val match: Regex, val romArgs: List<String> = emptyList(), val userCommand: String? = null,
+        val offered: Boolean = true,
     ) {
         fun matches(appId: String, appName: String): Boolean = match.containsMatchIn(appId) || match.containsMatchIn(appName)
     }
 
     private val SWITCH = setOf("nsp", "xci", "nca", "nro", "nso")
 
+    // simple64 is end-of-life on Flathub and its source is gone: an installed one still plays, no new installs.
     val all = listOf(
         Entry("ryujinx", "Ryujinx", "Switch", listOf("switch"), SWITCH, "io.github.ryubing.Ryujinx", Regex("(?i)ryujinx|ryubing"), listOf("--fullscreen"),
             userCommand = "ryujinx-wrapper"),
@@ -21,7 +23,8 @@ object EmulatorCatalog {
         Entry("flycast", "Flycast", "Dreamcast", listOf("dreamcast", "dc"), setOf("cdi", "chd", "cue", "gdi", "m3u"), "org.flycast.Flycast", Regex("(?i)flycast")),
         Entry("rmg", "Rosalie's Mupen GUI", "N64", listOf("n64"), setOf("z64", "n64", "v64", "ndd"), "com.github.Rosalie241.RMG",
             Regex("(?i)\\bRMG\\b|rosalie"), listOf("--nogui", "-q")),
-        Entry("simple64", "simple64", "N64", listOf("n64"), setOf("z64", "n64", "v64"), "io.github.simple64.simple64", Regex("(?i)simple64"), listOf("--nogui")),
+        Entry("simple64", "simple64", "N64", listOf("n64"), setOf("z64", "n64", "v64"), "io.github.simple64.simple64", Regex("(?i)simple64"), listOf("--nogui"),
+            offered = false),
         Entry("rpcs3-flatpak", "RPCS3", "PS3", listOf("ps3"), setOf("iso"), "net.rpcs3.RPCS3", Regex("(?i)rpcs3"), listOf("--no-gui")),
         Entry("ppsspp-flatpak", "PPSSPP", "PSP", listOf("psp"), setOf("iso", "cso", "pbp", "chd"), "org.ppsspp.PPSSPP", Regex("(?i)ppsspp")),
         Entry("xemu", "xemu", "Xbox", listOf("xbox"), setOf("iso", "xiso"), "app.xemu.xemu", Regex("(?i)xemu"), listOf("-dvd_path")),
