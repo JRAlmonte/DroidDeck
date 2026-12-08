@@ -368,7 +368,7 @@ private fun Content(
                                 if (s.romsDir == null) stringResource(R.string.content_choose_roms)
                                 else if (e.id == "retroarch") stringResource(
                                     R.string.content_retroarch_folders,
-                                    com.droiddeck.launcher.frontend.RetroArchCores.systems.joinToString(", ") { "ROMs/" + it.folders.first() },
+                                    com.droiddeck.launcher.frontend.RetroArchCores.systems.joinToString(", ") { it.folders.first() },
                                 )
                                 else stringResource(R.string.content_add_roms, e.system, romsFolder(e)),
                             )
