@@ -18,7 +18,8 @@ class RomScopeTest {
         val args = Library.launchArgs("duckstation", "/root/ROMs/psx/Doom.chd")
         assertEquals(RomScope("rom:psx/Doom.chd", "system:ps1"), RomScope.of("/opt/appimages/duckstation.AppImage", args))
         val dolphin = Library.launchArgs("dolphin", "/root/ROMs/wii/Game.rvz")
-        assertEquals("system:gc", RomScope.of("/opt/appimages/dolphin.AppImage", dolphin)?.system)
+        assertEquals("system:wii", RomScope.of("/opt/appimages/dolphin.AppImage", dolphin)?.system)
+        assertEquals("system:gc", RomScope.forGame("/root/ROMs/ngc/Game.rvz").system)
     }
 
     @Test fun aGameOutsideTheRomFoldersTakesItsEmulatorsSystem() {

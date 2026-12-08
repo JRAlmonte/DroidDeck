@@ -245,7 +245,7 @@ private fun RomProblem(title: Int, message: String, onDismiss: () -> Unit) {
         confirmButton = { PadTextButton(onClick = onDismiss) { Text(stringResource(R.string.common_ok)) } })
 }
 
-private fun scopeName(key: String) = if (key.startsWith("system:")) key.removePrefix("system:").let { Library.systemFor(it)?.name ?: it.uppercase() }
+private fun scopeName(key: String) = if (key.startsWith("system:")) key.removePrefix("system:").let { Library.systemName(it) ?: it.uppercase() }
     else key.substringAfterLast('/').substringBeforeLast('.').take(60)
 
 private fun settingLabel(setting: Setting): Int = when (setting) {

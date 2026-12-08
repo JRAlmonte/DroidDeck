@@ -88,7 +88,7 @@ object SessionDisplay {
     // Each one-screen system's picture shape, by its "system:" scope; the DS and 3DS keep the session's own output, and so
     // does arcade, whose games are wide or upright.
     private val GAME_ASPECTS: Map<String, Pair<Int, Int>> = buildMap {
-        for (folder in listOf("switch", "ps3", "wiiu", "psp")) put(folder, 16 to 9)
+        for (folder in listOf("switch", "ps3", "wiiu", "wii", "psp")) put(folder, 16 to 9)
         for (folder in listOf("ps1", "ps2", "gc", "n64", "dreamcast", "xbox", "nes", "snes", "genesis", "mastersystem",
             "sg1000", "pcengine", "segacd", "pcenginecd", "neogeomvs", "atari2600", "atari5200", "atari7800", "jaguar", "saturn")) put(folder, 4 to 3)
         put("gba", 3 to 2)

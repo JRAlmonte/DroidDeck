@@ -506,7 +506,13 @@ object Library {
         return systemAliases.firstOrNull { name in it }?.first() ?: name
     }
 
-    private val systemAliases: List<List<String>> by lazy { systems.map { it.folders } }
+    // Dolphin plays both, but Wii games take a Wii Remote and a wide picture, so they keep settings of their own.
+    private val systemAliases: List<List<String>> by lazy {
+        systems.flatMap { s -> if (WII in s.folders) listOf(s.folders - WII, listOf(WII)) else listOf(s.folders) }
+    }
+    private const val WII = "wii"
+
+    fun systemName(key: String): String? = if (key == WII) "Wii" else systemFor(key)?.name
 
     fun systemOfProgram(program: String?): String? = specs.firstOrNull { it.program == program }?.folders?.firstOrNull()
 

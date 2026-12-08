@@ -103,5 +103,5 @@ private const val INHERIT = "inherit"
 @Composable
 internal fun scopeLabel(key: String): String =
     if (key.startsWith("system:")) key.removePrefix("system:").let { folder ->
-        stringResource(R.string.input_scope_system, com.droiddeck.launcher.frontend.Library.systemFor(folder)?.name ?: folder.uppercase())
+        stringResource(R.string.input_scope_system, com.droiddeck.launcher.frontend.Library.systemName(folder) ?: folder.uppercase())
     } else stringResource(R.string.input_scope_game)

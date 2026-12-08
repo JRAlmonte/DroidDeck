@@ -164,6 +164,7 @@ ARCADE_FILL = {"1": "#D8303A", "2": "#E8B923", "5": "#2E9C4B", "3": "#2B55C4", "
 JAGUAR_FACE = (("x", "C"), ("a", "B"), ("b", "A"))
 SATURN_FACE = (("a", "A", -0.105, 0.085, 0.1), ("b", "B", 0, 0.05, 0.1), ("rb", "C", 0.105, 0.03, 0.1),
                ("x", "X", -0.12, -0.035, 0.08), ("y", "Y", -0.025, -0.07, 0.08), ("lb", "Z", 0.075, -0.09, 0.08))
+WS_Y = (("rt", "Y1", 0, -1), ("rb", "Y2", 1, 0), ("lt", "Y3", 0, 1), ("lb", "Y4", -1, 0))
 NEOGEO_FACE = (("a", "A", "#D8303A"), ("b", "B", "#E8B923"), ("x", "C", "#2E9C4B"), ("y", "D", "#2B55C4"))
 
 
@@ -392,6 +393,32 @@ def upright():
     p.pill("rt", 0.91, 0.045, "R", 0.15)
     p.pill("start", 0.5, 0.47, "START", 0.11, 0.044)
 
+    # Beetle WonderSwan (libretro.c): X1 to X4 on the d-pad, Y1 to Y4 (up, right, down, left) on R2, R1, L2 and L1.
+    p = preset("wonderswan", "WonderSwan", ["wonderswan", "wonderswancolor"], "#5B7FC0")
+    p.qam()
+    for control, label, dx, dy in WS_Y:
+        p.add(control, 0.5 + dx * 0.06, 0.24 + dy * 0.06, 0.065, name=label, image=art(f"cp_ws_{label.lower()}.png", "#6A6E7A", label))
+    p.dpad(INNER_LEFT, 0.26, 0.094)
+    two(p, "ws", "b", "a", "#3A3D45", diagonal=True)
+    start_select(p, 0.46, select=None)
+
+    # Dolphin's Wii Remote and Nunchuk (DOLPHIN_WII in droiddeck-pad-defaults): A on the RetroPad's A, B on R2, 1 and 2 on
+    # X and Y, Home on R1, shake on B, the pointer on the right stick, C and Z on L1 and L2.
+    p = preset("wii", "Wii", ["wii"], "#B9C0CA")
+    p.qam()
+    p.add("ls", LEFT, 0.21, 0.17)
+    p.dpad(LOW_DPAD, 0.41, 0.055)
+    p.add("a", 0.835, 0.2, 0.13, name="A", image=art("cp_wii_a.png", "#E9EBEF", "A", "#2B2D33"))
+    p.add("x", 0.87, 0.33, 0.075, name="1", image=art("cp_wii_1.png", "#E9EBEF", "1", "#2B2D33"))
+    p.add("y", 0.87, 0.43, 0.075, name="2", image=art("cp_wii_2.png", "#E9EBEF", "2", "#2B2D33"))
+    p.add("rs", 1 - LOW_DPAD, 0.425, 0.13, name="Pointer")
+    p.pill("lt", 0.09, 0.04, "Z", 0.15, 0.05)
+    p.pill("lb", 0.25, 0.04, "C", 0.12, 0.05)
+    p.pill("rt", 0.91, 0.04, "B", 0.15, 0.05)
+    p.pill("b", 0.75, 0.04, "SHAKE", 0.14, 0.05)
+    start_select(p, 0.3, select="−", start="+", gap=0.075, w=0.1)
+    p.pill("rb", 0.5, 0.38, "HOME", 0.1, 0.044)
+
 
 # evdev key codes of each emulator's save state, load state, fast forward and screenshot keys. droiddeck-pad-defaults
 # binds the ones an emulator does not have by itself (its hotkeys step); tools/tests/test_console_presets.py compares
@@ -407,11 +434,11 @@ def keys(*names):
 RETROARCH = {"save": keys("f2"), "load": keys("f4"), "ff": keys("space"), "shot": keys("f8")}
 HOTKEYS = {
     **{k: RETROARCH for k in ("nes", "gameboy", "gba", "snes", "genesis", "mastersystem", "pcengine", "arcade", "neogeo",
-                              "atari2600", "atari5200", "atari7800", "jaguar", "saturn")},
+                              "atari2600", "atari5200", "atari7800", "jaguar", "saturn", "wonderswan")},
     "playstation": {"save": keys("f2"), "load": keys("f1"), "ff": keys("tab"), "shot": keys("f10"), "latch": True},
     "playstation2": {"save": keys("f1"), "load": keys("f3"), "ff": keys("tab"), "shot": keys("f8")},
     "psp": {"save": keys("f2"), "load": keys("f4"), "ff": keys("tab"), "shot": keys("f8"), "latch": True},
-    "gamecube": {"save": keys("insert"), "load": keys("f1"), "ff": keys("tab"), "shot": keys("f9"), "latch": True},
+    **{k: {"save": keys("insert"), "load": keys("f1"), "ff": keys("tab"), "shot": keys("f9"), "latch": True} for k in ("gamecube", "wii")},
     "dreamcast": {"save": keys("f2"), "load": keys("f4"), "ff": keys("space"), "shot": keys("f12")},
     # melonDS has no screenshot key.
     "ds": {"save": keys("shift", "f1"), "load": keys("f1"), "ff": keys("space"), "latch": True},
@@ -572,6 +599,14 @@ def sideways_all():
         "legacy:b": ("E", 0.17, 0.42, 0.105, 0.105), "legacy:y": ("E", 0.3, 0.34, 0.105, 0.105),
         "legacy:rs": ("R", 0, 0.8, 0.2, 0.2), **LOW_ROW,
     })
+    sideways("wii", {
+        **QAM, "legacy:lt": side_pill("L", 0, 0.07, 0.28, 0.09), "legacy:lb": side_pill("L", 0, 0.17, 0.2, 0.065),
+        "legacy:ls": ("L", 0, 0.38, 0.2, 0.2), **side_dpad("L", 0, 0.6, 0.065),
+        "legacy:rb": side_pill("L", 0, 0.73, 0.16, 0.055), "legacy:select": side_pill("L", 0, 0.82, 0.16, 0.06),
+        "legacy:rt": side_pill("R", 0, 0.07, 0.28, 0.09), "legacy:b": side_pill("E", 0.21, 0.17, 0.18, 0.065),
+        "legacy:a": ("E", 0.285, 0.37, 0.16, 0.16), "legacy:x": ("E", 0.33, 0.55, 0.1, 0.1), "legacy:y": ("E", 0.2, 0.55, 0.1, 0.1),
+        "legacy:start": side_pill("E", 0.21, 0.66, 0.16, 0.06), "legacy:rs": ("R", 0, 0.8, 0.18, 0.18), **LOW_ROW,
+    })
     sideways("xbox", {
         **QAM, "legacy:lt": side_pill("L", 0, 0.07, 0.28, 0.09), "legacy:rt": side_pill("R", 0, 0.07, 0.28, 0.09),
         "legacy:ls": ("L", 0, 0.285, 0.24, 0.24), **side_dpad("L", 0, 0.58, 0.085), "legacy:select": side_pill("L", 0, 0.79),
@@ -602,6 +637,10 @@ def sideways_all():
         **QAM, **SIDE_DPAD, **shoulders("lt", "rt"), "legacy:start": side_pill("R", 0, 0.235), **ROW,
         "legacy:a": ("E", 0.394, 0.64, 0.11, 0.11), "legacy:b": ("E", 0.282, 0.62, 0.11, 0.11), "legacy:lb": ("E", 0.17, 0.6, 0.11, 0.11),
         "legacy:x": ("E", 0.4, 0.475, 0.1, 0.1), "legacy:y": ("E", 0.29, 0.455, 0.1, 0.1), "legacy:rb": ("E", 0.18, 0.435, 0.1, 0.1),
+    })
+    sideways("wonderswan", {
+        **QAM, **SIDE_DPAD, **side_two(0.045), "legacy:start": side_pill("R", 0, 0.235), **ROW,
+        **{f"legacy:{c}": ("L", dx * 0.065, 0.2 + dy * 0.065, 0.065, 0.065) for c, _, dx, dy in WS_Y},
     })
     bar = 0.4537
     for key, elements in SIDEWAYS.items():
