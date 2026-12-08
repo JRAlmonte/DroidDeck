@@ -117,5 +117,9 @@ class EmulatorFilesTest {
         val bios = File(picked.parentFile, "SCPH-1001.BIN").apply { writeBytes(ByteArray(512 shl 10)) }
         assertEquals(File(roms, "psx/bios/SCPH-1001.BIN"), EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, duck).single(), bios))
         assertFalse(File(roms, "psx/bios/.SCPH-1001.BIN.part").exists())
+        val keys = File(picked.parentFile, "switch-keys.txt").apply { writeText("k") }
+        assertEquals(File(roms, "switch/bios/prod.keys"), EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, ryujinx(true)).first(), keys))
+        val title = File(picked.parentFile, "title.keys").apply { writeText("k") }
+        assertEquals(File(roms, "switch/bios/title.keys"), EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, ryujinx(true)).first(), title))
     }
 }

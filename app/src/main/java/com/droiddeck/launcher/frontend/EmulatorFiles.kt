@@ -107,10 +107,11 @@ object EmulatorFiles {
         Status(need, found && !need.inApp, installed, folder)
     }
 
-    /** Copies [picked] to where [st] looks for it, under the name the emulator wants when it wants only one. */
+    /** Copies [picked] to where [st] looks for it, renamed to the first name the emulator reads unless it has one already. */
     fun place(romsRoot: File, st: Status, picked: File): File {
         val dir = File(romsRoot, st.folder).apply { mkdirs() }
-        val name = st.need.files.singleOrNull()?.takeIf { !st.need.firmware } ?: picked.name
+        val name = st.need.files.firstOrNull { it.equals(picked.name, ignoreCase = true) }
+            ?: st.need.files.firstOrNull()?.takeIf { !st.need.firmware } ?: picked.name
         val out = File(dir, name)
         val part = File(dir, ".$name.part")
         picked.inputStream().use { input -> part.outputStream().use { input.copyTo(it) } }

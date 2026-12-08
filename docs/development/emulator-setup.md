@@ -60,7 +60,7 @@ Before every Run launch `droiddeck-pad-defaults` copies files from the system's 
 An emulator's page lists what it needs (`EmulatorFiles`): in the emulator, found in the BIOS folder, or where to put it.
 DuckStation and ARMSX2 read their BIOS straight from `ROMs/psx/bios` and `ROMs/ps2/bios` and count any file of a BIOS's
 size; FBNeo looks for `neogeo.zip` beside the games. A missing file has **Find on phone**, which copies the picked file
-into that folder (under the one name the emulator wants, when it wants one). DroidDeck ships none of these files, and
+into that folder, renamed to the first name the emulator reads unless it already has one of them. DroidDeck ships none of these files, and
 the page says so. A game's page shows only what its own system is missing.
 An RPCS3 from the Linux store installs its firmware from inside RPCS3.
 
