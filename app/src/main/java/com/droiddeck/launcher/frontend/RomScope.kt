@@ -14,6 +14,10 @@ data class RomScope(val game: String?, val system: String?) {
             return forGame(path, emulatorSystem)
         }
 
+        fun running(): List<String> = com.droiddeck.launcher.session.SessionState.let {
+            if (it.mode == com.droiddeck.launcher.session.SessionService.MODE_RUN) of(it.program, it.programArgs)?.keys.orEmpty() else emptyList()
+        }
+
         fun forGame(guestPath: String, emulatorSystem: String? = null): RomScope {
             val inside = guestPath.startsWith(ROMS)
             val path = if (inside) guestPath.removePrefix(ROMS) else guestPath

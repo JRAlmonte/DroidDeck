@@ -104,7 +104,7 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
         val settings = RomPrefs.settings(emulator).filter { it.screen == screen }
         if (settings.isEmpty() && !screen) continue
         SettingsGroup(stringResource(if (screen) R.string.rom_controls_screen else R.string.rom_controls_emulator)) {
-            if (screen) RomPicturePositionRow(host, chain, chain.first(), chain) {}
+            if (screen) RomPicturePositionRow(host, chain, chain.first(), chain)
             for (setting in settings.filter { it.hasChooser }) {
                 val chosen = remember(saved, key, setting) { RomPrefs.get(context, setting, key).orEmpty() }
                 val parent = remember(saved, inherited, setting, LocalConfiguration.current.smallestScreenWidthDp) {
@@ -128,16 +128,15 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
 }
 
 @Composable
-internal fun RunPicturePositionRows(host: MenuHost, scopes: List<String>, track: (String) -> Modifier, onChanged: () -> Unit) {
+internal fun RunPicturePositionRows(host: MenuHost, scopes: List<String>, track: (String) -> Modifier) {
     val context = LocalContext.current
     var target by remember(scopes) { mutableStateOf(scopes.firstOrNull { RomPrefs.get(context, RomPrefs.PICTURE, it) != null }) }
     if (scopes.isNotEmpty()) ScopeRow(host, "picture-scope", scopes, target, track("picture-scope")) { target = it }
-    RomPicturePositionRow(host, target?.let { scopes.drop(scopes.indexOf(it)) }.orEmpty(), target, scopes, track("picture-position"), onChanged)
+    RomPicturePositionRow(host, target?.let { scopes.drop(scopes.indexOf(it)) }.orEmpty(), target, scopes, track("picture-position"))
 }
 
 @Composable
-private fun RomPicturePositionRow(host: MenuHost, chain: List<String>, target: String?, shapeOf: List<String>, modifier: Modifier = Modifier,
-    onChanged: () -> Unit) {
+private fun RomPicturePositionRow(host: MenuHost, chain: List<String>, target: String?, shapeOf: List<String>, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var saved by remember { mutableIntStateOf(0) }
     val labels = listOf("center" to R.string.display_position_center, "top" to R.string.display_position_top, "bottom" to R.string.display_position_bottom,
@@ -156,7 +155,6 @@ private fun RomPicturePositionRow(host: MenuHost, chain: List<String>, target: S
         if (target == null) SessionPrefs.setRunPicturePosition(context, value)
         else RomPrefs.set(context, RomPrefs.PICTURE, target, value.ifEmpty { null })
         saved++
-        onChanged()
     }
 }
 

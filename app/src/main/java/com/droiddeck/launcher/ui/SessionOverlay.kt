@@ -377,9 +377,6 @@ class DrawerActions(
     val onTouch: (String) -> Unit,
     val onInputSettings: () -> Unit = {},
     val onInputSelection: (com.droiddeck.launcher.input.InputRole?) -> Unit = {},
-    val romScope: List<String> = emptyList(),
-    val runPictureOn: Boolean = false,
-    val onRunPicture: () -> Unit = {},
     val onGestureSettings: () -> Unit = {},
     val touchActive: String = "",
     val directHoldBehavior: String = MOUSE_BEHAVIOR_CLICK,
@@ -795,7 +792,7 @@ private fun DrawerControllerPage(host: MenuHost, a: DrawerActions, padConnected:
     val padTag = if (padConnected) stringResource(R.string.drawer_tag_controller) else null
     val noPadTag = if (padConnected) null else stringResource(R.string.drawer_tag_no_controller)
     SettingsGroup(stringResource(R.string.drawer_section_input), key = "controller-input") {
-        InputQuickSettings(host, desktop = a.desktop, onChanged = a.onInputSelection, onEdit = a.onInputSettings, scope = a.romScope, track = track)
+        InputQuickSettings(host, desktop = a.desktop, onChanged = a.onInputSelection, onEdit = a.onInputSettings, scope = com.droiddeck.launcher.frontend.RomScope.running(), track = track)
     }
     val c = a.controller
     val padTypes = listOf(SessionPrefs.CONTROLLER_DECK to stringResource(R.string.mode_controller_deck),
@@ -1041,7 +1038,7 @@ private fun DrawerDisplayPage(host: MenuHost, a: DrawerActions, track: (String) 
     val integer = stringResource(if (a.integerScaling) R.string.display_scaling_integer else R.string.display_scaling_fit)
     SettingsGroup(stringResource(R.string.display_image_scaling), key = "display-scaling",
         detail = summary(filters.labelOf(a.upscaler), integer.takeIf { a.steam })) {
-        if (a.runPictureOn) RunPicturePositionRows(host, a.romScope, track, a.onRunPicture)
+        if (!a.steam && !a.desktop) RunPicturePositionRows(host, com.droiddeck.launcher.frontend.RomScope.running(), track)
         if (a.steam) SettingsRow(stringResource(R.string.display_integer_scaling), null) {
             PadTextButton(onClick = { a.onIntegerScaling(!a.integerScaling) }, modifier = track("integer-scaling")) { Text(integer) }
         }

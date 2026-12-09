@@ -168,7 +168,7 @@ internal val previewCases: List<PreviewCase> = listOf(
     PreviewCase("session-menu-run-picture") {
         PreviewHost {
             SettingsGroup(stringResource(R.string.display_image_scaling)) {
-                RunPicturePositionRows(rememberMenuHost(), listOf("rom:snes/Chrono Trigger.sfc", "system:snes"), { Modifier }) {}
+                RunPicturePositionRows(rememberMenuHost(), listOf("rom:snes/Chrono Trigger.sfc", "system:snes"), { Modifier })
             }
         }
     },

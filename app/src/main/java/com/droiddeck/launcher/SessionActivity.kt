@@ -723,6 +723,11 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     private val cardboardPrefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == SessionPrefs.CARDBOARD_KEY) uiHandler.post { applyCardboard(SessionPrefs.cardboard(this)) }
     }
+    private val runPicturePrefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key?.startsWith(com.droiddeck.launcher.frontend.RomPrefs.PICTURE) == true) uiHandler.post {
+            runPicturePosition = com.droiddeck.launcher.frontend.RomPrefs.picturePosition(this, romScope())
+        }
+    }
     private val screenEffectsProfilePrefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == SessionPrefs.SCREEN_EFFECTS_ACTIVE_PROFILE_KEY) uiHandler.post {
             syncActiveScreenEffectsProfile()
@@ -1698,13 +1703,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             systemPowerVr = com.droiddeck.launcher.gpu.SystemVulkanDriver.usesDefault(
                 SessionPrefs.linuxDriver(this@SessionActivity)),
             direct = noSteamSession(),
-            romScope = romScope(),
-            runPictureOn = SessionState.mode == SessionService.MODE_RUN,
-            onRunPicture = {
-                runPicturePosition = com.droiddeck.launcher.frontend.RomPrefs.picturePosition(this@SessionActivity, romScope())
-                applyGameAlignment()
-            },
-            title = if (SessionState.mode == SessionService.MODE_RUN)
+            title =if (SessionState.mode == SessionService.MODE_RUN)
                 com.droiddeck.launcher.frontend.Library.nameForProgram(SessionState.program) ?: getString(R.string.session_title_game) else null,
             isHomeApp = isHomeApp,
             androidApps = androidApps,
@@ -6940,6 +6939,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         if (::pip.isInitialized) pip.resumed()
         if (CompositorHost.isStarted) applyFrameGen()
         SessionPrefs.sessionPrefs(this).registerOnSharedPreferenceChangeListener(cardboardPrefListener)
+        SessionPrefs.sessionPrefs(this).registerOnSharedPreferenceChangeListener(runPicturePrefListener)
+        com.droiddeck.launcher.frontend.RomPrefs.store(this).registerOnSharedPreferenceChangeListener(runPicturePrefListener)
     }
 
     override fun onPause() {
@@ -7006,6 +7007,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         hidePrimaryKeyboard()
         pendingFieldKeyboard = pendingKeyboard
         SessionPrefs.sessionPrefs(this).unregisterOnSharedPreferenceChangeListener(cardboardPrefListener)
+        SessionPrefs.sessionPrefs(this).unregisterOnSharedPreferenceChangeListener(runPicturePrefListener)
+        com.droiddeck.launcher.frontend.RomPrefs.store(this).unregisterOnSharedPreferenceChangeListener(runPicturePrefListener)
         SessionPrefs.sessionPrefs(this).unregisterOnSharedPreferenceChangeListener(hdrPrefListener)
         SessionPrefs.sessionPrefs(this).unregisterOnSharedPreferenceChangeListener(screenEffectsProfilePrefListener)
         ControllerPrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(shortcutPrefListener)

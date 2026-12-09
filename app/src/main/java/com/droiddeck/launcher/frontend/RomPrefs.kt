@@ -90,6 +90,8 @@ object RomPrefs {
 
     private fun prefs(context: Context) = context.getSharedPreferences("roms", Context.MODE_PRIVATE)
 
+    fun store(context: Context): android.content.SharedPreferences = prefs(context)
+
     private fun name(setting: String, scope: String) = "$setting.$scope"
 
     fun get(context: Context, setting: String, scope: String): String? = prefs(context).getString(name(setting, scope), null)
