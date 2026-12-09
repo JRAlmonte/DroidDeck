@@ -680,7 +680,7 @@ def library():
     extras()
     sideways_all()
     doc = {
-        "selections": {}, "scoped": {}, "version": LIBRARY_VERSION, "selected": "auto", "steam": "game", "desktop": "desktop",
+        "selections": {}, "games": {}, "version": LIBRARY_VERSION, "selected": "auto", "steam": "game", "desktop": "desktop",
         "profiles": [{"id": id, "name": name, "base": id, "parts": BASE_PARTS} for id, name in (("game", "Game"), ("desktop", "Desktop"))],
         "layouts": [{"id": "builtin.overlay", "name": "Gamepad", "template": "OVERLAY", "elements": []},
                     {"id": "builtin.deck", "name": "Deck", "template": "DECK", "elements": []}],
@@ -704,7 +704,7 @@ def library():
         doc["profiles"].append({"id": profile, "name": spec["name"], "base": "game",
                                 "parts": {**BASE_PARTS, "PRIMARY": {"bindings": bindings, "layout": layout}}})
         for system in spec["systems"]:
-            doc["scoped"][f"system:{system}"] = {"profile": profile, "parts": {}, "profileSelected": True}
+            doc["games"][f"system:{system}"] = {"name": system, "profile": profile, "parts": {}}
     return doc
 
 

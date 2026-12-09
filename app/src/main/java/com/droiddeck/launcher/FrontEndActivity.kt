@@ -159,8 +159,6 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
     private var focusComponentsContent by mutableStateOf(true)
     private var componentsGameKey by mutableStateOf<String?>(null)
     private var showMapping by mutableStateOf(false)
-    private var mappingStart by mutableStateOf<Pair<String, (Boolean) -> Unit>?>(null)
-    private var mappingChanged = false
     private var saveBusy: String? = null
     private var onSavePicked: ((File) -> Unit)? = null
     private var controllerSettings by mutableStateOf<ControllerPrefs.Settings?>(null)
@@ -1707,7 +1705,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                             }
                         },
                         onSaveExport = { sg, layout -> exportSaves(sg.name, layout) { GameSaves.game(this@FrontEndActivity, sg) } },
-                        onPerformance = { refreshCores(); showComponents = false; closeMapping(); showPerformance = true },
+                        onPerformance = { refreshCores(); showComponents = false; showMapping = false; showPerformance = true },
                         performancePanel = { memory -> PerformanceHost(embedded = true, memory = memory) },
                         onRoms = { showRoms = true },
                         onEmulatorsChanged = { rescanEmulators() },
@@ -1826,7 +1824,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                             offlineMode = OfflineMode.mode(this)
                             offlineManually = OfflineMode.enabled(this)
                         },
-                        onPageBack = { showPerformance = false; showComponents = false; closeMapping() },
+                        onPageBack = { showPerformance = false; showComponents = false; showMapping = false },
                         onSoundtracksIngame = { on ->
                             SessionPrefs.setSoundtracksIngame(this, on)
                             soundtracksIngame = on
@@ -1989,8 +1987,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                         onEnsureNotifications = { done -> ensureNotifications(done) },
                         updates = updates.actions(),
                         controller = ControllerActions(
-                            onMapping = { openMapping(null) },
-                            onMappingFor = { id, onClosed -> openMapping(id to onClosed) },
+                            onMapping = { showPerformance = false; showComponents = false; showMapping = true },
                         ),
                     ),
                     page = page,
@@ -2758,24 +2755,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
 
     @Composable
     private fun MappingHost() {
-        com.droiddeck.launcher.ui.InputSettingsPage(onBack = ::closeMapping, onChanged = { mappingChanged = true },
-            start = mappingStart?.let { com.droiddeck.launcher.ui.InputSettingsStart(it.first) })
-    }
-
-    private fun openMapping(start: Pair<String, (Boolean) -> Unit>?) {
-        closeMapping()
-        showPerformance = false
-        showComponents = false
-        mappingStart = start
-        mappingChanged = false
-        showMapping = true
-    }
-
-    private fun closeMapping() {
-        val closed = mappingStart
-        mappingStart = null
-        showMapping = false
-        closed?.second?.invoke(mappingChanged)
+        com.droiddeck.launcher.ui.InputSettingsPage(onBack = { showMapping = false })
     }
 
     private fun openComponents(focusContent: Boolean = true, tab: String? = null, gameKey: String? = null) {
@@ -2783,7 +2763,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         componentsGameKey = gameKey
         if (tab != null) components.compComp = tab
         showPerformance = false
-        closeMapping()
+        showMapping = false
         showComponents = true
         fexPreset = SessionPrefs.fexPreset(this)
         forceSsbs = SessionPrefs.forceSsbs(this)
@@ -3143,7 +3123,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                     SessionPrefs.setUnfoldedControlsWithController(this, on); unfoldedControlsWithController = on
                 },
                 onOsc = { o -> SessionPrefs.setOscMode(this, o); oscMode = o },
-                onInputSettings = { openMapping(null) },
+                onInputSettings = { showPerformance = false; showComponents = false; showMapping = true },
                 onBackHold = { on -> SessionPrefs.setBackHold(this, on); backHold = on },
                 onBackActionsInverted = { inverted ->
                     SessionPrefs.setBackActionsInverted(this, inverted)

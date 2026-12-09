@@ -1,0 +1,170 @@
+package com.droiddeck.launcher.frontend
+
+import android.content.Context
+import com.droiddeck.launcher.input.GameInput
+import com.droiddeck.launcher.input.InputLibraries
+import com.droiddeck.launcher.input.InputLibrary
+import com.droiddeck.launcher.input.InputPart
+import com.droiddeck.launcher.input.InputRole
+import com.droiddeck.launcher.input.SavedInputProfile
+import com.droiddeck.launcher.input.inputName
+import com.droiddeck.launcher.input.newInputId
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.util.UUID
+
+// A ROM and its system each keep their controls as one of the library's games, under the scope's key.
+// The first of them that has an entry governs the ROM whole; with none, the ROM plays as every game does.
+
+internal const val MAX_INPUT_SCOPES = 512
+private const val MAX_KEY_LENGTH = 128
+private const val MAX_BINDINGS = 512
+private const val MAX_LAYOUTS = 256
+
+internal class InputScopeLimit : IllegalArgumentException()
+
+internal fun inputScopeKey(scope: String): String {
+    if (scope.length <= MAX_KEY_LENGTH) return scope
+    val digest = MessageDigest.getInstance("SHA-256").digest(scope.toByteArray(Charsets.UTF_8))
+    return "rom-sha256:" + digest.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
+
+internal fun inputScopeName(scope: String): String {
+    val name = if (scope.startsWith("system:")) scope.removePrefix("system:").let { Library.systemName(it) ?: it.uppercase() }
+        else scope.substringAfterLast('/').substringBeforeLast('.')
+    return name.trim().take(80).ifEmpty { scope.take(80) }
+}
+
+internal fun InputLibrary.governing(chain: List<String>): String? = chain.map(::inputScopeKey).firstOrNull { it in games }
+
+private fun InputLibrary.withRoomFor(key: String): InputLibrary {
+    if (key !in games && games.size >= MAX_INPUT_SCOPES) throw InputScopeLimit()
+    return this
+}
+
+private fun InputLibrary.ownedCopy(part: InputPart, bindingsId: String = newInputId(), layoutId: String = newInputId()): Pair<InputLibrary, InputPart> {
+    val source = preset(part.bindings)
+    val layout = part.layout?.let { id -> layouts.first { it.id == id } }?.takeIf { it.editable }?.let { it.derived(layoutId, it.name) }
+    val copied = source.copy(id = bindingsId, layoutId = layout?.id ?: source.layoutId)
+    return (if (layout == null) this else withLayout(layout)).withPreset(copied) to InputPart(copied.id, layout?.id ?: part.layout)
+}
+
+/** Pins [profile] for the scope, or lets it inherit again when null; either way its own parts go. */
+internal fun InputLibrary.withScopeProfile(scope: String, profile: String?): InputLibrary {
+    val key = inputScopeKey(scope)
+    val cleared = resetGame(key)
+    return if (profile == null) cleared else cleared.withRoomFor(key).withGameProfile(key, inputScopeName(scope), profile)
+}
+
+/** Gives a scope with no entry of its own a copy of the one it inherits, so a change made for it starts from what it uses. */
+internal fun InputLibrary.adoptScope(scope: String, inherited: List<String>): InputLibrary {
+    val key = inputScopeKey(scope)
+    if (key in games) return this
+    val source = governing(inherited)?.let(games::getValue) ?: return this
+    var result = withRoomFor(key)
+    var entry = GameInput(inputScopeName(scope), source.profile)
+    for ((role, part) in source.parts) {
+        val (next, copy) = result.ownedCopy(part)
+        result = next
+        entry = entry.copy(parts = entry.parts + (role to copy))
+    }
+    return result.copy(games = result.games + (key to entry))
+}
+
+/** Uses a copy of the shared mapping [bindingsId] for [role] in this scope; picking what the scope would use anyway drops its copy. */
+internal fun InputLibrary.withScopePart(scope: String, inherited: List<String>, role: InputRole, bindingsId: String): InputLibrary {
+    val key = inputScopeKey(scope)
+    if (games[key]?.parts?.get(role)?.bindings == bindingsId) return this
+    require(!isGameOwnedBindings(bindingsId)) { "Game-owned mappings cannot be used as shared mappings" }
+    val cleared = withRoomFor(key).adoptScope(scope, inherited).resetGame(key, role)
+    if (cleared.activePart(false, role, key).bindings == bindingsId) return cleared
+    val picked = cleared.preset(bindingsId)
+    val (result, part) = cleared.ownedCopy(InputPart(picked.id, picked.layoutId))
+    val entry = result.games[key] ?: GameInput(inputScopeName(scope))
+    return result.copy(games = result.games + (key to entry.copy(parts = entry.parts + (role to part))))
+}
+
+/** Saves what the scope uses now as a profile of its own name and pins it for the scope. */
+internal fun InputLibrary.saveScopeCombination(scope: String, inherited: List<String>, name: String, id: String = newInputId()): InputLibrary {
+    val key = inputScopeKey(scope)
+    val adopted = withRoomFor(key).adoptScope(scope, inherited)
+    val base = adopted.profile(adopted.activeId(false, key)).base
+    var result = adopted.withProfile(SavedInputProfile(id, inputName(name), base, InputRole.entries.associateWith { adopted.activePart(false, it, key) }))
+    for (role in InputRole.entries) result = result.usePart(id, role, id, shared = false)
+    return result.resetGame(key).withGameProfile(key, inputScopeName(scope), id)
+}
+
+/** Undoes [adoptScope] when nothing was changed for the scope since [adopted] was saved. */
+internal fun InputLibrary.dropUnchangedAdoption(scope: String, adopted: InputLibrary): InputLibrary {
+    val key = inputScopeKey(scope)
+    val entry = games[key] ?: return this
+    if (entry != adopted.games[key]) return this
+    val same = entry.parts.values.all { part ->
+        bindings.firstOrNull { it.id == part.bindings } == adopted.bindings.firstOrNull { it.id == part.bindings } &&
+            layouts.firstOrNull { it.id == part.layout } == adopted.layouts.firstOrNull { it.id == part.layout }
+    }
+    return if (same) resetGame(key) else this
+}
+
+object InputScopes {
+    private var stored: String? = null
+    private var keys: Set<String> = emptySet()
+
+    /** The key a running ROM's controls are read and edited under, or null when it plays as every game does. */
+    @Synchronized
+    fun sessionKey(context: Context, chain: List<String>): String? {
+        if (chain.isEmpty()) return null
+        val prefs = context.getSharedPreferences("input-profiles", Context.MODE_PRIVATE)
+        if (stored == null || prefs.getString("library", null) !== stored) {
+            keys = InputLibraries.read(context).games.keys
+            stored = prefs.getString("library", null)
+        }
+        return chain.map(::inputScopeKey).firstOrNull { it in keys }
+    }
+}
+
+// Libraries saved before scopes became games keep them under "scoped": a profile, and picks of shared mappings.
+internal object LegacyInputScopes {
+    const val BACKUP = "library-before-scope-merge"
+    private const val AUTO = "auto"
+
+    fun into(doc: JSONObject, library: InputLibrary, context: Context?): InputLibrary {
+        val saved = doc.optJSONObject("scoped")?.takeIf { it.length() > 0 } ?: return library
+        if (context != null) context.getSharedPreferences("input-profiles", Context.MODE_PRIVATE).let { prefs ->
+            if (!prefs.contains(BACKUP)) prefs.edit().putString(BACKUP, doc.toString()).apply()
+        }
+        var result = library
+        val scopes = saved.keys().asSequence().filter(RomScope::valid).sorted().sortedByDescending { it.startsWith("system:") }
+        for (scope in scopes) {
+            val key = inputScopeKey(scope)
+            if (key in result.games || result.games.size >= MAX_INPUT_SCOPES) continue
+            val value = saved.optJSONObject(scope) ?: continue
+            val picks = value.optJSONObject("parts")
+            val chosen = value.optString("profile", AUTO).takeIf { id -> result.profiles.any { it.id == id } }
+            var entry = GameInput(inputScopeName(scope), chosen)
+            for (role in InputRole.entries) {
+                val picked = picks?.optString(role.name, "").orEmpty()
+                val (next, part) = result.pickedCopy(scope, role, picked) ?: continue
+                result = next
+                entry = entry.copy(parts = entry.parts + (role to part))
+            }
+            if (entry.profile == null && entry.parts.isNotEmpty()) entry = entry.copy(profile = systemOf(scope)?.let { result.games[it]?.profile })
+            if (entry.profile != null || entry.parts.isNotEmpty()) result = result.copy(games = result.games + (key to entry))
+        }
+        return result
+    }
+
+    private fun systemOf(scope: String): String? {
+        val path = scope.removePrefix("rom:")
+        return if (!scope.startsWith("rom:") || path.startsWith("/")) null else RomScope.forGame(RomScope.ROMS + path).system
+    }
+
+    private fun InputLibrary.pickedCopy(scope: String, role: InputRole, bindingsId: String): Pair<InputLibrary, InputPart>? {
+        val picked = bindings.firstOrNull { it.id == bindingsId } ?: return null
+        val layout = picked.layoutId?.let { id -> layouts.firstOrNull { it.id == id } ?: return null }
+        if (picked.physical != (role == InputRole.PHYSICAL) || !picked.compatible(layout) || layout?.supports(role) == false) return null
+        if (bindings.size >= MAX_BINDINGS || (layout?.editable == true && layouts.size >= MAX_LAYOUTS)) return null
+        fun id(kind: String) = "scope." + UUID.nameUUIDFromBytes("$scope\n${role.name}\n$kind".toByteArray(Charsets.UTF_8))
+        return ownedCopy(InputPart(picked.id, picked.layoutId), id("bindings"), id("layout"))
+    }
+}

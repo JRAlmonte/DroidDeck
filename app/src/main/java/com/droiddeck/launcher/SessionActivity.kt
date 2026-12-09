@@ -1878,7 +1878,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             systemPowerVr = com.droiddeck.launcher.gpu.SystemVulkanDriver.usesDefault(
                 SessionPrefs.linuxDriver(this@SessionActivity)),
             direct = noSteamSession(),
-            title =if (SessionState.mode == SessionService.MODE_RUN)
+            title = if (SessionState.mode == SessionService.MODE_RUN)
                 com.droiddeck.launcher.frontend.Library.nameForProgram(SessionState.program) ?: getString(R.string.session_title_game) else null,
             isHomeApp = isHomeApp,
             androidApps = androidApps,
@@ -4969,8 +4969,10 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         if (SessionState.mode == SessionService.MODE_RUN) SessionState.gameId?.takeIf { it.isNotBlank() }?.let { "game:$it" } ?: gestureGame
         else gestureGame
 
-    // A ROM's controls follow its game and system scopes; the emulator it runs in is not a game of its own.
-    private fun inputGameKey(): String? = bottomGameKey()?.takeIf { romScope().isEmpty() }?.let(::boundedInputGameKey)
+    // A ROM's controls are its own or its system's; the emulator it runs in is not a game of its own.
+    private fun inputGameKey(): String? = romScope().let { rom ->
+        if (rom.isEmpty()) bottomGameKey()?.let(::boundedInputGameKey) else com.droiddeck.launcher.frontend.InputScopes.sessionKey(this, rom)
+    }
 
     /** Opens the effective controls. Fork a per-game part only when the editor saves an actual change. */
     private fun openInputEditor(role: InputRole) {
@@ -4978,7 +4980,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         val game = inputGameKey()?.takeUnless { SessionState.inputForAllGames }
         val name = inputGameName()
         val opened = runCatching {
-            val library = com.droiddeck.launcher.input.InputLibraries.read(this).forScope(romScope())
+            val library = com.droiddeck.launcher.input.InputLibraries.read(this)
             val part = library.activePart(desktop, role, game)
             val layout = part.layout?.let { id -> library.layouts.first { it.id == id } }
             if (role != InputRole.PHYSICAL && layout?.editable != true) null
@@ -5362,7 +5364,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         if (scope.isNotEmpty() && !com.droiddeck.launcher.frontend.ConsolePresets.ready) {
             com.droiddeck.launcher.frontend.ConsolePresets.ensureThen(this) { if (!isFinishing && !isDestroyed) refreshInputProfile() }
         }
-        val library = com.droiddeck.launcher.input.InputLibraries.read(this).forScope(scope)
+        val library = com.droiddeck.launcher.input.InputLibraries.read(this)
         val desktop = loadingMode() == SessionService.MODE_DESKTOP
         val game = inputGameKey()
         SessionState.inputGame = game

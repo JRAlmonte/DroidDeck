@@ -45,6 +45,8 @@ class ConsolePresetsTest {
 
     private fun restart() = ConsolePresets.forget()
 
+    private fun systems(library: InputLibrary) = library.games.mapValues { it.value.profile }
+
     private fun newRevision() {
         prefs.edit().putString("consolePresets", "an earlier app").commit()
         restart()
@@ -80,7 +82,7 @@ class ConsolePresetsTest {
         assertEquals(listOf("game", "desktop") + presets.map { it.id }, library.profiles.map { it.id })
         assertEquals(before.layouts, library.layouts.take(before.layouts.size))
         assertEquals(before.bindings, library.bindings.take(before.bindings.size))
-        assertEquals(shipped.scoped, library.scoped)
+        assertEquals(systems(shipped), systems(library))
         val game = library.profile(InputProfile.GAME)
         for (preset in presets) {
             val added = library.profile(preset.id)
@@ -89,20 +91,20 @@ class ConsolePresetsTest {
             assertEquals(shipped.layout(preset.id, InputRole.PRIMARY), library.layout(preset.id, InputRole.PRIMARY))
             assertEquals(shipped.preset(preset.binding(InputRole.PRIMARY)), library.preset(added.binding(InputRole.PRIMARY)))
         }
-        assertEquals("console.playstation2", library.forScope(listOf("rom:ps2/Tekken Tag.iso", "system:ps2")).activeId(false))
-        assertEquals("console.gameboy", library.forScope(listOf("system:gbc")).activeId(false))
-        assertEquals("console.3ds", library.forScope(listOf("system:3ds")).activeId(false))
-        assertEquals("console.nintendopad", library.forScope(listOf("system:switch")).activeId(false))
+        assertEquals("console.playstation2", library.activeId(false, library.governing(listOf("rom:ps2/Tekken Tag.iso", "system:ps2"))))
+        assertEquals("console.gameboy", library.activeId(false, library.governing(listOf("system:gbc"))))
+        assertEquals("console.3ds", library.activeId(false, library.governing(listOf("system:3ds"))))
+        assertEquals("console.nintendopad", library.activeId(false, library.governing(listOf("system:switch"))))
         for ((folder, preset) in listOf("arcade" to "arcade", "neogeomvs" to "neogeo", "atari2600" to "atari2600",
                 "atari5200" to "atari5200", "atari7800" to "atari7800", "jaguar" to "jaguar", "saturn" to "saturn")) {
-            assertEquals(folder, "console.$preset", library.forScope(listOfNotNull(RomScope.system(folder))).activeId(false))
+            assertEquals(folder, "console.$preset", library.activeId(false, library.governing(listOfNotNull(RomScope.system(folder)))))
         }
         assertEquals(InputProfile.GAME, library.activeId(false))
         assertEquals(library, InputLibraries.decode(prefs.getString("library", null)!!))
     }
 
     @Test fun everyConsoleButTheVirtualBoyHasAPreset() {
-        val systems = shipped.scoped.keys
+        val systems = shipped.games.keys
         for (system in listOf("nes", "snes", "gb", "gbc", "gba", "genesis", "segacd", "mastersystem", "gamegear", "sg1000", "pcengine",
             "pcenginecd", "n64", "ps1", "ps2", "ps3", "psp", "dreamcast", "gc", "xbox", "switch", "wiiu", "ds", "3ds", "arcade",
             "neogeomvs", "atari2600", "atari5200", "atari7800", "jaguar", "saturn", "wii", "wonderswan", "wonderswancolor")) {
@@ -153,10 +155,10 @@ class ConsolePresetsTest {
             RuntimeEnvironment.setQualifiers(phone)
             val (width, height) = app.resources.displayMetrics.let { it.widthPixels to it.heightPixels }
             assertTrue(phone, height > width)
-            for ((system, choice) in library.scoped) {
+            for ((system, choice) in library.games) {
                 val (w, h) = SessionDisplay.gameSize(listOf(system)) ?: continue
                 val picture = width * h / w
-                val controls = OnScreenLayout.elements(app, library.layout(choice.profile, InputRole.PRIMARY), width, height, Rect(), inGame = true)
+                val controls = OnScreenLayout.elements(app, library.layout(choice.profile!!, InputRole.PRIMARY), width, height, Rect(), inGame = true)
                 assertTrue(system, controls.isNotEmpty())
                 val top = controls.minOf { it.y * height }
                 if (top < picture) covered += "$system on ${width}x$height: controls from ${top.toInt()}, picture to $picture"
@@ -220,8 +222,7 @@ class ConsolePresetsTest {
         assertEquals(emptyList<String>(), broken)
         val (w, h) = SessionDisplay.gameSize(listOf("system:ds"), SessionDisplay.DsPair.BESIDE)!!
         val screens = width * h / w
-        val ds = library.forScope(listOf("system:ds"))
-        val controls = OnScreenLayout.elements(app, ds.layout(ds.activeId(false), InputRole.PRIMARY), width, height, Rect(), inGame = true)
+        val controls = OnScreenLayout.elements(app, library.activeLayout(false, InputRole.PRIMARY, "system:ds"), width, height, Rect(), inGame = true)
         val covering = controls.filter { it.y * height < screens }.map { it.id }
         assertEquals(emptyList<String>(), covering)
     }
@@ -230,8 +231,7 @@ class ConsolePresetsTest {
     // of the new posture: folded and sideways after starting open, open after starting folded.
     @Test fun aDsPictureOfAnotherPostureFitsClearOfTheControlsAtNearlyTheSizeOfAFreshStart() {
         ConsolePresets.ensure(app)
-        val library = InputLibraries.read(app).forScope(listOf("system:ds"))
-        val layout = library.layout(library.activeId(false), InputRole.PRIMARY)
+        val layout = InputLibraries.read(app).activeLayout(false, InputRole.PRIMARY, "system:ds")
         for ((screen, kept) in listOf("w807dp-h360dp-xxhdpi" to SessionDisplay.DsPair.BESIDE,
             "w724dp-h784dp-xxhdpi" to SessionDisplay.DsPair.STACKED, "w784dp-h724dp-xxhdpi" to SessionDisplay.DsPair.STACKED)) {
             RuntimeEnvironment.setQualifiers(screen)
@@ -283,7 +283,7 @@ class ConsolePresetsTest {
         var mine = InputLibraries.read(app).duplicateProfile(InputProfile.GAME, "My pad", "mine")
         val layout = mine.layout("mine", InputRole.PRIMARY)!!
         mine = mine.withLayout(layout.copy(elements = layout.elements + InputSurfaceElement(InputControl.A, .4f, .4f, .1f, .1f, id = "turbo")))
-            .selectScopedProfile("system:nes", "mine").selectScopedProfile("rom:snes/Chrono Trigger.sfc", "mine")
+            .withScopeProfile("system:nes", "mine").withScopeProfile("rom:snes/Chrono Trigger.sfc", "mine")
         InputLibraries.update(app) { mine }
         val before = InputLibraries.read(app)
 
@@ -294,11 +294,11 @@ class ConsolePresetsTest {
         assertEquals(before.layouts, library.layouts.take(before.layouts.size))
         assertEquals(before.bindings, library.bindings.take(before.bindings.size))
         assertEquals(before.selections, library.selections)
-        assertEquals("mine", library.scoped.getValue("system:nes").profile)
-        assertEquals("mine", library.scoped.getValue("rom:snes/Chrono Trigger.sfc").profile)
+        assertEquals("mine", library.games.getValue("system:nes").profile)
+        assertEquals("mine", library.games.getValue("rom:snes/Chrono Trigger.sfc").profile)
         assertTrue(library.profiles.any { it.id == "console.nes" })
-        assertEquals("console.snes", library.scoped.getValue("system:snes").profile)
-        assertEquals("mine", library.forScope(listOf("rom:snes/Chrono Trigger.sfc", "system:snes")).activeId(false))
+        assertEquals("console.snes", library.games.getValue("system:snes").profile)
+        assertEquals("mine", library.activeId(false, library.governing(listOf("rom:snes/Chrono Trigger.sfc", "system:snes"))))
         assertTrue(library.layout("mine", InputRole.PRIMARY)!!.elements.any { it.id == "turbo" })
     }
 
@@ -308,10 +308,10 @@ class ConsolePresetsTest {
             val nes = library.layout("console.nes", InputRole.PRIMARY)!!
             library.withLayout(nes.copy(elements = nes.elements.filterNot { it.id == "x.ff" }))
                 .removeProfile("console.xbox").removeLayout("console.xbox.layout")
-                .clearScope("system:gba").selectScopedProfile("system:psp", "console.playstation")
+                .withScopeProfile("system:gba", null).withScopeProfile("system:psp", "console.playstation")
         }
         val edited = InputLibraries.read(app)
-        assertNull(edited.scoped["system:xbox"])
+        assertNull(edited.games["system:xbox"])
 
         restart()
         ConsolePresets.ensure(app)
@@ -322,7 +322,7 @@ class ConsolePresetsTest {
         val library = InputLibraries.read(app)
         assertEquals(edited, library)
         assertTrue(library.layout("console.nes", InputRole.PRIMARY)!!.elements.none { it.id == "x.ff" })
-        assertEquals("console.playstation", library.scoped.getValue("system:psp").profile)
+        assertEquals("console.playstation", library.games.getValue("system:psp").profile)
     }
 
     // Stands in for an earlier app: the stored preset and picture are older ones, recorded as what that app wrote.
@@ -343,8 +343,8 @@ class ConsolePresetsTest {
     @Test fun aPresetAndPictureLeftAsAnEarlierAppWroteThemTakeTheNewRevision() {
         ConsolePresets.ensure(app)
         shippedEarlier("console.saturn", "cp_nes_a.png")
-        InputLibraries.update(app) { it.selectScopedProfile("system:sg1000", "console.saturn") }
-        val chosen = InputLibraries.read(app).scoped
+        InputLibraries.update(app) { it.withScopeProfile("system:sg1000", "console.saturn") }
+        val chosen = InputLibraries.read(app).games
 
         newRevision()
         ConsolePresets.ensure(app)
@@ -352,7 +352,7 @@ class ConsolePresetsTest {
 
         assertEquals(shipped.layout("console.saturn", InputRole.PRIMARY)!!.elements, library.layout("console.saturn", InputRole.PRIMARY)!!.elements)
         assertEquals(shipped.preset("console.saturn.buttons"), library.preset("console.saturn.buttons"))
-        assertEquals(chosen, library.scoped)
+        assertEquals(chosen, library.games)
         val asShipped = app.assets.open("console-presets/keys/cp_nes_a.png").use { it.readBytes() }
         assertTrue(asShipped.contentEquals(File(pictures, "cp_nes_a.png").readBytes()))
 
@@ -411,7 +411,7 @@ class ConsolePresetsTest {
 
         assertEquals(before.layout("console.nes", InputRole.PRIMARY), library.layout("console.nes", InputRole.PRIMARY))
         assertEquals(5, library.layout("console.nes", InputRole.PRIMARY)!!.elements.size)
-        assertEquals("console.nes", library.scoped.getValue("system:nes").profile)
+        assertEquals("console.nes", library.games.getValue("system:nes").profile)
         assertEquals("mine", File(pictures, "cp_nes_a.png").readText())
         assertEquals(27, library.profiles.count { it.id.startsWith("console.") })
     }
@@ -433,8 +433,8 @@ class ConsolePresetsTest {
         ConsolePresets.ensure(app)
         val library = InputLibraries.read(app)
         assertEquals(listOf("console.nes"), library.profiles.map { it.id }.filter { it.startsWith("console.") })
-        assertEquals("console.nes", library.scoped.getValue("system:nes").profile)
-        assertFalse("system:snes" in library.scoped)
+        assertEquals("console.nes", library.games.getValue("system:nes").profile)
+        assertFalse("system:snes" in library.games)
     }
 
     @Test fun aLibraryTheAppCannotReadIsNotReplacedByThePresets() {
@@ -461,7 +461,7 @@ class ConsolePresetsTest {
         ConsolePresets.ensure(app)
         val library = InputLibraries.read(app)
         assertEquals(presets.map { it.id }, library.profiles.map { it.id }.filter { it.startsWith("console.") })
-        assertEquals(shipped.scoped, library.scoped)
+        assertEquals(systems(shipped), systems(library))
         assertEquals(app.assets.list("console-presets/keys")!!.size, pictures.list()!!.size)
 
         InputLibraries.update(app) { it.removeProfile("console.xbox").removeLayout("console.xbox.layout") }

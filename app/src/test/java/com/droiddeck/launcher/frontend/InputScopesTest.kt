@@ -1,0 +1,150 @@
+package com.droiddeck.launcher.frontend
+
+import android.content.Context
+import com.droiddeck.launcher.input.GameInput
+import com.droiddeck.launcher.input.InputAction
+import com.droiddeck.launcher.input.InputControl
+import com.droiddeck.launcher.input.InputLibraries
+import com.droiddeck.launcher.input.InputLibrary
+import com.droiddeck.launcher.input.InputRole
+import com.droiddeck.launcher.input.InputStockLayouts
+import com.droiddeck.launcher.ui.inputFailure
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class InputScopesTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val doom = "rom:psx/Doom.chd"
+    private val psx = "system:ps1"
+
+    @Before fun reset() {
+        for (name in listOf("input-profiles", "input-surfaces", "controller", "session")) context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    private fun InputLibrary.profileFor(chain: List<String>) = activeId(false, governing(chain))
+    private fun InputLibrary.ids() = bindings.map { it.id }.toSet() to layouts.map { it.id }.toSet()
+
+    @Test fun aGameUsesItsOwnProfileThenItsSystemsThenTheGameModeOne() {
+        val library = InputLibraries.read(context).duplicateProfile("game", "Shooter", "shooter").duplicateProfile("game", "PlayStation", "ps")
+            .withScopeProfile(doom, "shooter").withScopeProfile(psx, "ps").validate()
+        assertEquals("shooter", library.profileFor(listOf(doom, psx)))
+        assertEquals("ps", library.profileFor(listOf("rom:psx/Wipeout.chd", psx)))
+        assertEquals("game", library.profileFor(listOf("rom:snes/Zelda.sfc", "system:snes")))
+        assertEquals("game", library.activeId(false))
+        assertEquals(GameInput("Doom", "shooter"), library.games[doom])
+        val raw = InputLibraries.encode(library)
+        assertFalse(JSONObject(raw).has("scoped"))
+        assertEquals(library, InputLibraries.decode(raw))
+        assertEquals("game", library.withScopeProfile(doom, null).withScopeProfile(psx, null).profileFor(listOf(doom, psx)))
+    }
+
+    @Test fun aPartChosenForOneGameIsItsOwnCopyAndStartsFromWhatTheGameInherited() {
+        val library = InputLibraries.read(context).duplicateProfile("game", "PlayStation", "ps").withScopeProfile(psx, "ps")
+        val mixed = library.withScopePart(doom, listOf(psx), InputRole.SECONDARY, InputStockLayouts.TRACKPAD).validate()
+        assertEquals(doom, mixed.governing(listOf(doom, psx)))
+        assertEquals("ps", mixed.profileFor(listOf(doom, psx)))
+        val part = mixed.activePart(false, InputRole.SECONDARY, doom)
+        assertTrue(mixed.isGameOwnedBindings(part.bindings))
+        assertFalse(mixed.isGameOwnedBindings(InputStockLayouts.TRACKPAD))
+        assertEquals(mixed.preset(InputStockLayouts.TRACKPAD).elements, mixed.preset(part.bindings).elements)
+        assertEquals(mixed.preset(InputStockLayouts.TRACKPAD).name, mixed.preset(part.bindings).name)
+        assertEquals(InputLibraries.TRACKPAD, mixed.activeLayout(false, InputRole.SECONDARY, doom)!!.let { it.origin ?: it.id })
+        assertEquals(library.activeLayout(false, InputRole.SECONDARY, psx), mixed.activeLayout(false, InputRole.SECONDARY, psx))
+        assertSame(mixed, mixed.withScopePart(doom, listOf(psx), InputRole.SECONDARY, part.bindings))
+
+        val back = mixed.withScopePart(doom, listOf(psx), InputRole.SECONDARY, library.profile("ps").binding(InputRole.SECONDARY)).validate()
+        assertEquals(GameInput("Doom", "ps"), back.games[doom])
+        assertEquals(library.ids(), back.ids())
+    }
+
+    @Test fun aCombinationSavedForOneGameBecomesThatGamesProfileOnly() {
+        val library = InputLibraries.read(context)
+        val saved = library.withScopePart(doom, listOf(psx), InputRole.SECONDARY, InputStockLayouts.TRACKPAD)
+            .saveScopeCombination(doom, listOf(psx), "Doom mix", "doom").validate()
+        assertEquals(mapOf(doom to GameInput("Doom", "doom")), saved.games)
+        assertEquals(library.selections, saved.selections)
+        assertEquals("game", saved.activeId(false))
+        assertEquals("Doom mix", saved.profile("doom").name)
+        assertEquals(InputLibraries.TRACKPAD, saved.layout("doom", InputRole.SECONDARY)!!.let { it.origin ?: it.id })
+        assertEquals(listOf("doom"), saved.usersOfBindings(saved.profile("doom").binding(InputRole.SECONDARY)).map { it.id })
+    }
+
+    @Test fun aGameEditedFromItsPageStartsFromItsSystemsControlsAndAnUntouchedCopyIsDropped() {
+        val library = InputLibraries.read(context).duplicateProfile("game", "Handheld", "handheld").withScopeProfile(psx, "handheld")
+            .withGamePart(false, psx, "PlayStation", InputRole.PHYSICAL).validate()
+        assertSame(library, library.adoptScope(doom, emptyList()))
+        assertSame(library, library.adoptScope(psx, emptyList()))
+
+        val adopted = library.adoptScope(doom, listOf(psx)).validate()
+        val own = adopted.games.getValue(doom)
+        val system = adopted.games.getValue(psx)
+        assertEquals("handheld", own.profile)
+        assertEquals(setOf(InputRole.PHYSICAL), own.parts.keys)
+        assertNotEquals(system.parts.getValue(InputRole.PHYSICAL).bindings, own.parts.getValue(InputRole.PHYSICAL).bindings)
+        assertEquals(adopted.compileActive(false, game = psx).bindings, adopted.compileActive(false, game = doom).bindings)
+        assertEquals(library.games.getValue(psx), system)
+
+        val dropped = adopted.dropUnchangedAdoption(doom, adopted).validate()
+        assertEquals(library.games, dropped.games)
+        assertEquals(library.ids(), dropped.ids())
+
+        val copy = adopted.preset(own.parts.getValue(InputRole.PHYSICAL).bindings)
+        val changed = adopted.withPreset(copy.copy(controls = copy.controls + (InputControl.A to InputAction.Keys(listOf(18)))))
+        assertSame(changed, changed.dropUnchangedAdoption(doom, adopted))
+        val pinned = adopted.withGameProfile(doom, "Doom", "game")
+        assertSame(pinned, pinned.dropUnchangedAdoption(doom, adopted))
+    }
+
+    @Test fun removingAProfileLetsItsGamesInheritAgain() {
+        val quake = "rom:psx/Quake.chd"
+        val library = InputLibraries.read(context).duplicateProfile("game", "Shooter", "shooter")
+            .withScopeProfile(doom, "shooter").withScopeProfile(quake, "shooter").withScopePart(quake, emptyList(), InputRole.SECONDARY, InputStockLayouts.TRACKPAD)
+        val removed = library.removeProfile("shooter").validate()
+        assertEquals(setOf(quake), removed.games.keys)
+        assertNull(removed.games.getValue(quake).profile)
+        assertEquals(removed.activeId(false), removed.profileFor(listOf(quake, psx)))
+    }
+
+    @Test fun aPathTooLongForAKeyIsKeptUnderItsHash() {
+        val scope = "rom:psx/" + "a".repeat(300) + ".chd"
+        assertTrue(RomScope.valid(scope))
+        val library = InputLibraries.read(context).withScopeProfile(scope, "desktop").validate()
+        val key = library.games.keys.single()
+        assertTrue(key, key.startsWith("rom-sha256:") && key.length <= 128)
+        assertEquals(key, library.governing(listOf(scope, psx)))
+        assertEquals(80, library.games.getValue(key).name.length)
+        assertTrue(library.withScopeProfile(scope, null).games.isEmpty())
+    }
+
+    @Test fun oneGameTooManyIsRefusedWithAMessageThatSaysSo() {
+        var library = InputLibraries.read(context)
+        for (n in 1..MAX_INPUT_SCOPES) library = library.withScopeProfile("rom:psx/$n.chd", "game")
+        library.validate()
+        val error = assertThrows(InputScopeLimit::class.java) { library.withScopeProfile("rom:psx/more.chd", "game") }
+        assertThrows(InputScopeLimit::class.java) { library.withScopePart("rom:psx/more.chd", emptyList(), InputRole.SECONDARY, InputStockLayouts.TRACKPAD) }
+        assertTrue(error.inputFailure(context).contains(MAX_INPUT_SCOPES.toString()))
+        assertEquals(context.getString(com.droiddeck.launcher.R.string.input_save_failed), IllegalArgumentException().inputFailure(context))
+        assertEquals("desktop", library.withScopeProfile("rom:psx/1.chd", "desktop").validate().games.getValue("rom:psx/1.chd").profile)
+    }
+
+    @Test fun aRunningRomReadsTheKeyOfWhicheverOfItsGameAndSystemHasControls() {
+        val chain = listOf(doom, psx)
+        assertNull(InputScopes.sessionKey(context, chain))
+        InputLibraries.update(context) { it.withScopeProfile(psx, "desktop") }
+        assertEquals(psx, InputScopes.sessionKey(context, chain))
+        assertEquals(psx, InputScopes.sessionKey(context, chain))
+        InputLibraries.update(context) { it.withScopeProfile(doom, "game") }
+        assertEquals(doom, InputScopes.sessionKey(context, chain))
+        InputLibraries.update(context) { it.withScopeProfile(doom, null).withScopeProfile(psx, null) }
+        assertNull(InputScopes.sessionKey(context, chain))
+        assertNull(InputScopes.sessionKey(context, emptyList()))
+    }
+}

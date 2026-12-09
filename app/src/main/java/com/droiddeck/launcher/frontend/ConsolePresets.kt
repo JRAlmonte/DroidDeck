@@ -7,8 +7,7 @@ import com.droiddeck.launcher.input.InputLibraries
 import com.droiddeck.launcher.input.InputLibrary
 import com.droiddeck.launcher.input.InputProfile
 import com.droiddeck.launcher.input.InputRole
-import com.droiddeck.launcher.input.InputSelection
-import com.droiddeck.launcher.input.MAX_SCOPES
+import com.droiddeck.launcher.input.GameInput
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -160,9 +159,9 @@ object ConsolePresets {
                     layouts = result.layouts + layout, bindings = result.bindings + bindings)
             }
             if (result.profiles.none { it.id == profile.id }) continue
-            for (key in shipped.scoped.filterValues { it.profile == profile.id }.keys) {
-                if (!seen.add(key) || key in result.scoped || result.scoped.size >= MAX_SCOPES) continue
-                result = result.copy(scoped = result.scoped + (key to InputSelection(profile.id, profileSelected = true)))
+            for (key in shipped.games.filterValues { it.profile == profile.id }.keys) {
+                if (!seen.add(key) || key in result.games || result.games.size >= MAX_INPUT_SCOPES) continue
+                result = result.copy(games = result.games + (key to GameInput(inputScopeName(key), profile.id)))
             }
         }
         return result to seen

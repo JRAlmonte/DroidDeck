@@ -37,6 +37,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.droiddeck.launcher.R
 import com.droiddeck.launcher.frontend.Library
+import com.droiddeck.launcher.frontend.adoptScope
+import com.droiddeck.launcher.frontend.dropUnchangedAdoption
+import com.droiddeck.launcher.frontend.governing
+import com.droiddeck.launcher.frontend.inputScopeKey
+import com.droiddeck.launcher.frontend.inputScopeName
 import com.droiddeck.launcher.frontend.RomPrefs
 import com.droiddeck.launcher.frontend.RomPrefs.Setting
 import com.droiddeck.launcher.frontend.RomScope
@@ -48,7 +53,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.droiddeck.launcher.input.InputLibraries
 import com.droiddeck.launcher.session.SessionPrefs
 import com.droiddeck.launcher.input.InputRole
-import com.droiddeck.launcher.input.InputSelection
+import com.droiddeck.launcher.input.InputLibrary
 import com.droiddeck.launcher.input.SavedInputLayout
 import kotlin.math.abs
 import kotlin.math.max
@@ -95,8 +100,8 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
     androidx.compose.runtime.key(chain, presets) {
         SettingsGroup(stringResource(R.string.drawer_page_controller)) {
             ScopedInputQuickSettings(host, chain, fixedScope = true)
-            RomMappingRow(chain, a.controller?.onMappingFor)
-            RomButtonsRow(chain)
+            RomEditorRow(chain, InputRole.PHYSICAL)
+            RomEditorRow(chain, InputRole.PRIMARY)
         }
     }
     val inherited = chain.drop(1)
@@ -169,7 +174,7 @@ private fun RomScreenArrangeRow(chain: List<String>, onSaved: () -> Unit) {
     ActionRow(stringResource(R.string.rom_screen_arrange), stringResource(if (inUse) R.string.rom_screen_arrange_in_use else R.string.rom_screen_arrange_hint),
         stringResource(R.string.rom_screen_arrange_button), onClick = { arranging = true }, modifier = Modifier.testTag("rom-arrange-$key"))
     if (arranging) {
-        val buttons = remember(chain) { runCatching { InputLibraries.read(context).forScope(chain).activeLayout(false, InputRole.PRIMARY) }.getOrNull() }
+        val buttons = remember(chain) { runCatching { InputLibraries.read(context).let { it.activeLayout(false, InputRole.PRIMARY, it.governing(chain)) } }.getOrNull() }
         val (w, h) = remember { InputLibraries.primaryDisplay(context).second.let { max(it.widthPixels, it.heightPixels) to minOf(it.widthPixels, it.heightPixels) } }
         ScreenArrangeDialog(start ?: ScreenRects.default(w, h), buttons, onDismiss = { arranging = false }) { rects ->
             RomPrefs.set(context, Setting.N3DS_SCREENS, key, rects.format())
@@ -181,65 +186,48 @@ private fun RomScreenArrangeRow(chain: List<String>, onSaved: () -> Unit) {
     }
 }
 
-private class ScopedCopy(val key: String, val id: String, val previous: InputSelection?) {
-    val made get() = previous?.profile != id
+private class ScopeEdit(val scope: String, val target: InputEditorTarget, val adopted: InputLibrary?)
 
-    fun discard(context: Context) {
-        if (made) runCatching { InputLibraries.update(context) { it.discardScopedProfile(key, id, previous) } }
+// Upstream's per-game editor copies a part from what the game's own entry uses, so a scope still inheriting from its system is given that first.
+private fun openScopeEdit(context: Context, chain: List<String>, role: InputRole): Result<ScopeEdit?> = runCatching {
+    val scope = chain.first()
+    val key = inputScopeKey(scope)
+    val before = InputLibraries.read(context)
+    val library = if (key in before.games || before.governing(chain.drop(1)) == null) before
+        else InputLibraries.update(context) { it.adoptScope(scope, chain.drop(1)) }
+    val part = library.activePart(false, role, key)
+    val name = inputScopeName(scope)
+    val edit = ScopeEdit(scope, InputEditorTarget(role, library.activeId(false, key), part.bindings, part.layout, name,
+        GameInputEdit(false, key, name, role), wasInherited = library.games[key]?.parts?.containsKey(role) != true), library.takeIf { it !== before })
+    if (role == InputRole.PHYSICAL || library.layouts.firstOrNull { it.id == part.layout }?.editable == true) edit else null.also { edit.close(context) }
+}
+
+private fun ScopeEdit.close(context: Context) {
+    val key = inputScopeKey(scope)
+    val role = target.role
+    runCatching {
+        InputLibraries.update(context) { saved ->
+            val kept = if (target.wasInherited && saved.games[key]?.parts?.containsKey(role) == true && saved.gameChanges(false, key, role) == 0)
+                saved.resetGame(key, role) else saved
+            adopted?.let { kept.dropUnchangedAdoption(scope, it) } ?: kept
+        }
     }
 }
 
-private fun ownProfile(context: Context, chain: List<String>, name: String): Result<ScopedCopy> = runCatching {
-    val key = chain.first()
-    val previous = InputLibraries.read(context).scoped[key]
-    var id = ""
-    InputLibraries.update(context) { latest -> latest.ownScopedProfile(key, chain.drop(1), name).also { id = it.second }.first }
-    ScopedCopy(key, id, previous)
-}
-
 @Composable
-private fun scopedProfileName(key: String) = stringResource(R.string.rom_buttons_profile, scopeName(key))
-
-@Composable
-private fun RomButtonsRow(chain: List<String>) {
+private fun RomEditorRow(chain: List<String>, role: InputRole) {
     val key = chain.firstOrNull() ?: return
     val context = LocalContext.current
-    var editing by remember { mutableStateOf<ScopedCopy?>(null) }
-    var changed by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<ScopeEdit?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
-    val name = scopedProfileName(key)
-    ActionRow(stringResource(R.string.rom_buttons_title), stringResource(R.string.rom_buttons_hint), stringResource(R.string.ctrl_edit), onClick = {
-        ownProfile(context, chain, name).onSuccess { copy ->
-            if (InputLibraries.read(context).layout(copy.id, InputRole.PRIMARY)?.editable == true) {
-                changed = false
-                editing = copy
-            } else {
-                copy.discard(context)
-                problem = context.getString(R.string.rom_buttons_none)
-            }
-        }.onFailure { problem = it.inputFailure(context) }
-    }, modifier = Modifier.testTag("rom-buttons-$key"))
-    editing?.let { copy ->
-        InputSurfaceDialog(copy.id, role = InputRole.PRIMARY, onChanged = { changed = true }, onDismiss = {
-            if (!changed) copy.discard(context)
-            editing = null
-        })
-    }
-    problem?.let { message -> RomProblem(R.string.rom_buttons_title, message) { problem = null } }
-}
-
-@Composable
-private fun RomMappingRow(chain: List<String>, open: ((String, (Boolean) -> Unit) -> Unit)?) {
-    val key = chain.firstOrNull() ?: return
-    if (open == null) return
-    val context = LocalContext.current
-    var problem by remember { mutableStateOf<String?>(null) }
-    val name = scopedProfileName(key)
-    ActionRow(stringResource(R.string.rom_mapping_title), stringResource(R.string.rom_mapping_hint), stringResource(R.string.ctrl_edit), onClick = {
-        ownProfile(context, chain, name).onSuccess { copy -> open(copy.id) { changed -> if (!changed) copy.discard(context) } }
+    val buttons = role == InputRole.PRIMARY
+    val title = if (buttons) R.string.rom_buttons_title else R.string.rom_mapping_title
+    ActionRow(stringResource(title), stringResource(if (buttons) R.string.rom_buttons_hint else R.string.rom_mapping_hint), stringResource(R.string.ctrl_edit), onClick = {
+        openScopeEdit(context, chain, role).onSuccess { edit -> if (edit == null) problem = context.getString(R.string.rom_buttons_none) else editing = edit }
             .onFailure { problem = it.inputFailure(context) }
-    }, modifier = Modifier.testTag("rom-mapping-$key"))
-    problem?.let { message -> RomProblem(R.string.rom_mapping_title, message) { problem = null } }
+    }, modifier = Modifier.testTag((if (buttons) "rom-buttons-" else "rom-mapping-") + key))
+    editing?.let { edit -> InputEditorWindow(edit.target, onDismiss = { editing = null; edit.close(context) }, onChanged = {}) }
+    problem?.let { message -> RomProblem(title, message) { problem = null } }
 }
 
 @Composable
@@ -248,8 +236,6 @@ private fun RomProblem(title: Int, message: String, onDismiss: () -> Unit) {
         confirmButton = { PadTextButton(onClick = onDismiss) { Text(stringResource(R.string.common_ok)) } })
 }
 
-private fun scopeName(key: String) = if (key.startsWith("system:")) key.removePrefix("system:").let { Library.systemName(it) ?: it.uppercase() }
-    else key.substringAfterLast('/').substringBeforeLast('.').take(60)
 
 private fun settingLabel(setting: Setting): Int = when (setting) {
     Setting.PS1_PAD -> R.string.rom_controls_ps1_pad

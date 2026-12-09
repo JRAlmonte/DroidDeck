@@ -74,9 +74,12 @@ The emulator page sets them for a system (with a chooser when it plays more than
 which shows what it inherits. All are in `RomPrefs` (preferences file `roms`, keys `<setting>.<scope>`), which "Reset
 all settings" clears with the game profiles.
 
-- **Controller**: the profile, kept as a `scoped` selection in the controller library (`InputLibrary.forScope`), which
-  a Run session uses for its game. **Button mapping** and **On-screen buttons** edit a copy made for the scope
-  (`ownScopedProfile`), dropped again when nothing changed. The in-game Controller page has an **Applies to** row.
+- **Controller**: the profile, kept as one of the controller library's games under the scope's key
+  (`games["rom:<path>"]`, `games["system:<key>"]`; `frontend/InputScopes.kt`). A Run session uses the first of its
+  game and system that has an entry (`InputScopes.sessionKey`), else what every game uses. **Button mapping** and
+  **On-screen buttons** open the per-game editors, which copy a part for the scope only when something changes. The
+  in-game Controller page has an **Applies to** row. Libraries saved with the older `scoped` table are converted when
+  read (`LegacyInputScopes`), and the stored text is kept once as `library-before-scope-merge`.
 - **In the emulator** and **Screen**: `RomPrefs.Setting`. A Run session passes the game's values as
   `DROIDDECK_*` variables; `droiddeck-pad-defaults` writes them into the emulator's file for that game and puts the
   user's value back at the next start that asks for none.
@@ -126,7 +129,7 @@ screen shows its upright arrangement there (`OnScreenLayout.upright`); a layout 
 
 `ConsolePresets.ensure` adds them to the user's library when the launcher's scan (`scanEmulators`) finds an emulator
 with games, when an emulator or game page shows its controller rows, and when a game starts. It appends each preset's profile, layout and
-bindings and points `scoped["system:<key>"]` at it, once: an id or a system choice the user already has is left as it
+bindings and points `games["system:<key>"]` at it, once: an id or a system choice the user already has is left as it
 is, and what has been offered (`consolePresetsOffered` in `input-profiles`) is not offered again, so an edited, removed
 or replaced preset stays that way. A preset that does not fit a full library waits for the next revision. Pictures are
 copied to `files/screenkeys` where no file of that name exists. A new revision updates what the user has not changed:

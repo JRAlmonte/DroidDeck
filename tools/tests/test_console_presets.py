@@ -84,10 +84,10 @@ class ConsolePresetsTest(unittest.TestCase):
 
     def test_every_console_is_given_a_preset_that_exists(self):
         profiles = {p["id"] for p in self.library["profiles"]}
-        for scope, chosen in self.library["scoped"].items():
+        for scope, chosen in self.library["games"].items():
             self.assertTrue(scope.startswith("system:"), scope)
             self.assertIn(chosen["profile"], profiles)
-        self.assertEqual({p for p in profiles if p.startswith("console.")}, {c["profile"] for c in self.library["scoped"].values()})
+        self.assertEqual({p for p in profiles if p.startswith("console.")}, {c["profile"] for c in self.library["games"].values()})
 
     def test_duckstation_and_armsx2_are_given_the_keys_their_presets_press(self):
         for preset, table, names in (

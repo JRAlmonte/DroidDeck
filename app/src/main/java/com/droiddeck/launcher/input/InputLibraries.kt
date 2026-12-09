@@ -331,7 +331,7 @@ object InputLibraries {
 
     private fun scopeLayouts(library: InputLibrary): InputLibrary = library.copy(layouts = library.layouts.map { layout ->
         val roles = library.profiles.flatMap { p -> p.parts.filterValues { it.layout == layout.id }.keys } +
-            (library.selections.values + library.scoped.values).flatMap { s -> s.parts.filterValues { library.preset(it).layoutId == layout.id }.keys }
+            library.selections.values.flatMap { s -> s.parts.filterValues { library.preset(it).layoutId == layout.id }.keys }
         val screen = when {
             InputRole.PRIMARY in roles && InputRole.SECONDARY in roles -> InputLayoutScreen.BOTH
             InputRole.PRIMARY in roles -> InputLayoutScreen.MAIN
@@ -386,12 +386,11 @@ object InputLibraries {
             p.parts.forEach { (role, part) -> parts.put(role.name, JSONObject().put("bindings", part.bindings).put("layout", part.layout)) }
             profiles.put(JSONObject().put("id", p.id).put("name", p.name).put("base", p.base).put("parts", parts))
         }
-        fun saved(chosen: Map<String, InputSelection>) = JSONObject().also { all ->
-            for ((key, selection) in chosen) {
-                val parts = JSONObject()
-                selection.parts.forEach { (role, id) -> parts.put(role.name, id) }
-                all.put(key, JSONObject().put("profile", selection.profile).put("parts", parts).put("profileSelected", selection.profileSelected))
-            }
+        val selections = JSONObject()
+        for ((mode, selection) in library.selections) {
+            val parts = JSONObject()
+            selection.parts.forEach { (role, id) -> parts.put(role.name, id) }
+            selections.put(mode, JSONObject().put("profile", selection.profile).put("parts", parts).put("profileSelected", selection.profileSelected))
         }
         val games = JSONObject()
         for ((key, game) in library.games) {
@@ -399,9 +398,7 @@ object InputLibraries {
             game.parts.forEach { (role, part) -> parts.put(role.name, JSONObject().put("bindings", part.bindings).put("layout", part.layout)) }
             games.put(key, JSONObject().put("name", game.name).put("profile", game.profile ?: JSONObject.NULL).put("parts", parts))
         }
-        val doc = JSONObject().put("selections", saved(library.selections))
-        if (library.scoped.isNotEmpty()) doc.put("scoped", saved(library.scoped))
-        return doc.put("version", VERSION).put("selected", library.selected).put("steam", library.steam).put("desktop", library.desktop)
+        return JSONObject().put("selections", selections).put("version", VERSION).put("selected", library.selected).put("steam", library.steam).put("desktop", library.desktop)
             .put("profiles", profiles).put("layouts", layouts).put("bindings", bindings).put("games", games).toString()
     }
 
@@ -442,8 +439,8 @@ object InputLibraries {
                 val part = parts.getJSONObject(role.name); InputPart(part.getString("bindings"), part.optionalString("layout"))
             })
         }
-        fun chosen(name: String, most: Int) = doc.optJSONObject(name)?.let { saved ->
-            require(saved.length() <= most)
+        val selections = doc.optJSONObject("selections")?.let { saved ->
+            require(saved.length() <= 2)
             saved.keys().asSequence().associateWith { mode ->
                 val value = saved.getJSONObject(mode)
                 val parts = value.getJSONObject("parts")
@@ -463,8 +460,8 @@ object InputLibraries {
                 })
             }
         }.orEmpty()
-        val library = InputLibrary(profiles, layouts, bindings, doc.getString("selected"), doc.getString("steam"), doc.getString("desktop"),
-            chosen("selections", 2), games, chosen("scoped", MAX_SCOPES))
+        val library = com.droiddeck.launcher.frontend.LegacyInputScopes.into(doc,
+            InputLibrary(profiles, layouts, bindings, doc.getString("selected"), doc.getString("steam"), doc.getString("desktop"), selections, games), context)
         (if (restore) restoreGamepads(requireNotNull(context), library, generated) else library).validate()
     }.getOrNull()
 

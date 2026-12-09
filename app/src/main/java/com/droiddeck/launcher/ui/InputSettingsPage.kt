@@ -73,23 +73,20 @@ private data class InputConfirmation(val title: String, val detail: String, val 
 private data class InputReuseRequest(val name: String, val layoutOnly: Boolean, val apply: (Boolean) -> Unit)
 
 @Composable
-fun InputSettingsPage(onBack: () -> Unit, onChanged: () -> Unit = {}, embedded: Boolean = false, onSurfaceEditing: (Boolean) -> Unit = {},
-    start: InputSettingsStart? = null) {
+fun InputSettingsPage(onBack: () -> Unit, onChanged: () -> Unit = {}, embedded: Boolean = false, onSurfaceEditing: (Boolean) -> Unit = {}) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-        InputSettingsContent(onBack, onChanged, embedded, onSurfaceEditing, start)
+        InputSettingsContent(onBack, onChanged, embedded, onSurfaceEditing)
     }
 }
 
-data class InputSettingsStart(val profile: String)
-
 @Composable
-private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embedded: Boolean, onSurfaceEditing: (Boolean) -> Unit, start: InputSettingsStart?) {
+private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embedded: Boolean, onSurfaceEditing: (Boolean) -> Unit) {
     val context = LocalContext.current
     val host = rememberMenuHost()
     var library by remember { mutableStateOf(InputLibraries.read(context)) }
-    var page by remember { mutableStateOf(if (start != null) InputPage.BUTTONS else InputPage.HOME) }
+    var page by remember { mutableStateOf(InputPage.HOME) }
     var bindingsTab by remember { mutableIntStateOf(0) }
-    var profileId by remember { mutableStateOf(start?.profile ?: InputProfile.GAME) }
+    var profileId by remember { mutableStateOf(InputProfile.GAME) }
     var role by remember { mutableStateOf(InputRole.PHYSICAL) }
     var edit by remember { mutableStateOf<InputBindingEdit?>(null) }
     var naming by remember { mutableStateOf<InputNameRequest?>(null) }
@@ -105,12 +102,12 @@ private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embe
     val scope = rememberCoroutineScope()
     val controller = rememberControllerSettings()
     fun update(change: (InputLibrary) -> InputLibrary): Boolean = runCatching { InputLibraries.update(context, change) }
-        .onSuccess { library = it; onChanged() }.onFailure { error = it.inputFailure(context) }.isSuccess
+        .onSuccess { library = it; onChanged() }.onFailure { error = it.message ?: context.getString(R.string.input_save_failed) }.isSuccess
     fun go(next: InputPage) { page = next; host.open = null }
     fun back() {
         when {
             edit != null -> edit = null
-            page == InputPage.HOME || (start != null && page == InputPage.BUTTONS) -> onBack()
+            page == InputPage.HOME -> onBack()
             page == InputPage.PROFILE -> go(InputPage.HOME)
             page == InputPage.SOURCE && role == InputRole.PHYSICAL -> go(InputPage.BUTTONS)
             page == InputPage.SOURCE || page == InputPage.BUTTONS -> go(InputPage.PROFILE)
@@ -216,17 +213,7 @@ private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embe
             onBack = ::back, showBack = !(embedded && page == InputPage.HOME), compactLayout = true) {
             when (page) {
                 InputPage.HOME -> {
-                    val systems = library.scoped.filterKeys { it.startsWith("system:") }.toSortedMap()
-                    if (systems.isNotEmpty()) SettingsGroup(stringResource(R.string.input_default_profiles)) {
-                        for ((key, chosen) in systems) {
-                            ChoiceRow(host, "auto-$key", scopeLabel(key), null,
-                                listOf("" to stringResource(R.string.input_quick_inherit, profileLabel(context, library.profile(library.activeId(false))))) +
-                                    library.profiles.map { it.id to profileLabel(context, it) },
-                                chosen.profile.takeIf { id -> library.profiles.any { it.id == id } }.orEmpty()) { id ->
-                                update { if (id.isEmpty()) it.clearScope(key) else it.selectScopedProfile(key, id) }
-                            }
-                        }
-                    }
+                    InputSystemsGroup(host, library, ::update)
                     if (InputLibraries.hasPendingScreenKeyMigration(context)) InputHint(stringResource(R.string.input_import_failed))
                     if (InputLibraries.hasLibraryRecovery(context)) InputHint(stringResource(R.string.input_library_recovery_saved))
                     if (library.profiles.any { it.id.startsWith("migrated.screenkeys.") }) Text(stringResource(R.string.input_imported_keys_hint),
@@ -256,9 +243,9 @@ private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embe
                         }
                         PadTextButton(onClick = { newProfile(false) }, modifier = Modifier.padding(8.dp)) { Text(stringResource(R.string.input_new_profile)) }
                     }
-                    if (library.games.isNotEmpty()) SettingsGroup(stringResource(R.string.flow_games)) {
+                    if (library.gamesWithOverrides().isNotEmpty()) SettingsGroup(stringResource(R.string.flow_games)) {
                         InputHint(stringResource(R.string.flow_games_hint))
-                        for ((key, game) in library.games.entries.sortedBy { it.value.name.lowercase() }) {
+                        for ((key, game) in library.gamesWithOverrides().entries.sortedBy { it.value.name.lowercase() }) {
                             val pinned = game.profile?.let { id -> library.profiles.firstOrNull { it.id == id }?.let { profileLabel(context, it) } }
                             val changes = library.gameChanges(false, key)
                             ActionRow(game.name, listOfNotNull(pinned, if (changes > 0) stringResource(R.string.flow_changes_count, changes) else null)

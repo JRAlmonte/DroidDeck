@@ -12,12 +12,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.droiddeck.launcher.R
+import com.droiddeck.launcher.frontend.InputScopeLimit
+import com.droiddeck.launcher.frontend.MAX_INPUT_SCOPES
+import com.droiddeck.launcher.frontend.governing
+import com.droiddeck.launcher.frontend.inputScopeKey
+import com.droiddeck.launcher.frontend.saveScopeCombination
+import com.droiddeck.launcher.frontend.withScopePart
+import com.droiddeck.launcher.frontend.withScopeProfile
 import com.droiddeck.launcher.input.*
 
 private const val INHERIT = "inherit"
 
 internal fun Throwable.inputFailure(context: Context): String =
-    if (this is InputScopeLimit) context.getString(R.string.input_scope_limit, MAX_SCOPES) else message ?: context.getString(R.string.input_save_failed)
+    if (this is InputScopeLimit) context.getString(R.string.input_scope_limit, MAX_INPUT_SCOPES) else message ?: context.getString(R.string.input_save_failed)
 
 @Composable
 internal fun ScopeRow(host: MenuHost, tag: String, scopes: List<String>, target: String?, chipModifier: Modifier, onPick: (String?) -> Unit) {
@@ -44,28 +51,29 @@ internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixed
     fun update(role: InputRole?, change: (InputLibrary) -> InputLibrary) {
         runCatching { InputLibraries.update(context, change) }.onSuccess { onChanged(role) }.onFailure { failure = it.inputFailure(context) }
     }
-    var picked by remember(scope) { mutableStateOf(scope.firstOrNull { it in library.scoped }) }
+    var picked by remember(scope) { mutableStateOf(scope.firstOrNull { inputScopeKey(it) in library.games }) }
     val target = if (fixedScope) scope.firstOrNull() else picked
     val inherited = target?.let { scope.drop(scope.indexOf(it) + 1) }.orEmpty()
-    val view = target?.let { library.forScope(listOf(it) + inherited) } ?: library
-    val own = target?.let { library.scoped[it] }
+    val viewKey = target?.let { library.governing(listOf(it) + inherited) }
+    val own = target?.let { library.games[inputScopeKey(it)] }
+    val active = profileLabel(context, library.profile(library.activeId(false, viewKey)))
     val mixedId = quickMixedChoiceId(library)
     val mixed = if (target == null) library.mixed(false) else own?.parts?.isNotEmpty() == true
     val first = if (target == null) InputProfiles.AUTO to stringResource(R.string.flow_default_profile, profileLabel(context, library.profile(library.defaultId(false))))
-        else INHERIT to stringResource(R.string.input_quick_inherit, library.forScope(inherited).let { profileLabel(context, it.profile(it.activeId(false))) })
+        else INHERIT to stringResource(R.string.input_quick_inherit, profileLabel(context, library.profile(library.activeId(false, library.governing(inherited)))))
     val profiles = listOf(first) + library.profiles.map { it.id to profileLabel(context, it) } +
-        if (mixed) listOf(mixedId to stringResource(R.string.input_quick_mixed, profileLabel(context, view.profile(view.activeId(false))))) else emptyList()
+        if (mixed) listOf(mixedId to stringResource(R.string.input_quick_mixed, active)) else emptyList()
     val selected = when {
         mixed -> mixedId
         target == null -> library.selection(false).profile
         else -> own?.profile ?: INHERIT
     }
-    fun save(name: String) = update(null) { if (target == null) it.saveSelection(false, name) else it.saveScopedSelection(target, inherited, name) }
+    fun save(name: String) = update(null) { if (target == null) it.saveSelection(false, name) else it.saveScopeCombination(target, inherited, name) }
 
     if (scope.isNotEmpty() && !fixedScope) ScopeRow(host, "input-scope", scope, target, track("input-scope")) { picked = it }
     ChoiceRow(host, "input-profile", stringResource(R.string.input_profile), null, profiles, selected, chipModifier = track("input-profile")) { id ->
         if (id != mixedId) update(null) {
-            if (target == null) it.selectProfile(false, id) else if (id == INHERIT) it.clearScope(target) else it.selectScopedProfile(target, id)
+            if (target == null) it.selectProfile(false, id) else it.withScopeProfile(target, id.takeUnless { it == INHERIT })
         }
     }
     ActionRow(stringResource(R.string.input_quick_mix_parts), null, stringResource(if (expanded) R.string.common_hide else R.string.common_show),
@@ -73,8 +81,11 @@ internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixed
     if (expanded) {
         for (role in InputRole.entries) {
             val tag = "input-part-${role.name}"
-            ChoiceRow(host, tag, roleLabel(role), null, quickRoleChoices(library, role), view.activePart(false, role).bindings, chipModifier = track(tag)) { id ->
-                update(role) { if (target == null) it.selectPart(false, role, id) else it.selectScopedPart(target, inherited, role, id) }
+            val current = library.activePart(false, role, viewKey).bindings
+            val shared = quickRoleChoices(library, role)
+            val choices = if (shared.any { it.first == current }) shared else shared + (current to library.preset(current).name)
+            ChoiceRow(host, tag, roleLabel(role), null, choices, current, chipModifier = track(tag)) { id ->
+                if (id != current) update(role) { if (target == null) it.selectPart(false, role, id) else it.withScopePart(target, inherited, role, id) }
             }
         }
         if (mixed && !(inWindow && naming)) ActionRow(stringResource(R.string.input_save_combination), null, stringResource(R.string.gesture_save_changes),
@@ -105,20 +116,20 @@ internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixed
     }
 }
 
-/** The session menu's Controls section while a ROM runs: the game, its system or every game picks the profile, and the editors change the one in use. */
+/** The session menu's Controls section while a ROM runs: the game, its system or every game picks the profile, and the editors change the controls of whichever of them governs. */
 @Composable
 internal fun RomControlsGroup(host: MenuHost, a: DrawerActions, scope: List<String>, track: (String) -> Modifier) {
     val context = LocalContext.current
-    val saved by rememberInputLibrary()
-    val library = saved.forScope(scope)
-    val active = profileLabel(context, library.profile(library.activeId(false)))
+    val library by rememberInputLibrary()
+    val key = library.governing(scope)
+    val active = profileLabel(context, library.profile(library.activeId(false, key)))
     SettingsGroup(stringResource(R.string.flow_controls), key = "controller-input", detail = active) {
         ScopedInputQuickSettings(host, scope, onChanged = a.onInputSelection, inWindow = true, track = track)
-        ActionRow(stringResource(R.string.flow_buttons), active, stringResource(R.string.flow_remap), a.onEditButtons,
+        ActionRow(stringResource(R.string.flow_buttons), key?.let { scopeLabel(it) } ?: active, stringResource(R.string.flow_remap), a.onEditButtons,
             modifier = track("input-buttons").testTag("input-edit-buttons"))
         a.onEditLayout?.let { edit ->
             val configuration = LocalConfiguration.current
-            val layout = library.activeLayout(false, InputRole.PRIMARY)?.name?.let { name ->
+            val layout = library.activeLayout(false, InputRole.PRIMARY, key)?.name?.let { name ->
                 name + " · " + stringResource(if (configuration.screenHeightDp > configuration.screenWidthDp) R.string.flow_portrait else R.string.flow_landscape)
             }
             ActionRow(stringResource(R.string.flow_layout), layout, stringResource(R.string.touch_edit_layout), edit,
@@ -126,5 +137,28 @@ internal fun RomControlsGroup(host: MenuHost, a: DrawerActions, scope: List<Stri
         }
         ActionRow(stringResource(R.string.flow_all_settings), null, stringResource(R.string.ctrl_edit), a.onInputSettings,
             modifier = track("input-settings").testTag("input-profile-edit"))
+    }
+}
+
+internal fun InputLibrary.gamesWithOverrides() = games.filterKeys { !it.startsWith("system:") }
+
+/** Controller settings' list of the systems that have a profile of their own. */
+@Composable
+internal fun InputSystemsGroup(host: MenuHost, library: InputLibrary, update: ((InputLibrary) -> InputLibrary) -> Boolean) {
+    val context = LocalContext.current
+    val systems = library.games.filterKeys { it.startsWith("system:") }.toSortedMap()
+    if (systems.isEmpty()) return
+    val mixedId = quickMixedChoiceId(library)
+    SettingsGroup(stringResource(R.string.input_default_profiles)) {
+        for ((key, chosen) in systems) {
+            val mixed = chosen.parts.isNotEmpty()
+            ChoiceRow(host, "auto-$key", scopeLabel(key), null,
+                listOf("" to stringResource(R.string.input_quick_inherit, profileLabel(context, library.profile(library.activeId(false))))) +
+                    library.profiles.map { it.id to profileLabel(context, it) } +
+                    if (mixed) listOf(mixedId to stringResource(R.string.input_quick_mixed, profileLabel(context, library.profile(library.activeId(false, key))))) else emptyList(),
+                if (mixed) mixedId else chosen.profile.orEmpty()) { id ->
+                if (id != mixedId) update { it.withScopeProfile(key, id.ifEmpty { null }) }
+            }
+        }
     }
 }
