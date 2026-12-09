@@ -75,6 +75,8 @@ class OnScreenControls(context: Context, pad: PadBridge?, val dock: OnScreenLayo
     private data class Placement(val layout: SavedInputLayout?, val width: Int, val height: Int, val safe: Rect, val buttonsOnly: Boolean,
         val kit: PadKit?, val optional: Pair<Boolean?, Boolean?>)
 
+    fun clear(aspect: Float): Rect = OnScreenLayout.clear(placed(), viewWidth, viewHeight, aspect)
+
     private fun placed(): List<InputSurfaceElement> {
         val optional = OnScreenLayout.optionalControls(context)
         val key = Placement(layout, viewWidth, viewHeight, Rect(safe), isButtonsOnly, PadKit.forOverlay(context, layout), optional)

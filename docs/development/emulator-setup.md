@@ -108,6 +108,10 @@ The DS gets such an output when its two screens are the same size: 2:3 for **Top
 them side by side (`RomPrefs.default`): upright the picture sits above the controls, and on a phone held sideways the
 stacked pair sits between the left and right controls, where two screens side by side would run under them.
 
+melonDS reads its arrangement when it starts, so a game keeps it when the phone folds or unfolds
+(`SessionActivity.dsPair`) while the controls change to the new posture's. Until the game is started again its picture
+is drawn in the largest space those controls leave free, above them or between them (`OnScreenLayout.clear`).
+
 ## On-screen console presets
 
 Each console has its own on-screen controls: its buttons in their colours, and save state, load state, fast-forward

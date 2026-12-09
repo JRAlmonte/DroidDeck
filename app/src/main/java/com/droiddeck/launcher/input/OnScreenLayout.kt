@@ -226,6 +226,20 @@ object OnScreenLayout {
 
     fun oriented(layout: SavedInputLayout, width: Int, height: Int): SavedInputLayout = oriented(layout, upright(layout, width, height))
 
+    // Where a picture of [aspect] is largest with no control over it: above them all, or between those of the left and
+    // right thirds and above those of the middle. The quick-access button may sit on the picture, as layouts draw it.
+    fun clear(elements: List<InputSurfaceElement>, width: Int, height: Int, aspect: Float): Rect {
+        fun centre(element: InputSurfaceElement) = element.x + element.width / 2
+        fun top(controls: List<InputSurfaceElement>) = ((controls.minOfOrNull { it.y } ?: 1f) * height).toInt()
+        val controls = elements.filter { it.control != InputControl.QAM }
+        val above = Rect(0, 0, width, top(controls))
+        val left = controls.filter { centre(it) < 1f / 3 }.maxOfOrNull { it.x + it.width } ?: 0f
+        val right = controls.filter { centre(it) > 2f / 3 }.minOfOrNull { it.x } ?: 1f
+        val between = Rect((left * width).toInt(), 0, (right * width).toInt(), top(controls.filter { centre(it) in 1f / 3..2f / 3 }))
+        fun pictureWidth(space: Rect) = minOf(space.width().toFloat(), space.height() * aspect)
+        return if (pictureWidth(above) >= pictureWidth(between)) above else between
+    }
+
     // A screen held sideways but narrower than 4:3 (an open foldable) has no room beside a 4:3 picture, so a layout whose
     // sideways arrangement was drawn for a wider screen shows its upright one, which keeps the controls below the picture.
     private fun upright(layout: SavedInputLayout, width: Int, height: Int): Boolean =

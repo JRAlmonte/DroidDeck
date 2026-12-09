@@ -226,6 +226,31 @@ class ConsolePresetsTest {
         assertEquals(emptyList<String>(), covering)
     }
 
+    // A DS game keeps the arrangement it started with when the phone folds, so its picture is fitted clear of the controls
+    // of the new posture: folded and sideways after starting open, open after starting folded.
+    @Test fun aDsPictureOfAnotherPostureFitsClearOfTheControlsAtNearlyTheSizeOfAFreshStart() {
+        ConsolePresets.ensure(app)
+        val library = InputLibraries.read(app).forScope(listOf("system:ds"))
+        val layout = library.layout(library.activeId(false), InputRole.PRIMARY)
+        for ((screen, kept) in listOf("w807dp-h360dp-xxhdpi" to SessionDisplay.DsPair.BESIDE,
+            "w724dp-h784dp-xxhdpi" to SessionDisplay.DsPair.STACKED, "w784dp-h724dp-xxhdpi" to SessionDisplay.DsPair.STACKED)) {
+            RuntimeEnvironment.setQualifiers(screen)
+            val (width, height) = app.resources.displayMetrics.let { it.widthPixels to it.heightPixels }
+            val controls = OnScreenLayout.elements(app, layout, width, height, Rect())
+            val aspect = kept.size.first.toFloat() / kept.size.second
+            val space = OnScreenLayout.clear(controls, width, height, aspect)
+            val pictureWidth = minOf(space.width().toFloat(), space.height() * aspect)
+            val left = space.left + (space.width() - pictureWidth) / 2
+            val covering = controls.filter { it.control != InputControl.QAM && it.x * width < left + pictureWidth &&
+                (it.x + it.width) * width > left && it.y * height < space.top + pictureWidth / aspect }.map { it.id }
+            assertEquals(screen, emptyList<String>(), covering)
+            val fresh = SessionDisplay.DsPair.entries.first { it != kept }.size
+            val freshScreen = minOf(width.toFloat(), height.toFloat() * fresh.first / fresh.second) / if (fresh == SessionDisplay.DsPair.BESIDE.size) 2 else 1
+            val keptScreen = pictureWidth / if (kept == SessionDisplay.DsPair.BESIDE) 2 else 1
+            assertTrue("$screen: $keptScreen of $freshScreen", keptScreen > freshScreen * 0.8f)
+        }
+    }
+
     @Test fun noControlSitsUnderTheHideButton() {
         ConsolePresets.ensure(app)
         val library = InputLibraries.read(app)

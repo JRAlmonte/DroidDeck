@@ -3443,6 +3443,14 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         return com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope).also { startedDsPair = scope to it }
     }
 
+    // The controls follow the fold while the game keeps its arrangement, so its picture goes where they leave room.
+    private fun keptDsBox(): android.graphics.Rect? {
+        val scope = romScope()
+        val kept = dsPair(scope)?.takeIf { it != com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope) } ?: return null
+        val controls = onScreenControls?.takeIf { it.visibility == View.VISIBLE && !it.isPinnedOnly && it.width > 0 } ?: return null
+        return controls.clear(kept.size.first.toFloat() / kept.size.second)
+    }
+
     private fun refreshHz(): Float = refreshHz(null)
 
     private fun refreshHz(holder: SurfaceHolder?): Float {
@@ -5290,13 +5298,15 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         val wanted = controlsBelowWanted()
         val outputAspect = if (!wanted || SessionState.followScreen) 0f
             else outputSize().let { it.first.toFloat() / it.second.coerceAtLeast(1) }
+        val box = if (wanted) null else keptDsBox()
         val gameHeight = if (wanted) com.droiddeck.launcher.session.SessionDisplay.unfoldedGameHeight(width, height, aspect = outputAspect)
-            else FrameLayout.LayoutParams.MATCH_PARENT
+            else box?.height() ?: FrameLayout.LayoutParams.MATCH_PARENT
+        val gameWidth = box?.width() ?: FrameLayout.LayoutParams.MATCH_PARENT
         val params = surfaceView.layoutParams as FrameLayout.LayoutParams
-        if (params.height != gameHeight) {
-            surfaceView.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, gameHeight, Gravity.TOP)
+        if (params.height != gameHeight || params.width != gameWidth || params.leftMargin != (box?.left ?: 0)) {
+            surfaceView.layoutParams = FrameLayout.LayoutParams(gameWidth, gameHeight, Gravity.TOP).apply { leftMargin = box?.left ?: 0 }
             Log.i(TAG, if (wanted) "unfolded controls: game ${width}x$gameHeight, controls ${width}x${height - gameHeight}"
-                else "unfolded controls: game full screen")
+                else if (box != null) "kept DS arrangement: game in $box" else "unfolded controls: game full screen")
         }
         val portrait = !com.droiddeck.launcher.session.SessionDisplay.foldable(this)
         val kit = com.droiddeck.launcher.input.PadKit.forOverlay(this, primaryInputLayout)
