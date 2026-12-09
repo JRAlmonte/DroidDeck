@@ -1,5 +1,4 @@
 from pathlib import Path
-import os
 import subprocess
 import sys
 import tempfile
@@ -37,9 +36,9 @@ class PadDefaultsFlatpakHoldsTest(unittest.TestCase):
             f'<component>\n<releases>\n<release version="{version}" date="2026-11-29"/>\n'
             '<release version="2126.2" date="2026-10-09"/>\n</releases>\n</component>\n')
 
-    def run_script(self, **extra):
+    def run_script(self, *args, **extra):
         env = {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.home), **extra}
-        out = subprocess.run([sys.executable, str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
+        out = subprocess.run([sys.executable, str(SCRIPT), *args], env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(0, out.returncode, out.stderr)
         self.assertNotIn("flatpak_holds:", out.stdout)
         return out.stdout
@@ -50,6 +49,13 @@ class PadDefaultsFlatpakHoldsTest(unittest.TestCase):
         self.assertIn(f"{AZAHAR}: 2127.1 crashes on start, back to 2126.2", out)
         self.assertEqual(f"--user update -y --noninteractive --commit={GOOD} {AZAHAR}\n", self.calls.read_text())
         self.assertNotIn("crashes on start", self.run_script())
+        self.assertEqual(1, len(self.calls.read_text().splitlines()))
+
+    def test_another_programs_start_does_not_wait_for_it(self):
+        self.installed("2127.1")
+        self.run_script("--launch", "/usr/bin/retroarch", "-f")
+        self.assertFalse(self.calls.exists())
+        self.run_script("--launch", "/usr/local/bin/droiddeck-flatpak-run", AZAHAR)
         self.assertEqual(1, len(self.calls.read_text().splitlines()))
 
     def test_other_releases_are_left_alone(self):

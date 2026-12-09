@@ -81,6 +81,19 @@ class SwitchFilesTest(unittest.TestCase):
         self.assertEqual("cemu", (self.home / ".local/share/Cemu/keys.txt").read_text())
         self.assertEqual("sega", (self.home / ".config/retroarch/system/bios_CD_U.bin").read_text())
 
+    def test_a_bios_folder_is_found_whatever_its_capitals(self):
+        (self.roms / "segacd/Bios").mkdir(parents=True)
+        (self.roms / "segacd/Bios/bios_CD_U.bin").write_text("sega")
+        (self.roms / "segacd/Firmware").mkdir()
+        self.assertEqual([str(self.roms / "segacd/Bios"), str(self.roms / "segacd/Firmware")], self.ns["held_folders"](("segacd",)))
+
+    def test_azahar_lists_a_folder_named_as_romm_names_the_new_3ds(self):
+        (self.roms / "new-nintendo-3ds").mkdir()
+        (self.home / ".local/share/flatpak/app/org.azahar_emu.Azahar").mkdir(parents=True)
+        self.ns["tuning_azahar"]()
+        qt = self.home / ".var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini"
+        self.assertIn(f"Paths\\gamedirs\\3\\path={self.roms}/new-nintendo-3ds", qt.read_text().splitlines())
+
     def test_retroarch_takes_the_5200_and_neo_geo_bios_from_their_systems(self):
         (self.roms / "atari5200/bios").mkdir(parents=True)
         (self.roms / "atari5200/bios/5200.rom").write_text("5200")
@@ -142,6 +155,16 @@ class SwitchFilesTest(unittest.TestCase):
             self.ns["rpcs3_firmware"]()
         self.assertEqual(self.ns["RPCS3_PROGRAM"], (self.home / "launched").read_text().strip())
         self.assertEqual([f"--headless --installfw {pup}"], (self.home / "ran").read_text().splitlines())
+
+    def test_the_firmware_install_waits_for_rpcs3_to_be_the_program_started(self):
+        self.rpcs3("")
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            self.ns["LAUNCH"] = ["/usr/bin/retroarch", "-f"]
+            self.ns["rpcs3_firmware"]()
+            self.assertFalse((self.home / "ran").exists())
+            self.ns["LAUNCH"] = [self.ns["RPCS3_PROGRAM"], "--no-gui"]
+            self.ns["rpcs3_firmware"]()
+        self.assertEqual(1, len((self.home / "ran").read_text().splitlines()))
 
     def test_a_firmware_file_rpcs3_refused_is_not_tried_again_until_it_changes(self):
         pup = self.rpcs3("exit 1\n")

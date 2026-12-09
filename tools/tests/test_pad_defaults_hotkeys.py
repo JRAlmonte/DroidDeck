@@ -161,6 +161,14 @@ class PadDefaultsHotkeysTest(unittest.TestCase):
             self.assertIn(expected, values)
         self.assertEqual(["4"], section(cfg, "emulator")["version"])
 
+    def test_flycast_keyboard_file_the_user_removed_comes_back(self):
+        emu = self.flatpak(FLYCAST, "flycast/emu.cfg")
+        self.run_script()
+        cfg = emu.parent / "mappings/SDL_Keyboard.cfg"
+        cfg.unlink()
+        self.run_script()
+        self.assertIn("59:btn_quick_save", [v[0] for v in section(cfg, "digital").values()])
+
     def test_flycast_flatpak_keeps_its_screenshots(self):
         dirs = self.flatpak(FLYCAST, "user-dirs.dirs")
         self.assertIn("screenshots go to", self.run_script())

@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "tools/linuxfs/overlay/usr/local/bin/droiddeck-pad-defaults"
@@ -233,20 +234,33 @@ class RetroArchDefaults(unittest.TestCase):
         self.assertEqual("/mnt/cache", self.run_script()["cache_directory"])
 
 
-if __name__ == "__main__":
-    unittest.main()
+class RetroArchN64(unittest.TestCase):
+    setUp = RetroArchDefaults.setUp
+    run_script = RetroArchDefaults.run_script
 
-
-class RetroArchN64(RetroArchDefaults):
     def n64(self, name):
         return self.config_home / "retroarch/config/Mupen64Plus-Next" / name
 
     def test_mupen64plus_next_runs_on_vulkan_and_parallel(self):
         self.run_script()
-        self.assertEqual('video_driver = "vulkan"\n', self.n64("Mupen64Plus-Next.cfg").read_text())
+        self.assertEqual('video_driver = "vulkan"', self.n64("Mupen64Plus-Next.cfg").read_text().splitlines()[0])
         opt = self.n64("Mupen64Plus-Next.opt").read_text()
         self.assertIn('mupen64plus-rdp-plugin = "parallel"', opt)
         self.assertIn('mupen64plus-rsp-plugin = "parallel"', opt)
+
+    def test_the_core_takes_the_keys_the_n64_preset_presses_once(self):
+        cfg = self.n64("Mupen64Plus-Next.cfg")
+        cfg.parent.mkdir(parents=True)
+        cfg.write_text('video_driver = "vulkan"\ninput_screenshot = "f11"\n')
+        self.run_script()
+        lines = cfg.read_text().splitlines()
+        self.assertIn('input_screenshot = "f11"', lines)
+        self.assertNotIn('input_screenshot = "f3"', lines)
+        for line in ('input_save_state = "f5"', 'input_load_state = "f7"', 'input_toggle_fast_forward = "f4"', 'input_fps_toggle = "nul"'):
+            self.assertIn(line, lines)
+        cfg.write_text('video_driver = "vulkan"\n')
+        self.run_script()
+        self.assertEqual('video_driver = "vulkan"\n', cfg.read_text())
 
     def test_an_existing_option_file_switches_once_and_then_keeps_the_users_choice(self):
         opt = self.n64("Mupen64Plus-Next.opt")
@@ -261,3 +275,56 @@ class RetroArchN64(RetroArchDefaults):
         self.run_script()
         self.assertEqual('mupen64plus-rdp-plugin = "angrylion"\n', opt.read_text())
 
+
+class RetroArchCache(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.cache = self.tmp / ".cache/retroarch"
+        (self.cache / ".extract-0").mkdir(parents=True)
+        (self.cache / ".extract-0/Game.pce").write_bytes(b"rom")
+        (self.cache / "Game (J).pce").write_bytes(b"rom")
+        self.proc = self.tmp / "proc"
+        (self.proc / "41").mkdir(parents=True)
+        self.running("bash")
+
+    def running(self, name):
+        (self.proc / "41/comm").write_text(name + "\n")
+
+    def run_script(self, *args):
+        env = {"PATH": "/usr/bin:/bin", "HOME": str(self.tmp), "DROIDDECK_PROC": str(self.proc)}
+        subprocess.run([sys.executable, str(SCRIPT), *args], env=env, check=True, capture_output=True, timeout=60)
+        return len(list(self.cache.iterdir()))
+
+    def test_copies_a_killed_run_left_are_removed_unless_retroarch_runs(self):
+        self.running("retroarch")
+        self.assertEqual(2, self.run_script())
+        self.running("bash")
+        self.assertEqual(0, self.run_script())
+
+    def test_they_are_removed_when_retroarch_is_the_program_being_started(self):
+        self.assertEqual(2, self.run_script("--launch", "/usr/bin/duckstation-qt", "/root/ROMs/psx/Game.chd"))
+        self.assertEqual(0, self.run_script("--launch", "/usr/bin/retroarch", "-f"))
+
+    def test_a_cache_folder_the_user_chose_leaves_ours_alone(self):
+        cfg = self.tmp / ".config/retroarch/retroarch.cfg"
+        cfg.parent.mkdir(parents=True)
+        cfg.write_text('cache_directory = "/mnt/cache"\n')
+        self.assertEqual(2, self.run_script())
+
+    def test_the_desktops_repeating_run_removes_nothing(self):
+        source = SCRIPT.read_text().split("sys.stdout.reconfigure", 1)[0]
+        with mock.patch.dict(os.environ, {"HOME": str(self.tmp), "DROIDDECK_PROC": str(self.proc)}):
+            os.environ.pop("XDG_CONFIG_HOME", None)
+            ns = {"__name__": "pad_defaults"}
+            exec(compile(source, str(SCRIPT), "exec"), ns)
+            ns["EVERY"] = True
+            ns["retroarch_cache"](str(self.tmp / ".config/retroarch/retroarch.cfg"))
+            self.assertEqual(2, len(list(self.cache.iterdir())))
+            ns["EVERY"] = False
+            ns["retroarch_cache"](str(self.tmp / ".config/retroarch/retroarch.cfg"))
+            self.assertEqual(0, len(list(self.cache.iterdir())))
+
+
+if __name__ == "__main__":
+    unittest.main()

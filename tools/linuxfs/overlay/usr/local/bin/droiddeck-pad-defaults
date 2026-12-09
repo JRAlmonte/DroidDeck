@@ -13,6 +13,13 @@ import zipfile
 
 HOME = os.environ.get("HOME", "/root")
 CONFIG = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
+EVERY = sys.argv[1:2] == ["--every"]
+LAUNCH = sys.argv[2:4] if sys.argv[1:2] == ["--launch"] else None
+
+
+# droiddeck-session names the program it is about to start; work that only one emulator needs waits for that emulator.
+def launching(name):
+    return LAUNCH is None or any(name.lower() in os.path.basename(word).lower() for word in LAUNCH)
 
 
 def seed(path, text, what, done="Player 1 on the controller"):
@@ -989,10 +996,15 @@ def running(program):
     return False
 
 
-def retroarch_cache():
-    cache = os.path.expanduser(RETROARCH_FOLDERS["cache_directory"])
+# The desktop's repeating run leaves the cache alone: a RetroArch starting between the check and the removal would
+# lose the archive it is unpacking.
+def retroarch_cache(cfg):
+    ours = RETROARCH_FOLDERS["cache_directory"]
+    cache = os.path.expanduser(ours)
     os.makedirs(cache, exist_ok=True)
-    if running("retroarch"):
+    if EVERY or not launching("retroarch") or running("retroarch"):
+        return
+    if os.path.isfile(cfg) and cfg_get(cfg, "cache_directory") not in (None, ours, *RETROARCH_UNSET):
         return
     for entry in os.scandir(cache):
         if entry.is_dir(follow_symlinks=False):
@@ -1003,9 +1015,9 @@ def retroarch_cache():
 
 def retroarch():
     d = os.path.join(CONFIG, "retroarch")
-    retroarch_cache()
-    seed(os.path.join(d, "autoconfig/sdl2/Xbox 360 Controller.cfg"), RETROARCH_PROFILE, "RetroArch (profile)")
     cfg = os.path.join(d, "retroarch.cfg")
+    retroarch_cache(cfg)
+    seed(os.path.join(d, "autoconfig/sdl2/Xbox 360 Controller.cfg"), RETROARCH_PROFILE, "RetroArch (profile)")
     system = retroarch_system_values()
     if not os.path.isfile(cfg):
         if retroarch_installed_cores(d):
@@ -1081,11 +1093,35 @@ def retroarch():
 # Ubuntu's RetroArch is built for OpenGL ES; the buildbot's Mupen64Plus-Next asks for desktop GL and fails to load, so
 # it runs on its Vulkan renderer (paraLLEl RDP and RSP) instead.
 N64_PARALLEL = {"mupen64plus-rdp-plugin": "parallel", "mupen64plus-rsp-plugin": "parallel"}
+# The N64 preset presses the keys Rosalie's Mupen GUI reads, and RetroArch reads two of them as other actions: F4, the
+# preset's fast forward, loads a state there. This core takes the preset's keys, and RetroArch's own uses of them go.
+RETROARCH_N64_KEYS = {
+    "input_save_state": "f5", "input_load_state": "f7", "input_toggle_fast_forward": "f4", "input_screenshot": "f3",
+    "input_desktop_menu_toggle": "nul", "input_state_slot_increase": "nul", "input_fps_toggle": "nul",
+}
+
+
+def retroarch_n64_keys(d, cfg):
+    marker = os.path.join(d, ".droiddeck-hotkeys")
+    if os.path.exists(marker):
+        return
+    with open(cfg, encoding="utf-8", errors="replace") as f:
+        lines = f.read().splitlines()
+    have = {cfg_value(line)[0] for line in lines}
+    added = [f'{key} = "{value}"' for key, value in RETROARCH_N64_KEYS.items() if key not in have]
+    if added:
+        with open(cfg + ".tmp", "w", encoding="utf-8") as f:
+            f.write("\n".join(lines + added) + "\n")
+        os.replace(cfg + ".tmp", cfg)
+        print(f"droiddeck-pad-defaults: RetroArch N64: the keys its on-screen buttons press ({cfg})")
+    open(marker, "w", encoding="utf-8").close()
 
 
 def retroarch_n64():
     d = os.path.join(CONFIG, "retroarch/config/Mupen64Plus-Next")
-    seed(os.path.join(d, "Mupen64Plus-Next.cfg"), 'video_driver = "vulkan"\n', "RetroArch N64", "Vulkan, which the core needs here")
+    cfg = os.path.join(d, "Mupen64Plus-Next.cfg")
+    seed(cfg, 'video_driver = "vulkan"\n', "RetroArch N64", "Vulkan, which the core needs here")
+    retroarch_n64_keys(d, cfg)
     opt = os.path.join(d, "Mupen64Plus-Next.opt")
     marker = os.path.join(d, ".droiddeck-parallel")
     if os.path.exists(marker):
@@ -1096,7 +1132,7 @@ def retroarch_n64():
             lines = f.read().splitlines()
         seen = set()
         for i, line in enumerate(lines):
-            key, value = cfg_value(line)
+            key = cfg_value(line)[0]
             if key in N64_PARALLEL:
                 seen.add(key)
                 lines[i] = f'{key} = "{N64_PARALLEL[key]}"'
@@ -1271,8 +1307,6 @@ def first_pad():
             continue
         base = os.path.join(INPUT_CLASS, entry)
         try:
-            with open(os.path.join(base, "name"), encoding="utf-8", errors="replace") as f:
-                name = f.read().rstrip("\n")
             ids = []
             for key in ("bustype", "vendor", "product", "version"):
                 with open(os.path.join(base, "id", key), encoding="ascii") as f:
@@ -1625,7 +1659,7 @@ def tuning_azahar():
         if not marker:
             continue
         touch(qt)
-        games = system_folder(("3ds", "n3ds"), "3ds")
+        games = system_folder(("3ds", "n3ds", "new-nintendo-3ds"), "3ds")
         qt_gamedirs(qt, "UI", ["INSTALLED", "SYSTEM"], games)
         tune_qt(qt, "Renderer", "graphics_api", "2", "1")
         tune_qt(qt, "Renderer", "async_shader_compilation", "true", "false")
@@ -2021,7 +2055,9 @@ def keys_flycast():
             binds = "".join(f"bind{i} = {code}:{name}\n" for i, (code, name) in enumerate(FLYCAST_KEYBOARD + FLYCAST_KEYS))
             seed(cfg, "[digital]\n" + binds + "\n[emulator]\ndead_zone = 10\nmapping_name = Keyboard\nrumble_power = 100\n"
                  f"saturation = 100\nversion = {FLYCAST_FILE_VERSION}\n", "Flycast", "its keyboard keys, F2 saves a state, F4 loads it")
-            open(keys_once(cfg), "w").close()
+            marker = keys_once(cfg)
+            if marker:
+                open(marker, "w").close()
             continue
         marker = keys_once(cfg)
         if not marker:
@@ -2148,19 +2184,18 @@ def hotkeys():
             print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
 
 
-BIOS_NAMES = ("bios", "BIOS", "firmware")
+BIOS_NAMES = ("bios", "firmware")
 
 
 def held_folders(names):
     found = []
     tops = sorted(os.listdir(ROMS)) if os.path.isdir(ROMS) else []
     for top in tops:
-        if top.lower() not in names:
+        base = os.path.join(ROMS, top)
+        if top.lower() not in names or not os.path.isdir(base):
             continue
-        for b in BIOS_NAMES:
-            d = os.path.join(ROMS, top, b)
-            if os.path.isdir(d) and d not in found:
-                found.append(d)
+        inside = [e for e in os.listdir(base) if e.lower() in BIOS_NAMES and os.path.isdir(os.path.join(base, e))]
+        found += [os.path.join(base, e) for e in sorted(inside, key=lambda e: (BIOS_NAMES.index(e.lower()), e != e.lower(), e))]
     return found
 
 
@@ -2365,7 +2400,7 @@ def xemu_files():
             print(f"droiddeck-pad-defaults: xemu: {', '.join(done)} from the BIOS folder ({toml})")
 
 
-RPCS3_PROGRAM = os.environ.get("DROIDDECK_RPCS3", "/opt/appimages/rpcs3.AppImage")
+RPCS3_PROGRAM = "/opt/appimages/rpcs3.AppImage"
 RPCS3_FIRMWARE = "PS3UPDAT.PUP"
 APPIMAGE_EXEC = "/usr/local/bin/droiddeck-appimage-exec"
 
@@ -2373,6 +2408,8 @@ APPIMAGE_EXEC = "/usr/local/bin/droiddeck-appimage-exec"
 def rpcs3_firmware():
     d = os.path.join(CONFIG, "rpcs3")
     installed = os.path.join(d, "dev_flash/vsh/etc/version.txt")
+    if not launching("rpcs3"):
+        return
     pup = held_file(held_folders(("ps3",)), RPCS3_FIRMWARE)
     if not pup or os.path.isfile(installed) or not os.path.isfile(RPCS3_PROGRAM) or running("rpcs3"):
         return
@@ -2416,6 +2453,8 @@ def flatpak_version(app_id):
 
 def flatpak_holds():
     for app_id, (broken, good, commit, program) in FLATPAK_HOLDS.items():
+        if not launching(app_id):
+            continue
         version = flatpak_version(app_id)
         if version not in broken or running(program):
             continue

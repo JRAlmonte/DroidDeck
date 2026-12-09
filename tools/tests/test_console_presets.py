@@ -1,5 +1,6 @@
 import ast
 import json
+import runpy
 from pathlib import Path
 import subprocess
 import sys
@@ -62,6 +63,11 @@ class ConsolePresetsTest(unittest.TestCase):
             for name in ("presets.json", "revision"):
                 self.assertEqual((Path(out) / name).read_text(), (ASSETS / name).read_text(), name)
 
+    def test_a_redrawn_picture_is_a_new_revision(self):
+        revision = runpy.run_path(str(GENERATOR))["revision"]
+        self.assertNotEqual(revision("{}", {"a.png": b"red"}), revision("{}", {"a.png": b"blue"}))
+        self.assertNotEqual(revision("{}", {"a.png": b"red"}), revision("{}", {"b.png": b"red"}))
+
     def test_every_picture_a_preset_names_is_shipped_and_nothing_else(self):
         named = {e["image"] for l in self.layouts.values() for e in l["elements"] + l["rotated"] if e.get("image")}
         self.assertEqual(named, {p.name for p in (ASSETS / "keys").iterdir()})
@@ -121,6 +127,13 @@ class ConsolePresetsTest(unittest.TestCase):
         for kind, name in (("shot", "Kbd Mapping Screenshot"), ("ff", "Kbd Mapping Speed Limiter Toggle")):
             (code,) = self.keys["n64"][kind]
             self.assertEqual(str(sdl1_keysym(code)), wanted[name], kind)
+        retroarch = self.pad["RETROARCH_N64_KEYS"]
+        for kind, name in (("save", "input_save_state"), ("load", "input_load_state"), ("ff", "input_toggle_fast_forward"),
+                           ("shot", "input_screenshot")):
+            (code,) = self.keys["n64"][kind]
+            self.assertEqual(f"f{F_KEYS[code]}", retroarch[name], kind)
+        pressed = {f"f{F_KEYS[code]}" for (code,) in self.keys["n64"].values()}
+        self.assertEqual(4, sum(1 for key in retroarch.values() if key in pressed))
         self.assertEqual(([SHIFT, 63], [63]), (self.keys["xbox"]["save"], self.keys["xbox"]["load"]))
         self.assertNotIn("ff", self.keys["xbox"])
 

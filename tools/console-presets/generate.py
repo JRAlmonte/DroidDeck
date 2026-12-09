@@ -707,7 +707,7 @@ def library():
     return doc
 
 
-def draw(name, spec, path):
+def draw(spec, path):
     from PIL import Image, ImageDraw, ImageFont
 
     def rgb(colour, alpha=255):
@@ -797,8 +797,19 @@ def encode(doc):
     return json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
 
 
-def revision(text, names):
-    return hashlib.sha256((text + "\n" + "\n".join(sorted(names))).encode("utf-8")).hexdigest()[:16]
+def revision(text, pictures):
+    digest = hashlib.sha256(text.encode("utf-8"))
+    for name in sorted(pictures):
+        digest.update(b"\n" + name.encode("utf-8") + b"\n" + pictures[name])
+    return digest.hexdigest()[:16]
+
+
+def pictures(folder):
+    found = {}
+    for name in ART:
+        with open(os.path.join(folder, name), "rb") as f:
+            found[name] = f.read()
+    return found
 
 
 def main():
@@ -810,14 +821,15 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "presets.json"), "w", encoding="utf-8") as f:
         f.write(text)
-    with open(os.path.join(args.out, "revision"), "w", encoding="utf-8") as f:
-        f.write(revision(text, ART) + "\n")
     if not args.no_art:
         folder = os.path.join(args.out, "keys")
         shutil.rmtree(folder, ignore_errors=True)
         os.makedirs(folder)
         for name, spec in ART.items():
-            draw(name, spec, os.path.join(folder, name))
+            draw(spec, os.path.join(folder, name))
+    drawn = os.path.join(args.out if not args.no_art else ASSETS, "keys")
+    with open(os.path.join(args.out, "revision"), "w", encoding="utf-8") as f:
+        f.write(revision(text, pictures(drawn)) + "\n")
     print(f"{len(PRESETS)} presets, {len(ART)} pictures, {len(text)} characters ({args.out})")
 
 

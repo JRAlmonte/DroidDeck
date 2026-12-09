@@ -77,26 +77,5 @@ class PadDefaultsSwitchPadTest(unittest.TestCase):
             self.assertEqual('"engine:sdl,port:1,guid:0300,button:3"', self.controls(qt)["player_0_button_a"])
 
 
-class PadDefaultsRetroArchCacheTest(unittest.TestCase):
-    def run_script(self, home, proc):
-        env = {"PATH": "/usr/bin:/bin", "HOME": str(home), "DROIDDECK_PROC": str(proc)}
-        return subprocess.run([sys.executable, str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
-
-    def test_copies_a_killed_run_left_are_removed_unless_retroarch_runs(self):
-        with tempfile.TemporaryDirectory() as home:
-            cache = Path(home) / ".cache/retroarch"
-            (cache / ".extract-0").mkdir(parents=True)
-            (cache / ".extract-0/Game.pce").write_bytes(b"rom")
-            (cache / "Game (J).pce").write_bytes(b"rom")
-            proc = Path(home) / "proc"
-            (proc / "41").mkdir(parents=True)
-            (proc / "41/comm").write_text("retroarch\n")
-            self.run_script(home, proc)
-            self.assertEqual(2, len(list(cache.iterdir())))
-            (proc / "41/comm").write_text("bash\n")
-            self.run_script(home, proc)
-            self.assertEqual([], list(cache.iterdir()))
-
-
 if __name__ == "__main__":
     unittest.main()
