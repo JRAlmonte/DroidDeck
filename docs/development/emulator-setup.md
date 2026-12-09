@@ -147,6 +147,8 @@ file, once per file, only where the action has no key and the key has no other a
 | melonDS | `melonDS.toml` `[Instance0.Keyboard]` | `HK_FastForward` Space |
 | simple64 (installed copies) | `mupen64plus.cfg` `[CoreEvents]` | F3 screenshot, F4 speed limiter, as Rosalie's Mupen GUI has them |
 | RetroArch, N64 core | `config/Mupen64Plus-Next/Mupen64Plus-Next.cfg` | F5 save, F7 load, F4 fast-forward, F3 screenshot; RetroArch's own uses of F3, F5 and F7 are cleared for this core |
+| RetroArch, PS1 core | `config/Beetle PSX/Beetle PSX.cfg` | F2 save, F1 load, Tab held for fast-forward, F10 screenshot; RetroArch's menu moves from F1 to F4 for this core |
+| RetroArch, DS core | `config/melonDS DS/melonDS DS.cfg` | Insert save, End load, Space held for fast-forward; RetroArch's menu moves from F1 to F4 for this core |
 | PPSSPP (Linux store) | `controls.ini` `[ControlMapping]` | F2 save, F4 load, Tab fast-forward, F8 screenshot |
 | Flycast | `mappings/SDL_Keyboard.cfg`; the Flatpak's `config/user-dirs.dirs` | F2 save, F4 load; `XDG_PICTURES_DIR` set to `data/flycast/screenshots`, because Flycast saves a screenshot where `xdg-user-dir PICTURES` points and the Flatpak's home goes with the sandbox; an `xdg-pictures` filesystem override for when a desktop session has made the host's `user-dirs.dirs`, which Flatpak binds over the app's, and the Flatpak's `host:ro` would leave that folder read-only (`persistent` does nothing for an app that sees home) |
 | Dolphin | `Hotkeys.ini` | Insert added to save state slot 1 |
@@ -157,8 +159,10 @@ file, once per file, only where the action has no key and the key has no other a
 
 A preset belongs to a system, and its keys to the emulator the system usually plays in. The N64 preset presses the
 keys Rosalie's Mupen GUI reads by default (F5, F7, F4, F3); RetroArch's N64 core is given the same keys, because F4 is
-RetroArch's load-state key. The DS and PS1 presets press melonDS's and DuckStation's keys. With RetroArch's second
-cores for those two systems their load button (F1) opens RetroArch's menu, where states are saved and loaded.
+RetroArch's load-state key. The PS1 preset presses DuckStation's keys, and RetroArch's second PS1 core is given them;
+F1, DuckStation's load key, is RetroArch's menu key, so the menu moves to F4 for that core. melonDS's state keys are
+fixed at Shift+F1 and F1, and RetroArch cannot tell the two apart, so the DS preset's save button presses Shift, F1 and
+Insert and its load button F1 and End: melonDS acts on the first keys and RetroArch's second DS core on the last.
 
 ## First settings for the chip
 

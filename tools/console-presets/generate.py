@@ -423,7 +423,7 @@ def upright():
 # evdev key codes of each emulator's save state, load state, fast forward and screenshot keys. droiddeck-pad-defaults
 # binds the ones an emulator does not have by itself (its hotkeys step); tools/tests/test_console_presets.py compares
 # the two. "latch" marks a fast-forward key the emulator wants held: its button stays down until tapped again.
-KEY = {"insert": 110, "tab": 15, "space": 57, "shift": 42, "ctrl": 29, "p": 25, "f1": 59, "f2": 60, "f3": 61, "f4": 62, "f5": 63, "f7": 65,
+KEY = {"insert": 110, "end": 107, "tab": 15, "space": 57, "shift": 42, "ctrl": 29, "p": 25, "f1": 59, "f2": 60, "f3": 61, "f4": 62, "f5": 63, "f7": 65,
        "f8": 66, "f9": 67, "f10": 68, "f12": 88}
 
 
@@ -440,8 +440,9 @@ HOTKEYS = {
     "psp": {"save": keys("f2"), "load": keys("f4"), "ff": keys("tab"), "shot": keys("f8"), "latch": True},
     **{k: {"save": keys("insert"), "load": keys("f1"), "ff": keys("tab"), "shot": keys("f9"), "latch": True} for k in ("gamecube", "wii")},
     "dreamcast": {"save": keys("f2"), "load": keys("f4"), "ff": keys("space"), "shot": keys("f12")},
-    # melonDS has no screenshot key.
-    "ds": {"save": keys("shift", "f1"), "load": keys("f1"), "ff": keys("space"), "latch": True},
+    # melonDS has no screenshot key. Its state keys cannot be changed, and RetroArch's DS core cannot tell Shift+F1 from
+    # F1, so each button ends on a key of its own for that core.
+    "ds": {"save": keys("shift", "f1", "insert"), "load": keys("f1", "end"), "ff": keys("space"), "latch": True},
     "n64": {"save": keys("f5"), "load": keys("f7"), "ff": keys("f4"), "shot": keys("f3")},
     # xemu has no fast forward.
     "xbox": {"save": keys("shift", "f5"), "load": keys("f5"), "shot": keys("f12")},

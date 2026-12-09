@@ -262,6 +262,24 @@ class RetroArchN64(unittest.TestCase):
         self.run_script()
         self.assertEqual('video_driver = "vulkan"\n', cfg.read_text())
 
+    def test_the_ps1_and_ds_cores_take_the_keys_their_presets_press_once(self):
+        ps1 = self.config_home / "retroarch/config/Beetle PSX/Beetle PSX.cfg"
+        ds = self.config_home / "retroarch/config/melonDS DS/melonDS DS.cfg"
+        ps1.parent.mkdir(parents=True)
+        ps1.write_text('input_screenshot = "f11"\n')
+        self.run_script()
+        lines = ps1.read_text().splitlines()
+        self.assertIn('input_screenshot = "f11"', lines)
+        self.assertNotIn('input_screenshot = "f10"', lines)
+        for line in ('input_load_state = "f1"', 'input_menu_toggle = "f4"', 'input_hold_fast_forward = "tab"'):
+            self.assertIn(line, lines)
+        for line in ('input_save_state = "insert"', 'input_load_state = "end"', 'input_menu_toggle = "f4"',
+                     'input_hold_fast_forward = "space"', 'input_toggle_fast_forward = "nul"'):
+            self.assertIn(line, ds.read_text().splitlines())
+        ds.write_text("")
+        self.run_script()
+        self.assertEqual("", ds.read_text())
+
     def test_an_existing_option_file_switches_once_and_then_keeps_the_users_choice(self):
         opt = self.n64("Mupen64Plus-Next.opt")
         opt.parent.mkdir(parents=True)

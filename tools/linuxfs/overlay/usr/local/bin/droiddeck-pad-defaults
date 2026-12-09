@@ -1115,25 +1115,48 @@ RETROARCH_N64_KEYS = {
 }
 
 
-def retroarch_n64_keys(d, cfg):
+# The PS1 and DS presets press DuckStation's and melonDS's keys, where F1 loads a state; in RetroArch it opens the menu,
+# which moves to F4. Their fast-forward buttons hold their key down.
+RETROARCH_PS1_KEYS = {
+    "input_save_state": "f2", "input_load_state": "f1", "input_hold_fast_forward": "tab", "input_screenshot": "f10",
+    "input_menu_toggle": "f4",
+}
+# melonDS saves on Shift+F1, which RetroArch cannot tell from F1, so the DS preset's buttons also press Insert and End.
+RETROARCH_DS_KEYS = {
+    "input_save_state": "insert", "input_load_state": "end", "input_hold_fast_forward": "space",
+    "input_toggle_fast_forward": "nul", "input_menu_toggle": "f4",
+}
+
+
+def retroarch_core_keys(core, keys):
+    d = os.path.join(CONFIG, "retroarch/config", core)
+    cfg = os.path.join(d, core + ".cfg")
     marker = os.path.join(d, ".droiddeck-hotkeys")
     if os.path.exists(marker):
         return
-    with open(cfg, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+    lines = []
+    if os.path.isfile(cfg):
+        with open(cfg, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
     have = {cfg_value(line)[0] for line in lines}
-    added = [f'{key} = "{value}"' for key, value in RETROARCH_N64_KEYS.items() if key not in have]
+    added = [f'{key} = "{value}"' for key, value in keys.items() if key not in have]
+    os.makedirs(d, exist_ok=True)
     if added:
         write_lines(cfg, lines + added)
-        print(f"droiddeck-pad-defaults: RetroArch N64: the keys its on-screen buttons press ({cfg})")
+        print(f"droiddeck-pad-defaults: RetroArch {core}: the keys its on-screen buttons press ({cfg})")
     open(marker, "w", encoding="utf-8").close()
+
+
+def retroarch_keys():
+    retroarch_core_keys("Beetle PSX", RETROARCH_PS1_KEYS)
+    retroarch_core_keys("melonDS DS", RETROARCH_DS_KEYS)
 
 
 def retroarch_n64():
     d = os.path.join(CONFIG, "retroarch/config/Mupen64Plus-Next")
     cfg = os.path.join(d, "Mupen64Plus-Next.cfg")
     seed(cfg, 'video_driver = "vulkan"\n', "RetroArch N64", "Vulkan, which the core needs here")
-    retroarch_n64_keys(d, cfg)
+    retroarch_core_keys("Mupen64Plus-Next", RETROARCH_N64_KEYS)
     opt = os.path.join(d, "Mupen64Plus-Next.opt")
     marker = os.path.join(d, ".droiddeck-parallel")
     if os.path.exists(marker):
@@ -2605,7 +2628,7 @@ def game_screen():
 
 
 def run_all():
-    for step in (flatpak_holds, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen):
+    for step in (flatpak_holds, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_keys, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen):
         try:
             step()
         except Exception as e:
