@@ -34,35 +34,35 @@ Stella, ProSystem, atari800, Virtual Jaguar, Beetle Saturn, Mupen64Plus-Next or 
 (`nightly/linux/aarch64/latest/<core>_libretro.so.zip`). It checks that each is an aarch64 ELF library, installs it into
 `CORES_DIR` and fails the install if one is missing. An install from before a core was added runs the script again the next time the app
 starts (`DesktopCatalog.completeEmulators`). `alternatives` adds `sameboy` (Game Boy, Game Boy
-Color), `melondsds` (DS; Ubuntu's older DeSmuME is no longer installed), and `mednafen_psx` (PS1); RetroArch lists those systems' games too, and where it has two cores
+Color), `melondsds` (DS), and `mednafen_psx` (PS1); RetroArch lists those systems' games too, and where it has two cores
 for a system its page picks one (see `emulator-setup.md`), stored as `retroarch:<core>`. Ubuntu's `bsnes_mercury_performance` is not installed: it
-stops with an illegal instruction at its first frame on a Snapdragon 8 Elite Gen 5.
+stops with an illegal instruction at its first frame on a CPU with branch target identification.
 
 RetroArch lists games only from these folders, each with its own file types, `.zip` and `.7z` included (not for the CD
-systems). An archive that holds several games (a GoodTools set) launches as `archive#member`: `RomArchive` picks the member named
+systems or the DS). An archive that holds several games (a GoodTools set) launches as `archive#member`: `RomArchive` picks the member named
 like the archive, without bad-dump or hack codes, verified, US before Europe before Japan. A game launches with
 `-f -L <CORES_DIR>/<core>_libretro.so <path>`. Its cover key starts with the system's first folder (`snes~`), so two
 systems with one file name keep their own covers. `droiddeck-pad-defaults` pins RetroArch's `system_directory` to
-`~/.config/retroarch/system`, where the Sega CD, PC Engine CD, PS1 and Atari 5200 BIOS and the Neo Geo's `neogeo.zip` are copied from the system's BIOS folder.
+`~/.config/retroarch/system`, where the Sega CD, PC Engine CD, PS1, Saturn and Atari 5200 BIOS and the Neo Geo's `neogeo.zip` are copied from the system's BIOS folder.
 It also sets an unset `cache_directory` to `~/.cache/retroarch`: without one RetroArch unpacks an archived game beside the
 archive for a core that needs a real file, and a copy left by a run that was killed lists as a second game. Copies a
-killed run left in that folder are removed at the next launch while no RetroArch is running.
+killed run left in that folder are removed when RetroArch is next started, while none is running and it still uses that
+folder.
 
 FBNeo plays MAME-named zips (`mslug.zip`), so arcade covers are looked up by the game's title in FBNeo's arcade DAT,
 fetched once and kept for two weeks as `index-fbneo-titles.txt`. The library names an arcade game by that title once a cover pass has kept it (`CoverArt.knownArcadeTitles`; a scan does not go to the network). FBNeo finds `neogeo.zip` beside the games or in the
 system folder. A Neo Geo set renamed to its title (`metalslug.zip`) is not one FBNeo knows and does not start. Its
 BIOS sets (`neogeo`, `pgm` and the others its DAT marks as BIOS) are not listed as games. Arcade games keep the
-session's own picture shape, since some are upright. Saturn plays in Beetle Saturn, which draws in software and runs NiGHTS at full speed on a Snapdragon 8 Elite
-Gen 5. The buildbot's YabaSanshiro asks for a desktop OpenGL context, which Ubuntu's RetroArch (built for OpenGL ES)
+session's own picture shape, since some are upright. Saturn plays in Beetle Saturn, which draws in software. The buildbot's YabaSanshiro asks for a desktop OpenGL context, which Ubuntu's RetroArch (built for OpenGL ES)
 refuses, so it is not installed. Beetle Saturn reads `mpr-17933.bin` (US/EU) and `sega_101.bin` (Japan); a Saturn BIOS
 in the system's BIOS folder is recognised by its MD5 under any name (`RetroArchCores.heldAs`, and the copy in
 `droiddeck-pad-defaults`).
 Mupen64Plus-Next asks for desktop OpenGL in its default renderer, so `droiddeck-pad-defaults` gives it a core override
 with `video_driver = "vulkan"` and, once, its paraLLEl RDP and RSP (`retroarch_n64`); a renderer chosen later in the
-core's options is kept. melonDS DS draws in software and needs no change.
+core's options is kept. The same override gives the core the keys the N64 preset presses (see `emulator-setup.md`). melonDS DS draws in software and needs no change.
 Virtual Jaguar needs no BIOS. The atari800 core starts 5200 games with Atari's `5200.rom` when
 it is in the system folder and with its built-in AltirraOS otherwise.
 
 To add a system, add a row here and its core's package to `cores` in `droiddeck-emulators`, or its name to `buildbot_cores` when Ubuntu
-has no aarch64 build. No folder may appear twice
-(`RetroArchCoresTest`).
+has no aarch64 build. No folder may appear twice in `systems`
+(`RetroArchCoresTest`); a folder in `alternatives` names a second core for a system that already has an emulator.

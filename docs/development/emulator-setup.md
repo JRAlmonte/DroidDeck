@@ -1,6 +1,6 @@
 # Emulators
 
-Emulators stay where upstream puts them: the Desktop page's row, each emulator's page (`emu:`), a game's page (`rom:`)
+Emulators are on the launcher's own screens: the Desktop page's row, each emulator's page (`emu:`), a game's page (`rom:`)
 and an app's page (`user:`). There is no setup page or Settings section of their own. The extra rows are in
 `ui/EmulatorRows.kt` and `ui/RomSettingsRows.kt`.
 
@@ -18,7 +18,7 @@ Every emulator with a runner lists the folder's games of its file types, so a ga
 that can play it and launches in the one it was opened from. Nothing picks one emulator over another. Only RetroArch
 can have two runners for a system: its page's **Cores** group picks the core (`RomPrefs` setting `emulator` at
 `system:<key>`, value `retroarch:<core>`), else the first. While none of a folder's runners is installed, its games
-stay with DroidDeck's own emulator for the system, as upstream lists them.
+stay with DroidDeck's own emulator for the system.
 
 ## Apps as emulators
 
@@ -44,7 +44,8 @@ the apps list. A catalog entry that is not installed is a Get card (`flathub-<id
 
 ## Keys, firmware and BIOS
 
-Before every Run launch `droiddeck-pad-defaults` copies files from the system's `bios`, `BIOS` or `firmware` folder:
+Before every Run launch, and every 30 seconds while the desktop runs, `droiddeck-pad-defaults` copies files from the
+system's `bios` or `firmware` folder (in any capitals):
 
 - `prod.keys` and `title.keys` from `ROMs/switch/bios` into Ryujinx's `system` and each Eden fork's `keys` (native and
   Flatpak), when missing or different.
@@ -52,10 +53,13 @@ Before every Run launch `droiddeck-pad-defaults` copies files from the system's 
   `bis/system/Contents/registered` as `<id>.nca/00` without `.cnmt` (Ryubing `ContentManager.InstallFromZip`), Eden's
   `nand/system/Contents/registered` as each `<id>.nca` (Eden `InstallFirmware`). It unpacks beside the target and is
   renamed into place once whole. Firmware installed from inside the emulator is never replaced.
-- `keys.txt` from `ROMs/wiiu/bios` into `~/.local/share/Cemu`, and the Sega CD, PC Engine CD and PS1 BIOS into
-  RetroArch's system folder.
+- `keys.txt` from `ROMs/wiiu/bios` into `~/.local/share/Cemu`.
+- The Sega CD, PC Engine CD, PS1, Saturn and Atari 5200 BIOS and the Neo Geo's `neogeo.zip` into RetroArch's system
+  folder (`RETROARCH_BIOS`; a Saturn BIOS is known by its MD5 under any name).
+- xemu's flash ROM, MCPX boot ROM and hard disk are not copied: `xemu.toml` is pointed at them in `ROMs/xbox/bios`.
 - `PS3UPDAT.PUP` from `ROMs/ps3/bios` into DroidDeck's RPCS3 while it has no firmware, with RPCS3's own
-  `--headless --installfw` (about 15 seconds). A file RPCS3 refused is not tried again until it changes.
+  `--headless --installfw` (about 15 seconds). A Run launch does this only when RPCS3 is the program being started
+  (`--launch`), so no other game waits for it. A file RPCS3 refused is not tried again until it changes.
 
 An emulator's page lists what it needs (`EmulatorFiles`): in the emulator, found in the BIOS folder, or where to put it.
 DuckStation and ARMSX2 read their BIOS straight from `ROMs/psx/bios` and `ROMs/ps2/bios` and count any file of a BIOS's
@@ -93,8 +97,9 @@ all settings" clears with the game profiles.
 ## Screen shape
 
 A game of a one-screen system gets an output of its picture's shape, 1080 lines tall (`SessionDisplay.gameSize`), unless
-a resolution was chosen: 16:9 for Switch, PS3, Wii U and PSP, 4:3 for the home consoles, 3:2 for the GBA, 10:9 for the
-Game Boy and Game Gear. The emulator's window keeps that shape when the phone folds, and the picture position can place
+a resolution was chosen: 16:9 for Switch, PS3, Wii, Wii U and PSP, 4:3 for the other home consoles, 3:2 for the GBA,
+10:9 for the Game Boy and Game Gear, 14:9 for the WonderSwan and 12:7 for the Virtual Boy (`GAME_ASPECTS`). Arcade games
+keep the session's own shape. The emulator's window keeps that shape when the phone folds, and the picture position can place
 it. The session follows the orientation setting like any other: sideways until one is chosen, and with Portrait or
 Follow rotation the picture is full width at the top of an upright phone, above the preset's upright controls.
 
@@ -107,8 +112,8 @@ stacked pair sits between the left and right controls, where two screens side by
 
 Each console has its own on-screen controls: its buttons in their colours, and save state, load state, fast-forward
 and screenshot buttons where the emulator has the hotkey. `tools/console-presets/generate.py` writes them to
-`app/src/main/assets/console-presets` (`presets.json` in the controller library's storage format, `revision`, and the
-button pictures in `keys/`); run it again after changing it and commit what it writes. Every preset has a sideways
+`app/src/main/assets/console-presets` (`presets.json` in the controller library's storage format, the button pictures
+in `keys/`, and `revision`, a hash of both); run it again after changing it and commit what it writes. Every preset has a sideways
 arrangement and an upright one, drawn on a 3:5 frame with the controls in its bottom 31%. The app ties each control
 to a third of the screen by its centre, so a cluster stays inside one third, and the bottom-left corner is left to the
 hide button (`ConsolePresetsTest` checks both on several screens). A screen held sideways but narrower than 4:3, such
@@ -140,7 +145,8 @@ file, once per file, only where the action has no key and the key has no other a
 | DuckStation | `settings.ini` `[Hotkeys]` | F2 save, F1 load, Tab fast-forward, F10 screenshot |
 | ARMSX2 | `PCSX2.ini` `[Hotkeys]` | F1 save, F3 load, Tab turbo, F8 screenshot |
 | melonDS | `melonDS.toml` `[Instance0.Keyboard]` | `HK_FastForward` Space |
-| simple64 | `mupen64plus.cfg` `[CoreEvents]` | F3 screenshot, F4 speed limiter |
+| simple64 (installed copies) | `mupen64plus.cfg` `[CoreEvents]` | F3 screenshot, F4 speed limiter, as Rosalie's Mupen GUI has them |
+| RetroArch, N64 core | `config/Mupen64Plus-Next/Mupen64Plus-Next.cfg` | F5 save, F7 load, F4 fast-forward, F3 screenshot; RetroArch's own uses of F3, F5 and F7 are cleared for this core |
 | PPSSPP (Linux store) | `controls.ini` `[ControlMapping]` | F2 save, F4 load, Tab fast-forward, F8 screenshot |
 | Flycast | `mappings/SDL_Keyboard.cfg`; the Flatpak's `config/user-dirs.dirs` | F2 save, F4 load; `XDG_PICTURES_DIR` set to `data/flycast/screenshots`, because Flycast saves a screenshot where `xdg-user-dir PICTURES` points and the Flatpak's home goes with the sandbox; an `xdg-pictures` filesystem override for when a desktop session has made the host's `user-dirs.dirs`, which Flatpak binds over the app's, and the Flatpak's `host:ro` would leave that folder read-only (`persistent` does nothing for an app that sees home) |
 | Dolphin | `Hotkeys.ini` | Insert added to save state slot 1 |
@@ -148,6 +154,11 @@ file, once per file, only where the action has no key and the key has no other a
 | xemu | `xemu.toml` `[general.snapshots.shortcuts]`, `[general]` | `f5 = 'quick'`; `screenshot_dir` set to a `screenshots` folder beside the file, because a Flatpak run throws away xemu's working folder |
 
 `tools/tests/test_console_presets.py` checks that the keys a preset presses are the keys the script binds.
+
+A preset belongs to a system, and its keys to the emulator the system usually plays in. The N64 preset presses the
+keys Rosalie's Mupen GUI reads by default (F5, F7, F4, F3); RetroArch's N64 core is given the same keys, because F4 is
+RetroArch's load-state key. The DS and PS1 presets press melonDS's and DuckStation's keys. With RetroArch's second
+cores for those two systems their load button (F1) opens RetroArch's menu, where states are saved and loaded.
 
 ## First settings for the chip
 
@@ -176,8 +187,8 @@ Flatpak's `~/.var/app/<id>/config/<name>`, gets Player 1 on the pad once, while 
 RPCS3's LLVM memory manager (`MemoryManager1` in `Utilities/JITLLVM.cpp`) reserves each block at a hint from 512 GB up
 and retries until the kernel returns that address, which a 39-bit kernel never does: games stay on "Compiling PPU
 Modules". On such a kernel RPCS3 gets the static PPU interpreter and the dynamic SPU interpreter once, where its
-`config.yml` still has the LLVM recompilers. The static SPU interpreter breaks EDGE zlib ("inflate error (-3)" in Lost
-Dimension). Lost Dimension reaches its title menu this way on a Snapdragon 8 Elite Gen 5.
+`config.yml` still has the LLVM recompilers. The static SPU interpreter breaks games that use EDGE zlib ("inflate error
+(-3)"), so the SPU decoder is the dynamic one.
 
 Rosalie's Mupen GUI maps no controller by itself, so a game shows "NO CONTROLLER" until a profile exists. It gets
 Player 1 on the first gamepad (`[Rosalie's Mupen GUI - Input Plugin Profile 0]`, device "Automatic"): A and X are A and
@@ -191,9 +202,9 @@ are the east, south, north and west buttons, ZL and ZR the triggers, the Circle 
 does not boot a `.cia`: it offers to install it, and the installed game plays from Azahar's own list.
 
 A Flathub release that crashes on start is held back: `FLATPAK_HOLDS` in `droiddeck-pad-defaults` names the bad
-releases and the commit of the last good one, and a session start that finds a bad one installed runs
-`flatpak --user update --commit=<good>`. Azahar 2127.1 segfaults or aborts before its window opens on the Honor, with
-or without a controller config (upstream #2929, #2955), so it goes back to 2126.2. The app is not masked: a fixed
+releases and the commit of the last good one, and the start of that app (or the desktop's repeating pass) that finds a
+bad one installed runs `flatpak --user update --commit=<good>`. Azahar 2127.1 segfaults or aborts before its window
+opens, with or without a controller config (azahar-emu/azahar#2929, #2955), so it goes back to 2126.2. The app is not masked: a fixed
 release installs as usual. Take an entry out once Flathub serves a release that starts.
 
 ## Tests
@@ -201,6 +212,6 @@ release installs as usual. Take an entry out once Flathub serves a release that 
 `RomScopeTest`, `RomPrefsTest`, `LibraryRomScanTest`, `LibraryRunnersTest`, `EmulatorCatalogTest`, `UserAppsPlaysTest`,
 `EmulatorFilesTest`, `RetroArchCoresTest`, `CoverArtKeyTest`, `ScreenRectsTest`, `InputLibraryTest`,
 `SessionDisplayTest`, `OrientationTest`, `ConsolePresetsTest`, `PreviewRenderTest`, and
-`tools/tests/test_pad_defaults_{tuning,ryujinx,switch_files,screen,retroarch,rmg,hotkeys,azahar,flatpak_holds}.py`,
-`test_console_presets.py`, `test_flatpak_run_roms.py`. Launching an app emulator has been checked through its
+`tools/tests/test_pad_defaults_{tuning,ryujinx,switch_files,switch_pad,screen,retroarch,rmg,hotkeys,azahar,flatpak_holds}.py`,
+`test_console_presets.py`, `test_emulators_install.py`, `test_flatpak_run_roms.py`, `test_native_hook_dlopen_libc.py`. Launching an app emulator has been checked through its
 arguments and the files written, not on a device.
