@@ -289,7 +289,6 @@
     <string name="mode_pen_touch">터치</string>
     <string name="mode_pen_button">측면 버튼</string>
     <string name="mode_osc">화면 컨트롤</string>
-    <string name="mode_osc_qam">Steam + QAM</string>
     <string name="mode_osc_note">자동 모드에서는 컨트롤러가 연결되지 않은 경우 화면 컨트롤을 표시합니다.</string>
     <string name="osc_steam_touch">Steam 터치(베타)</string>
     <string name="osc_style_next_session">Steam 터치 컨트롤은 다음 Steam 세션부터 적용됩니다</string>
@@ -4199,5 +4198,9 @@
     <string name="shader_prep_complete">완료</string>
     <string name="shader_prep_waiting">대기 중</string>
     <string name="shader_prep_failed">실패: %1$s</string>
+    <string name="shader_prep_running">%1$s · %2$s / %3$s</string>
+    <string name="shader_prep_manual">수동으로 준비</string>
+    <string name="shader_prep_start">준비</string>
+    <string name="shader_prep_preparing">셰이더 준비 중</string>
     <string name="shader_prep_clear">셰이더 캐시 지우기</string>
 </resources>

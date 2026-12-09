@@ -289,7 +289,6 @@
     <string name="mode_pen_touch">Sentuhan</string>
     <string name="mode_pen_button">Tombol samping</string>
     <string name="mode_osc">Kontrol di layar</string>
-    <string name="mode_osc_qam">Steam + QAM</string>
     <string name="mode_osc_note">Otomatis menampilkan kontrol saat tidak ada pengontrol yang terhubung.</string>
     <string name="osc_steam_touch">Sentuhan Steam (beta)</string>
     <string name="osc_style_next_session">Kontrol sentuh Steam dimulai pada sesi Steam berikutnya</string>
@@ -4199,5 +4198,9 @@
     <string name="shader_prep_complete">Selesai</string>
     <string name="shader_prep_waiting">Menunggu</string>
     <string name="shader_prep_failed">Gagal: %1$s</string>
+    <string name="shader_prep_running">%1$s · %2$s / %3$s</string>
+    <string name="shader_prep_manual">Siapkan secara manual</string>
+    <string name="shader_prep_start">Siapkan</string>
+    <string name="shader_prep_preparing">Menyiapkan shader</string>
     <string name="shader_prep_clear">Hapus cache shader</string>
 </resources>

@@ -289,7 +289,6 @@
     <string name="mode_pen_touch">Tactile</string>
     <string name="mode_pen_button">Bouton latéral</string>
     <string name="mode_osc">Commandes à l\'écran</string>
-    <string name="mode_osc_qam">Steam + QAM</string>
     <string name="mode_osc_note">Le mode automatique affiche les commandes à l\'écran lorsqu\'aucune manette n\'est connectée.</string>
     <string name="osc_steam_touch">Tactile Steam (bêta)</string>
     <string name="osc_style_next_session">Les commandes tactiles de Steam s\'activeront à la prochaine session Steam</string>
@@ -4268,5 +4267,9 @@
     <string name="shader_prep_complete">Terminé</string>
     <string name="shader_prep_waiting">En attente</string>
     <string name="shader_prep_failed">Échec : %1$s</string>
+    <string name="shader_prep_running">%1$s · %2$s / %3$s</string>
+    <string name="shader_prep_manual">Préparer manuellement</string>
+    <string name="shader_prep_start">Préparer</string>
+    <string name="shader_prep_preparing">Préparation des shaders</string>
     <string name="shader_prep_clear">Vider le cache des shaders</string>
 </resources>

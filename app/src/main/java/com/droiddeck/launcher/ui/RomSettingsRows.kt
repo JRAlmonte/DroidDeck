@@ -94,7 +94,7 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
     val key = chain.first()
     androidx.compose.runtime.key(chain, presets) {
         SettingsGroup(stringResource(R.string.drawer_page_controller)) {
-            InputQuickSettings(host, desktop = false, onEdit = null, scope = chain, fixedScope = true)
+            ScopedInputQuickSettings(host, chain, fixedScope = true)
             RomMappingRow(chain, a.controller?.onMappingFor)
             RomButtonsRow(chain)
         }

@@ -289,7 +289,6 @@
     <string name="mode_pen_touch">タッチ</string>
     <string name="mode_pen_button">サイドボタン</string>
     <string name="mode_osc">画面コントローラー</string>
-    <string name="mode_osc_qam">Steam + QAM</string>
     <string name="mode_osc_note">自動では、コントローラーが接続されていないときに画面コントローラーを表示します。</string>
     <string name="osc_steam_touch">Steamタッチ（ベータ版）</string>
     <string name="osc_style_next_session">Steamのタッチコントロールは次回のSteamセッションから有効になります</string>
@@ -4199,5 +4198,9 @@
     <string name="shader_prep_complete">完了</string>
     <string name="shader_prep_waiting">待機中</string>
     <string name="shader_prep_failed">失敗: %1$s</string>
+    <string name="shader_prep_running">%1$s · %2$s / %3$s</string>
+    <string name="shader_prep_manual">手動で準備</string>
+    <string name="shader_prep_start">準備</string>
+    <string name="shader_prep_preparing">シェーダーを準備中</string>
     <string name="shader_prep_clear">シェーダーキャッシュを消去</string>
 </resources>

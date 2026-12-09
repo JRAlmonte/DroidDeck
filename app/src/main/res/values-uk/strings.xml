@@ -289,7 +289,6 @@
     <string name="mode_pen_touch">Сенсорне введення</string>
     <string name="mode_pen_button">Бічна кнопка</string>
     <string name="mode_osc">Екранне керування</string>
-    <string name="mode_osc_qam">Steam + QAM</string>
     <string name="mode_osc_note">«Авто» показує екранне керування, коли контролер не під’єднано.</string>
     <string name="osc_steam_touch">Сенсорне керування Steam (бета)</string>
     <string name="osc_style_next_session">Сенсорне керування Steam увімкнеться з наступним сеансом Steam</string>
@@ -4309,5 +4308,9 @@
     <string name="shader_prep_complete">Завершено</string>
     <string name="shader_prep_waiting">Очікування</string>
     <string name="shader_prep_failed">Помилка: %1$s</string>
+    <string name="shader_prep_running">%1$s · %2$s / %3$s</string>
+    <string name="shader_prep_manual">Готувати вручну</string>
+    <string name="shader_prep_start">Підготувати</string>
+    <string name="shader_prep_preparing">Підготовка шейдерів</string>
     <string name="shader_prep_clear">Очистити кеш шейдерів</string>
 </resources>

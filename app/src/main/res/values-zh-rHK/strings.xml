@@ -289,7 +289,6 @@
     <string name="mode_pen_touch">觸控</string>
     <string name="mode_pen_button">側鍵</string>
     <string name="mode_osc">螢幕控制</string>
-    <string name="mode_osc_qam">Steam + QAM</string>
     <string name="mode_osc_note">「自動」會在未連接控制器時顯示螢幕控制。</string>
     <string name="osc_steam_touch">Steam 觸控（測試版）</string>
     <string name="osc_style_next_session">Steam 的觸控控制會在下次 Steam 會話啟用</string>
@@ -4197,5 +4196,9 @@
     <string name="shader_prep_complete">已完成</string>
     <string name="shader_prep_waiting">等待中</string>
     <string name="shader_prep_failed">失敗：%1$s</string>
+    <string name="shader_prep_running">%1$s · %2$s / %3$s</string>
+    <string name="shader_prep_manual">手動準備</string>
+    <string name="shader_prep_start">準備</string>
+    <string name="shader_prep_preparing">正在準備著色器</string>
     <string name="shader_prep_clear">清除著色器快取</string>
 </resources>

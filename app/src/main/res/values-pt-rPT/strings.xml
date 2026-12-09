@@ -289,7 +289,6 @@
     <string name="mode_pen_touch">Toque</string>
     <string name="mode_pen_button">Botão lateral</string>
     <string name="mode_osc">Controlos no ecrã</string>
-    <string name="mode_osc_qam">Steam + QAM</string>
     <string name="mode_osc_note">Em Automático, os controlos aparecem quando não há nenhum comando ligado.</string>
     <string name="osc_steam_touch">Controlos táteis do Steam (beta)</string>
     <string name="osc_style_next_session">Os controlos táteis do Steam começam na próxima sessão do Steam</string>
@@ -4268,5 +4267,9 @@
     <string name="shader_prep_complete">Concluído</string>
     <string name="shader_prep_waiting">A aguardar</string>
     <string name="shader_prep_failed">Falhou: %1$s</string>
+    <string name="shader_prep_running">%1$s · %2$s / %3$s</string>
+    <string name="shader_prep_manual">Preparar manualmente</string>
+    <string name="shader_prep_start">Preparar</string>
+    <string name="shader_prep_preparing">A preparar shaders</string>
     <string name="shader_prep_clear">Limpar cache de shaders</string>
 </resources>

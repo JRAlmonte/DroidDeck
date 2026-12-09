@@ -289,7 +289,6 @@
     <string name="mode_pen_touch">การสัมผัส</string>
     <string name="mode_pen_button">ปุ่มด้านข้าง</string>
     <string name="mode_osc">ปุ่มควบคุมบนหน้าจอ</string>
-    <string name="mode_osc_qam">Steam + QAM</string>
     <string name="mode_osc_note">อัตโนมัติจะแสดงปุ่มควบคุมเมื่อไม่มีคอนโทรลเลอร์เชื่อมต่ออยู่</string>
     <string name="osc_steam_touch">การสัมผัสของ Steam (ทดลอง)</string>
     <string name="osc_style_next_session">ปุ่มสัมผัสของ Steam จะเริ่มใช้งานในเซสชัน Steam ถัดไป</string>
@@ -4199,5 +4198,9 @@
     <string name="shader_prep_complete">เสร็จสมบูรณ์</string>
     <string name="shader_prep_waiting">กำลังรอ</string>
     <string name="shader_prep_failed">ล้มเหลว: %1$s</string>
+    <string name="shader_prep_running">%1$s · %2$s / %3$s</string>
+    <string name="shader_prep_manual">เตรียมด้วยตนเอง</string>
+    <string name="shader_prep_start">เตรียม</string>
+    <string name="shader_prep_preparing">กำลังเตรียมเชเดอร์</string>
     <string name="shader_prep_clear">ล้างแคชเชเดอร์</string>
 </resources>
