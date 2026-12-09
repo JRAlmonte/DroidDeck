@@ -37,7 +37,7 @@ class ScreenRectsTest {
         val tiny = rects.scaled(Screen.BOTTOM, .01f)
         assertEquals(80, tiny.bottom.w)
         assertEquals(rects.top, tiny.top)
-        val atEdge = rects.placed(Screen.BOTTOM, 2400, 0)
+        val atEdge = rects.moved(Screen.BOTTOM, 5000, -5000)
         assertEquals(atEdge.bottom.x, atEdge.resized(Screen.BOTTOM, 1000).bottom.x)
         val grown = atEdge.resized(Screen.BOTTOM, 1200).bottom
         assertEquals(2400, grown.x + grown.w)

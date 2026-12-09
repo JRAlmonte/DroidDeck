@@ -5,9 +5,7 @@ data class RomScope(val game: String?, val system: String?) {
 
     companion object {
         const val ROMS = "/root/ROMs/"
-        private val KEY = Regex("(rom|system):.{1,512}")
-
-        fun valid(key: String) = KEY.matches(key)
+        fun valid(key: String) = com.droiddeck.launcher.input.validInputScope(key)
 
         fun of(program: String?, args: List<String>): RomScope? {
             val path = (args.lastOrNull { it.startsWith(ROMS) } ?: args.lastOrNull { it.startsWith("/root/") })?.let(RomArchive::withoutMember)

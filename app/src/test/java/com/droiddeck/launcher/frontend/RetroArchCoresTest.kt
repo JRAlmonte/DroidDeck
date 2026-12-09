@@ -8,7 +8,7 @@ import org.junit.Test
 class RetroArchCoresTest {
     private val snes9x = "/usr/lib/aarch64-linux-gnu/libretro/snes9x_libretro.so"
 
-    @Test fun aSystemWhoseCoreIsNotInstalledIsNotListed() {
+    @Test fun aFolderWithoutAFirstCoreHasNoSystem() {
         for (folder in listOf("dc", "psx")) assertNull(folder, RetroArchCores.forFolder(folder))
     }
 
@@ -49,7 +49,7 @@ class RetroArchCoresTest {
     }
 
     @Test fun noFolderNameIsClaimedTwice() {
-        val names = RetroArchCores.systems.flatMap { it.folders } + listOf("ps3", "ps2", "gc", "gamecube", "wii", "ps1", "psx", "ds", "nds", "wiiu", "wii u", "psp")
+        val names = Library.systems.flatMap { it.folders }
         assertEquals(names.size, names.toSet().size)
         assertEquals("system:genesis", RomScope.system("MD"))
     }

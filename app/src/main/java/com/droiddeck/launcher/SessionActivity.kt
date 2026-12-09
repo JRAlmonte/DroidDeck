@@ -5189,7 +5189,11 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     }
 
     private fun refreshInputProfile() {
-        val library = romScope().let { com.droiddeck.launcher.frontend.ConsolePresets.library(this, it).forScope(it) }
+        val scope = romScope()
+        if (scope.isNotEmpty() && !com.droiddeck.launcher.frontend.ConsolePresets.ready) {
+            com.droiddeck.launcher.frontend.ConsolePresets.ensureThen(this) { if (!isFinishing && !isDestroyed) refreshInputProfile() }
+        }
+        val library = com.droiddeck.launcher.input.InputLibraries.read(this).forScope(scope)
         val desktop = loadingMode() == SessionService.MODE_DESKTOP
         inputProfile = library.compileActive(desktop, secondScreenMode.panel(this))
         stockInputProfile = library.compileStock(desktop, secondScreenMode.panel(this))

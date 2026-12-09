@@ -4625,16 +4625,18 @@
     <string name="emu_app_plays">Plays games of</string>
     <string name="emu_app_use_hint">Lists that system\'s games from your ROMs folder under this app.</string>
     <string name="emu_app_none">Nothing</string>
+    <string name="emu_app_plays_failed">Could not save that choice.</string>
     <string name="emulators_manage_app">App details</string>
     <string name="emu_store_note">Installs from Flathub into the Linux desktop, then plays %1$s games from your ROMs folder.</string>
     <string name="emu_page_systems">Cores</string>
     <string name="emu_system_hint">The core that plays this system\'s games</string>
     <string name="emu_files">Files</string>
-    <string name="emu_games_all">All %1$d games</string>
-    <string name="rom_picture_center">Center</string>
+    <plurals name="emu_games_all">
+        <item quantity="one">All %1$d game</item>
+        <item quantity="other">All %1$d games</item>
+    </plurals>
     <string name="emu_files_firmware">Firmware</string>
     <string name="emu_files_bios">%1$s BIOS</string>
-    <string name="emu_files_firmware_zip">the firmware zip</string>
     <string name="emu_files_xbox_bios">Xbox BIOS</string>
     <string name="emu_files_xbox_mcpx">MCPX boot ROM</string>
     <string name="emu_files_xbox_hdd">Hard disk image</string>
@@ -4642,11 +4644,12 @@
     <string name="emu_files_in_app">Install it from inside %1$s.</string>
     <string name="emu_files_found">In %1$s. It goes in when a game starts.</string>
     <string name="emu_files_missing">Put %1$s in %2$s.</string>
+    <string name="emu_files_missing_bios">Put a %1$s BIOS dump in %2$s.</string>
+    <string name="emu_files_missing_firmware">Put the firmware zip in %1$s.</string>
     <string name="emu_files_ok">Installed</string>
     <string name="emu_files_ready">Found</string>
     <string name="emu_files_needed">Missing</string>
     <string name="emu_files_find">Find on phone</string>
-    <string name="emu_files_bios_dump">a %1$s BIOS dump</string>
     <string name="emu_files_found_in_place">In %1$s.</string>
     <string name="emu_files_not_included">DroidDeck doesn\'t include these files. Dump them from your own console or search online for them, then tap Find on phone to copy them in.</string>
     <string name="emu_files_copy_failed">Could not copy that file.</string>
@@ -4682,6 +4685,7 @@
     <string name="rom_screen_four_three">4:3</string>
     <string name="rom_screen_wide">16:9</string>
     <string name="rom_screen_on">On</string>
+    <string name="rom_screen_off">Off</string>
     <string name="rom_screen_custom">Arranged by you</string>
     <string name="rom_screen_arrange">Arrange screens</string>
     <string name="rom_screen_arrange_hint">Place and size the two screens yourself</string>

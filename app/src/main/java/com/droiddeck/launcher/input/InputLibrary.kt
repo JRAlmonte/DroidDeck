@@ -326,7 +326,7 @@ data class InputLibrary(
         }
         require(selections.keys.all { it == InputProfile.GAME || it == InputProfile.DESKTOP })
         if (scoped.size > MAX_SCOPES) throw InputScopeLimit()
-        require(scoped.keys.all(com.droiddeck.launcher.frontend.RomScope::valid))
+        require(scoped.keys.all(::validInputScope))
         for (selection in selections.values + scoped.values) {
             require(selection.profile == InputProfiles.AUTO || profiles.any { it.id == selection.profile })
             for ((role, id) in selection.parts) {
@@ -351,9 +351,8 @@ data class InputLibrary(
 
 internal const val MAX_SCOPES = 1024
 internal class InputScopeLimit : IllegalArgumentException()
-internal fun Throwable.inputFailure(context: android.content.Context): String =
-    if (this is InputScopeLimit) context.getString(com.droiddeck.launcher.R.string.input_scope_limit, MAX_SCOPES)
-    else message ?: context.getString(com.droiddeck.launcher.R.string.input_save_failed)
+private val INPUT_SCOPE = Regex("(rom|system):.{1,512}")
+internal fun validInputScope(key: String) = INPUT_SCOPE.matches(key)
 
 internal fun inputName(value: String): String = value.trim().also { require(it.isNotEmpty() && it.length <= 80) }
 fun newInputId(): String = UUID.randomUUID().toString()

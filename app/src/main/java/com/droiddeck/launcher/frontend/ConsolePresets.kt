@@ -27,23 +27,38 @@ object ConsolePresets {
     private const val MAX_LAYOUTS = 256
     private const val MAX_BINDINGS = 512
 
-    @Volatile private var current = false
+    private const val MAX_ATTEMPTS = 3
 
-    fun library(context: Context, romScope: List<String>): InputLibrary {
-        if (romScope.isNotEmpty()) ensure(context)
-        return InputLibraries.read(context)
+    @Volatile private var current = false
+    private var attempts = 0
+    private var waiting = false
+
+    val ready: Boolean get() = current
+
+    /** Calls [installed] on the main thread once the presets are in the library; not at all when they already were or could not be added. */
+    fun ensureThen(context: Context, installed: () -> Unit) {
+        synchronized(this) {
+            if (current || waiting) return
+            waiting = true
+        }
+        val app = context.applicationContext
+        Thread({
+            ensure(app)
+            synchronized(this) { waiting = false }
+            if (current) android.os.Handler(android.os.Looper.getMainLooper()).post(installed)
+        }, "console-presets").start()
     }
 
     fun ensure(context: Context) {
         if (current) return
         synchronized(this) {
             if (current) return
-            runCatching { install(context.applicationContext) }.onFailure { Log.w(TAG, "console presets not added", it) }
-            current = true
+            val added = runCatching { install(context.applicationContext) }.onFailure { Log.w(TAG, "console presets not added", it) }.isSuccess
+            current = added || ++attempts >= MAX_ATTEMPTS
         }
     }
 
-    internal fun forget() { current = false }
+    internal fun forget() { current = false; attempts = 0 }
 
     private fun asset(context: Context, name: String) = context.assets.open("$DIR/$name").bufferedReader().use { it.readText() }
 
@@ -81,7 +96,6 @@ object ConsolePresets {
 
     private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }.take(32)
 
-    // What the library holds for a preset's own layout and bindings, as they are stored.
     internal fun fingerprint(library: InputLibrary, id: String): String? {
         val part = library.profiles.firstOrNull { it.id == id }?.parts?.get(InputRole.PRIMARY) ?: return null
         val layout = library.layouts.firstOrNull { it.id == part.layout } ?: return null
@@ -91,7 +105,7 @@ object ConsolePresets {
     }
 
     // A preset still as the app last wrote it takes the new revision's layout and buttons; one the user changed stays theirs.
-    internal fun refresh(library: InputLibrary, shipped: InputLibrary, records: Map<String, String>): InputLibrary {
+    private fun refresh(library: InputLibrary, shipped: InputLibrary, records: Map<String, String>): InputLibrary {
         var result = library
         for (profile in shipped.profiles.filter { it.id.startsWith(PREFIX) }) {
             val recorded = records["preset:${profile.id}"] ?: continue
@@ -128,7 +142,7 @@ object ConsolePresets {
     }
 
     // A preset or a console's choice of it is offered once: what the user then edits, removes or picks instead stays theirs.
-    internal fun merge(library: InputLibrary, shipped: InputLibrary, offered: Set<String>): Pair<InputLibrary, Set<String>> {
+    private fun merge(library: InputLibrary, shipped: InputLibrary, offered: Set<String>): Pair<InputLibrary, Set<String>> {
         val own = library.profile(InputProfile.GAME).parts
         val seen = offered.toMutableSet()
         var result = library

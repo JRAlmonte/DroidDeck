@@ -390,7 +390,7 @@ private fun Content(
                                         onSelect(key)
                                     }
                                 }, wide = e.games.none { it.art != null }, rows = if (all) Int.MAX_VALUE else 2, more = {
-                                    SecondaryButton(stringResource(R.string.emu_games_all, shown.size)) { all = true }
+                                    SecondaryButton(pluralStringResource(R.plurals.emu_games_all, shown.size, shown.size)) { all = true }
                                 })
                             }
                         }

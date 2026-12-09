@@ -62,7 +62,7 @@ object SettingsReset {
                     .onFailure { ok = false; Log.w(TAG, "Could not reset the profile of $scope", it) }
             }
             session.edit().remove("gameTextureFiltering").commit()
-            com.droiddeck.launcher.frontend.RomPrefs.resetAll(context)
+            if (!com.droiddeck.launcher.frontend.RomPrefs.resetAll(context)) { ok = false; Log.w(TAG, "Could not reset the ROM settings") }
             runCatching { GameEnvironmentStore.save(context, GameEnvironmentStore.read(context).copy(shared = emptyMap())) }
                 .onFailure { ok = false; Log.w(TAG, "Could not clear the Default profile's environment", it) }
         }

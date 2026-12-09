@@ -987,7 +987,8 @@ object SessionPrefs {
         prefs(context).getString("picturePosition.run", null)?.takeIf { it in picturePositions } ?: default
 
     fun setRunPicturePosition(context: Context, position: String) {
-        prefs(context).edit().putString("picturePosition.run", position.takeIf { it in picturePositions } ?: "center").apply()
+        require(position in picturePositions)
+        prefs(context).edit().putString("picturePosition.run", position).apply()
     }
 
     fun integerScaling(context: Context): Boolean =

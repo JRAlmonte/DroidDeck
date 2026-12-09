@@ -9,7 +9,7 @@ object RomArchive {
     private val MEMBER = Regex("(?i)\\.(?:7z|zip)#")
     // GoodTools codes: bad dump, hack, pirate, trained, fixed, overdump, alternate, translation.
     private val FLAWED = Regex("\\[(?:[bhptfoa]|T[+-])[^\\]]*\\]|\\((?:PD|Hack|Unl|Beta|Proto|Demo|Sample)[^)]*\\)")
-    private val VERIFIED = "[!]"
+    private const val VERIFIED = "[!]"
     private val HOME = Regex("\\((?:[^)]*\\b(?:U|USA|UE|JU|JUE|W|World)\\b[^)]*)\\)")
     private val EUROPE = Regex("\\((?:[^)]*\\b(?:E|Europe)\\b[^)]*)\\)")
     private val JAPAN = Regex("\\((?:J|Japan)\\)")
@@ -24,6 +24,7 @@ object RomArchive {
         val games = try {
             names(archive).filter { it.substringAfterLast('.', "").lowercase() in exts - EXTS }
         } catch (e: Exception) {
+            android.util.Log.w("RomArchive", "$archive: $e")
             return null
         }
         return if (games.size < 2) null else best(archive.nameWithoutExtension, games)

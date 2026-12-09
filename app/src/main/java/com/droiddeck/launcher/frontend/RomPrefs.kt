@@ -27,7 +27,7 @@ object RomPrefs {
     private const val DS_STACKED = "1"
     private const val DS_BESIDE = "2"
     private const val DS_EVEN = "0"
-    private const val DS_SYSTEM = "system:ds"
+    const val DS_SYSTEM = "system:ds"
 
     // A one-screen system's picture goes to the top of an upright or unfolded screen, above the controls, until a position is chosen.
     fun picturePosition(context: Context, keys: List<String>, shapeOf: List<String> = keys): String =
@@ -44,6 +44,10 @@ object RomPrefs {
         context.resources.configuration.smallestScreenWidthDp >= SessionDisplay.UNFOLDED_MIN_DP -> DS_BESIDE.takeIf { SessionDisplay.foldable(context) }
         else -> DS_STACKED
     }
+
+    // What a game gets while [setting] is not chosen: a default of ours, or for the DS sizes the even split its arrangement brings.
+    fun unchosen(context: Context, setting: Setting, keys: List<String>): String? =
+        default(context, setting, keys) ?: DS_EVEN.takeIf { setting == Setting.DS_SIZING && dsPair(context, keys) != null }
 
     fun dsPair(context: Context, keys: List<String>): SessionDisplay.DsPair? =
         prefs(context).let { saved -> dsPair({ saved.getString(it, null) }, keys) { default(context, it, keys) } }
@@ -99,14 +103,5 @@ object RomPrefs {
         edit.apply()
     }
 
-    fun has(context: Context, scope: String): Boolean = prefs(context).all.keys.any { it.endsWith(".$scope") }
-
-    fun clear(context: Context, scope: String) {
-        val saved = prefs(context)
-        saved.edit().apply { saved.all.keys.filter { it.endsWith(".$scope") }.forEach { remove(it) } }.apply()
-    }
-
-    fun resetAll(context: Context) {
-        prefs(context).edit().clear().commit()
-    }
+    fun resetAll(context: Context): Boolean = prefs(context).edit().clear().commit()
 }

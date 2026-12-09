@@ -13,7 +13,7 @@ object EmulatorFiles {
     class Status(val need: Need, val found: Boolean, val installed: Boolean, val folder: String)
 
     private val biosNames = setOf("bios", "firmware")
-    private val forks = Regex("citron|sudachi|suyu|yuzu")
+    private val forks = Regex(EmulatorCatalog.EDEN_FORKS)
     private val switch = listOf("switch")
     private val keys = listOf("prod.keys", "title.keys")
     private val xbox = listOf("xbox")
@@ -67,7 +67,7 @@ object EmulatorFiles {
             "armsx2" -> listOf(Need("PS2", listOf("ps2"), emptyList(), "", bios = true, match = { it.length() in (4L shl 20)..(8L shl 20) }))
             "cemu" -> listOf(Need("keys.txt", listOf("wiiu", "wii u"), listOf("keys.txt"), "root/.local/share/Cemu"))
             "rpcs3", "rpcs3-flatpak" -> listOf(
-                Need(null, listOf("ps3"), listOf("PS3UPDAT.PUP"), "${config("rpcs3")}/dev_flash/vsh/etc", inApp = flatpak != null || e.id != "rpcs3", installedAs = "version.txt"),
+                Need(null, listOf("ps3"), listOf("PS3UPDAT.PUP"), "${config("rpcs3")}/dev_flash/vsh/etc", inApp = e.id != "rpcs3", installedAs = "version.txt"),
             )
             "retroarch" -> e.plays.mapNotNull { play ->
                 val core = play.runners.firstOrNull { it.key == play.chosen }?.core ?: return@mapNotNull null
@@ -81,7 +81,7 @@ object EmulatorFiles {
         }
     }
 
-    fun held(romsRoot: File?, folders: List<String>): List<File> =
+    private fun held(romsRoot: File?, folders: List<String>): List<File> =
         romsRoot?.listFiles { f -> f.isDirectory && f.name.lowercase() in folders }.orEmpty().sortedBy { it.name.lowercase() }
             .flatMap { dir -> dir.listFiles { f -> f.isDirectory && f.name.lowercase() in biosNames }.orEmpty().sortedBy { it.name.lowercase() } }
 

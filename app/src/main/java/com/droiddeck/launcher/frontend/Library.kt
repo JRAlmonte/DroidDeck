@@ -417,30 +417,32 @@ object Library {
         } + flathubOffers(linked)
     }
 
-    class Runner(val key: String, val emulatorId: String, val name: String, val exts: Set<String>, val core: String? = null)
+    class Runner(val key: String, val emulatorId: String, val exts: Set<String>, val core: String? = null)
 
     class SystemPlay(val key: String, val name: String, val runners: List<Runner>, val chosen: String)
 
     internal fun runners(folder: String, linked: List<AppEmulator>, ready: (String) -> Boolean): List<Runner> {
         val name = folder.lowercase()
         fun cores(list: List<RetroArchCores.System>) = if (!ready("retroarch")) emptyList() else list.filter { name in it.folders }
-            .map { Runner(RetroArchCores.CHOICE + it.core, "retroarch", "RetroArch · ${it.core}", it.exts, it.core) }
-        return specs.filter { it.exts.isNotEmpty() && name in it.folders && ready(it.id) }.map { Runner(it.id, it.id, it.name, it.exts) } +
+            .map(::retroArchRunner)
+        return specs.filter { it.exts.isNotEmpty() && name in it.folders && ready(it.id) }.map { Runner(it.id, it.id, it.exts) } +
             cores(RetroArchCores.systems) +
-            linked.filter { name in it.system.folders }.map { Runner(appEmulatorId(it.app.key), appEmulatorId(it.app.key), it.app.name, it.system.exts) } +
+            linked.filter { name in it.system.folders }.map { Runner(appEmulatorId(it.app.key), appEmulatorId(it.app.key), it.system.exts) } +
             cores(RetroArchCores.alternatives)
     }
 
+    private fun retroArchRunner(system: RetroArchCores.System) = Runner(RetroArchCores.CHOICE + system.core, "retroarch", system.exts, system.core)
+
     private fun fallbackRunner(folder: String): Runner? {
         val name = folder.lowercase()
-        specs.firstOrNull { it.exts.isNotEmpty() && name in it.folders }?.let { return Runner(it.id, it.id, it.name, it.exts) }
-        return RetroArchCores.forFolder(name)?.let { Runner(RetroArchCores.CHOICE + it.core, "retroarch", "RetroArch · ${it.core}", it.exts, it.core) }
+        specs.firstOrNull { it.exts.isNotEmpty() && name in it.folders }?.let { return Runner(it.id, it.id, it.exts) }
+        return RetroArchCores.forFolder(name)?.let(::retroArchRunner)
     }
 
     fun chooseForSystem(context: Context, systemKey: String, runnerKey: String?) =
         RomPrefs.set(context, EMULATOR_CHOICE, "system:$systemKey", runnerKey)
 
-    private const val ROMS = "/root/ROMs/"
+    private const val ROMS = RomScope.ROMS
 
     private fun gameTitle(f: File) = displayTitle(f.nameWithoutExtension.removeSuffix(".dec"))
 
@@ -486,7 +488,9 @@ object Library {
             }
         }.map { it.id }.toSet()
 
-    fun appEmulatorId(appKey: String) = "app-" + appKey.replace(Regex("[^A-Za-z0-9._-]"), "-")
+    private val ID_UNSAFE = Regex("[^A-Za-z0-9._-]")
+
+    fun appEmulatorId(appKey: String) = "app-" + appKey.replace(ID_UNSAFE, "-")
 
     private fun below(top: File) = top.walkTopDown().maxDepth(3).onEnter { it.name.lowercase() !in firmwareFolders }.filter { it.isDirectory }
 

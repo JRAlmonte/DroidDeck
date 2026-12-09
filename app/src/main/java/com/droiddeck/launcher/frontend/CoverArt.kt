@@ -37,11 +37,13 @@ object CoverArt {
 
     internal fun keyOf(emulatorId: String, guestPath: String, fileName: String): String {
         val folder = if (emulatorId == "retroarch") retroArchSystem(guestPath)?.folders?.first() else null
-        return ((folder?.let { "$it~" } ?: "") + fileName).replace(Regex("[^A-Za-z0-9._() ~-]"), "_").take(150)
+        return ((folder?.let { "$it~" } ?: "") + fileName).replace(UNSAFE, "_").take(150)
     }
 
+    private val UNSAFE = Regex("[^A-Za-z0-9._() ~-]")
+
     private fun retroArchSystem(guestPath: String) =
-        RetroArchCores.listed(guestPath.removePrefix("/root/ROMs/").substringBefore('/', ""))
+        RetroArchCores.listed(guestPath.removePrefix(RomScope.ROMS).substringBefore('/', ""))
 
     internal fun collectionsOf(rom: Library.Rom): List<String> =
         if (rom.emulatorId == "retroarch") listOfNotNull(retroArchSystem(rom.guestPath)?.covers) else collections[rom.emulatorId].orEmpty()
@@ -162,11 +164,16 @@ object CoverArt {
     private const val FBNEO_DAT = "https://raw.githubusercontent.com/libretro/FBNeo/master/dats/" +
         "FinalBurn%20Neo%20(ClrMame%20Pro%20XML%2C%20Arcade%20only).dat"
     @Volatile private var arcadeTitleCache: Map<String, String>? = null
+    @Volatile private var arcadeTitlesMissedAt = 0L
+    private const val ARCADE_RETRY_MS = 10 * 60 * 1000L
+    private val DAT_GAME = Regex("<game name=\"([^\"]+)\"")
+    private val DAT_DESCRIPTION = Regex("<description>([^<]*)</description>")
 
     private fun arcadeTitles(context: Context): Map<String, String> {
         arcadeTitleCache?.let { return it }
         val cache = File(root(context), "index-fbneo-titles.txt")
-        val fresh = cache.isFile && System.currentTimeMillis() - cache.lastModified() < INDEX_TTL_MS
+        val now = System.currentTimeMillis()
+        val fresh = cache.isFile && now - cache.lastModified() < INDEX_TTL_MS || now - arcadeTitlesMissedAt < ARCADE_RETRY_MS
         val titles = (if (fresh) null else through(FBNEO_DAT) { source, _ ->
             try {
                 val c = open(source)
@@ -175,13 +182,14 @@ object CoverArt {
             } catch (e: Exception) { Log.w(TAG, "$source: $e"); null }
         })?.also { map ->
             cache.parentFile?.mkdirs()
-            cache.writeText(map.entries.joinToString("\n") { "${it.key}\t${it.value}" })
+            val part = File(cache.path + ".part")
+            part.writeText(map.entries.joinToString("\n") { "${it.key}\t${it.value}" })
+            if (!part.renameTo(cache)) part.delete()
         } ?: keptTitles(cache)
-        arcadeTitleCache = titles
+        if (titles.isEmpty()) arcadeTitlesMissedAt = now else arcadeTitleCache = titles
         return titles
     }
 
-    // Without going to the network: what an earlier cover pass kept.
     fun knownArcadeTitles(context: Context): Map<String, String> =
         arcadeTitleCache ?: keptTitles(File(root(context), "index-fbneo-titles.txt"))
 
@@ -192,8 +200,8 @@ object CoverArt {
         val titles = HashMap<String, String>()
         var game: String? = null
         for (line in dat) {
-            Regex("<game name=\"([^\"]+)\"").find(line)?.let { game = it.groupValues[1].lowercase() }
-            val description = Regex("<description>([^<]*)</description>").find(line)?.groupValues?.get(1) ?: continue
+            DAT_GAME.find(line)?.let { game = it.groupValues[1].lowercase() }
+            val description = DAT_DESCRIPTION.find(line)?.groupValues?.get(1) ?: continue
             game?.let { titles[it] = unescape(description) }
             game = null
         }

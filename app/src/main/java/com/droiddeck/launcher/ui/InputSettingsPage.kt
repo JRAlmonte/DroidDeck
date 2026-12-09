@@ -80,7 +80,7 @@ fun InputSettingsPage(onBack: () -> Unit, onChanged: () -> Unit = {}, embedded: 
     }
 }
 
-data class InputSettingsStart(val profile: String, val role: InputRole = InputRole.PHYSICAL)
+data class InputSettingsStart(val profile: String)
 
 @Composable
 private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embedded: Boolean, onSurfaceEditing: (Boolean) -> Unit, start: InputSettingsStart?) {
@@ -90,7 +90,7 @@ private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embe
     var page by remember { mutableStateOf(if (start != null) InputPage.SOURCE else InputPage.HOME) }
     var bindingsTab by remember { mutableIntStateOf(0) }
     var profileId by remember { mutableStateOf(start?.profile ?: InputProfile.GAME) }
-    var role by remember { mutableStateOf(start?.role ?: InputRole.PHYSICAL) }
+    var role by remember { mutableStateOf(InputRole.PHYSICAL) }
     var edit by remember { mutableStateOf<InputBindingEdit?>(null) }
     var naming by remember { mutableStateOf<InputNameRequest?>(null) }
     var confirmation by remember { mutableStateOf<InputConfirmation?>(null) }
@@ -210,7 +210,8 @@ private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embe
                             library.profiles.map { it.id to it.name }, library.steam) { id -> update { it.copy(steam = id) } }
                         for ((key, chosen) in library.scoped.filterKeys { it.startsWith("system:") }.toSortedMap()) {
                             ChoiceRow(host, "auto-$key", scopeLabel(key), null,
-                                listOf("" to stringResource(R.string.input_game_mode)) + library.profiles.map { it.id to it.name },
+                                listOf("" to stringResource(R.string.input_quick_inherit, library.profile(library.activeId(false)).name)) +
+                                    library.profiles.map { it.id to it.name },
                                 chosen.profile.takeIf { id -> library.profiles.any { it.id == id } }.orEmpty()) { id ->
                                 update { if (id.isEmpty()) it.clearScope(key) else it.selectScopedProfile(key, id) }
                             }

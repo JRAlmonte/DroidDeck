@@ -882,6 +882,8 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
     private var shortcutPicker by mutableStateOf(false)
     private var shortcutLibraryScanning by mutableStateOf(false)
     @Volatile private var libraryScanGeneration = 0
+    private var emulatorScanGeneration = 0
+    private var romLaunching = false
     private class SoundtrackRemoval(val op: Int, var scan: Int, var settled: Boolean)
     private val soundtrackRemovals = HashMap<String, SoundtrackRemoval>()
     private var soundtrackOp = 0
@@ -1409,7 +1411,8 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
             val appsTabShown = "android-apps" !in com.droiddeck.launcher.ui.NavTabs.hidden
             androidx.compose.runtime.LaunchedEffect(appsTabShown) { if (appsTabShown && androidApps.isEmpty()) refreshAndroidApps() }
             val userApps = com.droiddeck.launcher.store.UserAppsState.items
-            androidx.compose.runtime.LaunchedEffect(userApps) { if (userApps.isNotEmpty() || emulatorList.any { it.appKey != null }) rescanEmulators() }
+            val scannedApps = userApps.map { listOf(it.key, it.kind, it.name, it.program, it.args, it.plays, it.icon) }
+            androidx.compose.runtime.LaunchedEffect(scannedApps) { if (userApps.isNotEmpty() || emulatorList.any { it.appKey != null }) rescanEmulators() }
             val frostShown = frostShown()
             androidx.compose.runtime.LaunchedEffect(frostShown) { frost.show(frostShown) }
             val frostChoice = if (frostShown) com.droiddeck.launcher.ui.FrostChoice(frostTransparency, frostCards, frostCardTransparency) else null
@@ -1618,10 +1621,20 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                             val e = emulatorList.first { it.id == g.emulatorId }
                             if (!SessionPrefs.soundtracksIngame(this)) com.droiddeck.launcher.playback.SoundtrackController.pause(this)
                             if (e.appKey != null) e.args.firstOrNull()?.let { Library.flatpakNames[it] = e.name }
-                            startActivity(Intent(this, SessionActivity::class.java)
-                                .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_RUN)
-                                .putExtra(SessionService.EXTRA_PROGRAM, e.program)
-                                .putExtra(SessionService.EXTRA_PROGRAM_ARGS, Library.romLaunchArgs(e, g).toTypedArray()))
+                            if (!romLaunching) {
+                                romLaunching = true
+                                Thread({
+                                    val args = runCatching { Library.romLaunchArgs(e, g).toTypedArray() }
+                                    ui.post {
+                                        romLaunching = false
+                                        val launch = args.getOrNull()
+                                        if (launch != null && !isFinishing && !isDestroyed) startActivity(Intent(this, SessionActivity::class.java)
+                                            .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_RUN)
+                                            .putExtra(SessionService.EXTRA_PROGRAM, e.program)
+                                            .putExtra(SessionService.EXTRA_PROGRAM_ARGS, launch))
+                                    }
+                                }, "rom-launch").start()
+                            }
                         },
                         onResume = { startActivity(Intent(this, SessionActivity::class.java)) },
                         onSteamSettings = { loadModeSettings(SessionService.MODE_STEAM) },
@@ -2882,9 +2895,10 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         }.also { emus -> if (emus.any { it.games.isNotEmpty() }) com.droiddeck.launcher.frontend.ConsolePresets.ensure(this) }
 
     private fun rescanEmulators() {
+        val generation = ++emulatorScanGeneration
         Thread({
             val emus = scanEmulators()
-            ui.post { emulatorList = emus }
+            ui.post { if (generation == emulatorScanGeneration) emulatorList = emus }
         }, "emulators").start()
     }
 
@@ -2925,14 +2939,14 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
     }
 
     private fun completeEmulators() {
-        if (emulatorsChecked || busy || LinuxRuntimeInstaller.isBusy() || pkgStage != null || SessionState.running) return
+        if (emulatorsChecked || busy || LinuxRuntimeInstaller.isBusy() || pkgStage != null || SessionState.running || OfflineMode.enabled(this)) return
         emulatorsChecked = true
         Thread({
             if (!DesktopCatalog.emulatorsIncomplete(this)) return@Thread
             ui.post { pkgId = DesktopCatalog.EMULATORS_ID; pkgStage = getString(R.string.store_starting); pkgPercent = -1 }
-            val problem = DesktopCatalog.completeEmulators(this) { stage, percent ->
-                ui.post { pkgStage = stage; pkgPercent = percent }
-            }
+            val problem = runCatching {
+                DesktopCatalog.completeEmulators(this) { stage, percent -> ui.post { pkgStage = stage; pkgPercent = percent } }
+            }.getOrElse { it.message ?: it.toString() }
             ui.post {
                 pkgStage = null; pkgId = null
                 if (problem != null) android.widget.Toast.makeText(this, getString(R.string.main_pkg_problem, "RetroArch", problem), android.widget.Toast.LENGTH_LONG).show()
@@ -3607,6 +3621,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
             else -> "Steam"
         } else null
         val scanGeneration = ++libraryScanGeneration
+        val emulatorGeneration = ++emulatorScanGeneration
         val artRefreshesAtStart = HashMap(steamArtRefreshes)
         if (shortcutPicker) shortcutLibraryScanning = true
         if (!OfflineMode.enabled(this)) {
@@ -3614,7 +3629,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         }
         Thread({
             val emus = scanEmulators()
-            ui.post { if (scanGeneration == libraryScanGeneration) emulatorList = emus }
+            ui.post { if (scanGeneration == libraryScanGeneration && emulatorGeneration == emulatorScanGeneration) emulatorList = emus }
             if (ready) {
                 val quick = runCatching { Library.steamGames(this) }.getOrNull()
                 val claimed = quick?.let { runCatching { Library.claimedFolders(it) }.getOrDefault(emptySet()) }.orEmpty()
@@ -3684,7 +3699,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
             }
             if (!OfflineMode.enabled(this) && CoverArt.fetchMissing(this, emus.flatMap { it.games })) {
                 val refreshed = scanEmulators()
-                ui.post { emulatorList = refreshed }
+                ui.post { if (emulatorGeneration == emulatorScanGeneration) emulatorList = refreshed else rescanEmulators() }
             }
         }, "library").start()
     }

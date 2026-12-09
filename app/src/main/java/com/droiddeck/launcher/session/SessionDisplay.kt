@@ -102,7 +102,7 @@ object SessionDisplay {
 
     // An output of the picture's own shape keeps the emulator's window when the phone folds, and lets the picture position place it.
     fun gameSize(romScope: List<String>, ds: DsPair? = null): Pair<Int, Int>? =
-        if (ds != null && "system:ds" in romScope) ds.size
+        if (ds != null && com.droiddeck.launcher.frontend.RomPrefs.DS_SYSTEM in romScope) ds.size
         else romScope.firstNotNullOfOrNull { key -> key.removePrefix("system:").takeIf { it != key }?.let(GAME_ASPECTS::get) }
             ?.let { (w, h) -> (GAME_HEIGHT * w / h + 1) / 2 * 2 to GAME_HEIGHT }
 

@@ -22,7 +22,6 @@ data class ScreenRects(val width: Int, val height: Int, val top: Box, val bottom
         return with(screen, b.copy(x = (b.x + dx).coerceIn(0, width - b.w), y = (b.y + dy).coerceIn(0, height - b.h)))
     }
 
-    fun placed(screen: Screen, x: Int, y: Int): ScreenRects = box(screen).let { moved(screen, x - it.x, y - it.y) }
 
     fun resized(screen: Screen, w: Int): ScreenRects {
         val b = box(screen)

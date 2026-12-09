@@ -50,7 +50,6 @@ import com.droiddeck.launcher.session.SessionPrefs
 import com.droiddeck.launcher.input.InputRole
 import com.droiddeck.launcher.input.InputSelection
 import com.droiddeck.launcher.input.SavedInputLayout
-import com.droiddeck.launcher.input.inputFailure
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -84,10 +83,16 @@ internal fun RomSettingsGroup(e: Library.Emulator, g: Library.Rom, a: FrontEndAc
 @Composable
 private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String>, a: FrontEndActions) {
     val context = LocalContext.current
-    remember { com.droiddeck.launcher.frontend.ConsolePresets.ensure(context) }
+    var presets by remember { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (!com.droiddeck.launcher.frontend.ConsolePresets.ready) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.droiddeck.launcher.frontend.ConsolePresets.ensure(context) }
+            presets++
+        }
+    }
     var saved by remember { mutableIntStateOf(0) }
     val key = chain.first()
-    androidx.compose.runtime.key(chain) {
+    androidx.compose.runtime.key(chain, presets) {
         SettingsGroup(stringResource(R.string.drawer_page_controller)) {
             InputQuickSettings(host, desktop = false, onEdit = null, scope = chain, fixedScope = true)
             RomMappingRow(chain, a.controller?.onMappingFor)
@@ -99,11 +104,11 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
         val settings = RomPrefs.settings(emulator).filter { it.screen == screen }
         if (settings.isEmpty() && !screen) continue
         SettingsGroup(stringResource(if (screen) R.string.rom_controls_screen else R.string.rom_controls_emulator)) {
-            if (screen) PicturePositionRow(host, chain, chain.first()) {}
+            if (screen) RomPicturePositionRow(host, chain, chain.first(), chain) {}
             for (setting in settings.filter { it.hasChooser }) {
                 val chosen = remember(saved, key, setting) { RomPrefs.get(context, setting, key).orEmpty() }
                 val parent = remember(saved, inherited, setting, LocalConfiguration.current.smallestScreenWidthDp) {
-                    RomPrefs.resolve(context, setting, inherited) ?: RomPrefs.default(context, setting, chain)
+                    RomPrefs.resolve(context, setting, inherited) ?: RomPrefs.unchosen(context, setting, chain)
                 }
                 val arranged = remember(saved, chain) { chain.any { ScreenRects.parse(RomPrefs.get(context, Setting.N3DS_SCREENS, it)) != null } }
                 val labels = setting.values.associateWith { stringResource(valueLabel(setting, it)) }
@@ -126,24 +131,24 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
 internal fun RunPicturePositionRows(host: MenuHost, scopes: List<String>, track: (String) -> Modifier, onChanged: () -> Unit) {
     val context = LocalContext.current
     var target by remember(scopes) { mutableStateOf(scopes.firstOrNull { RomPrefs.get(context, RomPrefs.PICTURE, it) != null }) }
-    if (scopes.isNotEmpty()) ChoiceRow(host, "picture-scope", stringResource(R.string.input_scope), null,
-        listOf<Pair<String?, String>>(null to stringResource(R.string.input_scope_all)) + scopes.map { it to scopeLabel(it) }, target,
-        chipModifier = track("picture-scope")) { target = it }
-    PicturePositionRow(host, target?.let { scopes.drop(scopes.indexOf(it)) }.orEmpty(), target, track("picture-position"), onChanged)
+    if (scopes.isNotEmpty()) ScopeRow(host, "picture-scope", scopes, target, track("picture-scope")) { target = it }
+    RomPicturePositionRow(host, target?.let { scopes.drop(scopes.indexOf(it)) }.orEmpty(), target, scopes, track("picture-position"), onChanged)
 }
 
 @Composable
-private fun PicturePositionRow(host: MenuHost, chain: List<String>, target: String?, modifier: Modifier = Modifier, onChanged: () -> Unit) {
+private fun RomPicturePositionRow(host: MenuHost, chain: List<String>, target: String?, shapeOf: List<String>, modifier: Modifier = Modifier,
+    onChanged: () -> Unit) {
     val context = LocalContext.current
     var saved by remember { mutableIntStateOf(0) }
-    val labels = listOf("top" to R.string.display_position_top, "bottom" to R.string.display_position_bottom, "left" to R.string.display_position_left,
-        "right" to R.string.display_position_right, "center" to R.string.display_position_center).map { (v, l) -> v to stringResource(l) }
+    val labels = listOf("center" to R.string.display_position_center, "top" to R.string.display_position_top, "bottom" to R.string.display_position_bottom,
+        "left" to R.string.display_position_left, "right" to R.string.display_position_right).map { (v, l) -> v to stringResource(l) }
     val chosen = remember(saved, target) {
-        if (target == null) SessionPrefs.runPicturePosition(context) else RomPrefs.get(context, RomPrefs.PICTURE, target).orEmpty()
+        if (target == null) SessionPrefs.runPicturePosition(context, RomPrefs.defaultPicturePosition(shapeOf, RomPrefs.dsPair(context, shapeOf)))
+        else RomPrefs.get(context, RomPrefs.PICTURE, target).orEmpty()
     }
     val options = if (target == null) labels else {
         val parent = remember(saved, chain) { RomPrefs.picturePosition(context, chain.drop(1), chain) }
-        val parentLabel = if (parent == "center") stringResource(R.string.rom_picture_center) else labels.firstOrNull { it.first == parent }?.second ?: parent
+        val parentLabel = labels.firstOrNull { it.first == parent }?.second ?: parent
         listOf("" to stringResource(R.string.input_quick_inherit, parentLabel)) + labels
     }
     ChoiceRow(host, "picture-position-${target.orEmpty()}", stringResource(R.string.display_picture_position), null, options, chosen,
@@ -198,7 +203,7 @@ private fun ownProfile(context: Context, chain: List<String>, name: String): Res
 private fun scopedProfileName(key: String) = stringResource(R.string.rom_buttons_profile, scopeName(key))
 
 @Composable
-internal fun RomButtonsRow(chain: List<String>) {
+private fun RomButtonsRow(chain: List<String>) {
     val key = chain.firstOrNull() ?: return
     val context = LocalContext.current
     var editing by remember { mutableStateOf<ScopedCopy?>(null) }
@@ -226,7 +231,7 @@ internal fun RomButtonsRow(chain: List<String>) {
 }
 
 @Composable
-internal fun RomMappingRow(chain: List<String>, open: ((String, (Boolean) -> Unit) -> Unit)?) {
+private fun RomMappingRow(chain: List<String>, open: ((String, (Boolean) -> Unit) -> Unit)?) {
     val key = chain.firstOrNull() ?: return
     if (open == null) return
     val context = LocalContext.current
@@ -289,11 +294,11 @@ private fun valueLabel(setting: Setting, value: String): Int = when (setting) {
     }
     Setting.PS1_ASPECT -> if (value == "16:9") R.string.rom_screen_wide else R.string.rom_screen_four_three
     Setting.N3DS_SCREENS -> R.string.rom_screen_custom
-    Setting.DS_SWAP, Setting.N3DS_SWAP, Setting.RA_INTEGER -> if (value == "true") R.string.rom_screen_on else R.string.rom_controls_dpad_off
+    Setting.DS_SWAP, Setting.N3DS_SWAP, Setting.RA_INTEGER -> if (value == "true") R.string.rom_screen_on else R.string.rom_screen_off
 }
 
 @Composable
-internal fun ScreenArrangeDialog(initial: ScreenRects, buttons: SavedInputLayout?, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
+private fun ScreenArrangeDialog(initial: ScreenRects, buttons: SavedInputLayout?, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
     val p = LocalPalette.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().systemBarsPadding().padding(10.dp), contentAlignment = Alignment.Center) {
@@ -306,7 +311,7 @@ internal fun ScreenArrangeDialog(initial: ScreenRects, buttons: SavedInputLayout
 }
 
 @Composable
-internal fun ScreenArrangeContent(initial: ScreenRects, buttons: SavedInputLayout?, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
+private fun ScreenArrangeContent(initial: ScreenRects, buttons: SavedInputLayout?, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
     val p = LocalPalette.current
     var rects by remember { mutableStateOf(initial) }
     var picked by remember { mutableStateOf(Screen.BOTTOM) }

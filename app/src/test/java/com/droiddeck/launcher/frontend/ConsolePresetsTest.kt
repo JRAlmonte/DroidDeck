@@ -50,6 +50,25 @@ class ConsolePresetsTest {
         restart()
     }
 
+    @Test fun aFailedInstallIsTriedAgainAndGivenUpAfterThreeTries() {
+        var tries = 0
+        val broken = object : android.content.ContextWrapper(app) {
+            override fun getApplicationContext(): Context = this
+            override fun getAssets(): android.content.res.AssetManager { tries++; throw java.io.IOException("no assets") }
+        }
+        ConsolePresets.ensure(broken)
+        assertFalse(ConsolePresets.ready)
+        ConsolePresets.ensure(app)
+        assertTrue(ConsolePresets.ready)
+        assertEquals(27, InputLibraries.read(app).profiles.count { it.id.startsWith("console.") })
+
+        restart()
+        tries = 0
+        repeat(5) { ConsolePresets.ensure(broken) }
+        assertEquals(3, tries)
+        assertTrue(ConsolePresets.ready)
+    }
+
     @Test fun aNewInstallGetsEveryPresetAndEachConsolePicksItsOwn() {
         val before = InputLibraries.read(app)
         assertEquals(listOf("game", "desktop"), before.profiles.map { it.id })
@@ -82,7 +101,7 @@ class ConsolePresetsTest {
         assertEquals(library, InputLibraries.decode(prefs.getString("library", null)!!))
     }
 
-    @Test fun everySystemWithAFixedPictureAndTheTwoScreenOnesHaveAPreset() {
+    @Test fun everyConsoleButTheVirtualBoyHasAPreset() {
         val systems = shipped.scoped.keys
         for (system in listOf("nes", "snes", "gb", "gbc", "gba", "genesis", "segacd", "mastersystem", "gamegear", "sg1000", "pcengine",
             "pcenginecd", "n64", "ps1", "ps2", "ps3", "psp", "dreamcast", "gc", "xbox", "switch", "wiiu", "ds", "3ds", "arcade",
@@ -95,6 +114,8 @@ class ConsolePresetsTest {
         val ownShape = setOf("system:ds", "system:3ds", "system:arcade")
         assertTrue(systems.filter { it !in ownShape }.all { SessionDisplay.gameSize(listOf(it)) != null })
         assertNull(SessionDisplay.gameSize(listOf("system:arcade")))
+        assertNotNull(SessionDisplay.gameSize(listOf("system:virtualboy")))
+        assertFalse("system:virtualboy" in systems)
     }
 
     @Test fun everyPresetHasBothArrangementsItsPicturesAndItsKeys() {

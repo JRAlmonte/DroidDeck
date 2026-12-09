@@ -44,7 +44,7 @@ class EmulatorCatalogTest {
         assertEquals(listOf("appimage:citron"), found.map { it.app.key })
     }
 
-    @Test fun everyCatalogSystemHasAName() {
+    @Test fun everyCatalogFolderLeadsToItsSystemKey() {
         for (entry in EmulatorCatalog.all) assertEquals(entry.folders.first(), RomScope.system(entry.folders.last())?.removePrefix("system:"))
     }
 

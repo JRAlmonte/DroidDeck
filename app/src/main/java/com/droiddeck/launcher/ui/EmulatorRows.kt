@@ -38,13 +38,7 @@ internal fun AppPlaysRow(app: UserApps.App) {
             ChoiceRow(
                 host, "app-emulator-system", stringResource(R.string.emu_app_plays), stringResource(R.string.emu_app_use_hint),
                 options, current, enabled = UserAppsState.working == null,
-            ) { folder ->
-                val main = android.os.Handler(android.os.Looper.getMainLooper())
-                Thread({
-                    UserApps.setPlays(ctx, app, folder ?: UserApps.PLAYS_NONE)
-                    main.post { UserAppsState.refresh(ctx) }
-                }, "app-plays").start()
-            }
+            ) { folder -> UserAppsState.setPlays(ctx, app, folder ?: UserApps.PLAYS_NONE) }
         }
     }
 }
@@ -85,7 +79,7 @@ internal fun EmulatorSystemsGroup(e: Library.Emulator, a: FrontEndActions) {
             e.plays.filter { it.runners.size > 1 }.forEach { play ->
                 ChoiceRow(
                     host, "emu-system-${play.key}", play.name, stringResource(R.string.emu_system_hint),
-                    play.runners.map { it.key to (it.core ?: it.name) }, play.chosen,
+                    play.runners.map { it.key to (it.core ?: it.key) }, play.chosen,
                 ) { key ->
                     Library.chooseForSystem(ctx, play.key, key)
                     a.onEmulatorsChanged()
@@ -96,14 +90,13 @@ internal fun EmulatorSystemsGroup(e: Library.Emulator, a: FrontEndActions) {
 }
 
 @Composable
-/** With [game], shows only what that game's system is missing, and nothing when it has everything. */
 internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Library.Rom? = null) {
     val ctx = LocalContext.current
-    val romsRoot = s.romsDir?.let { java.io.File(it) }?.takeIf { it.isDirectory }
     var tick by remember { mutableIntStateOf(0) }
-    val statuses by androidx.compose.runtime.produceState<List<EmulatorFiles.Status>?>(null, e, s.romsDir, s.sessionRunning, tick) {
+    val scan by androidx.compose.runtime.produceState<Pair<java.io.File?, List<EmulatorFiles.Status>>?>(null, e, game, s.romsDir, s.sessionRunning, tick) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            EmulatorFiles.status(com.droiddeck.launcher.runtime.LinuxRuntime.rootDir(ctx), romsRoot, e).let { all ->
+            val romsRoot = s.romsDir?.let { java.io.File(it) }?.takeIf { it.isDirectory }
+            romsRoot to EmulatorFiles.status(com.droiddeck.launcher.runtime.LinuxRuntime.rootDir(ctx), romsRoot, e).let { all ->
                 if (game == null) all
                 else {
                     val folder = romsRoot?.let { game.hostPath.relativeToOrNull(it)?.invariantSeparatorsPath?.substringBefore('/')?.lowercase() }
@@ -112,6 +105,8 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
             }
         }
     }
+    val romsRoot = scan?.first
+    val statuses = scan?.second
     var finding by remember { mutableStateOf<EmulatorFiles.Status?>(null) }
     val scope = rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -131,10 +126,7 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
         SettingsGroup(stringResource(R.string.emu_files)) {
             list.forEach { st ->
                 val folder = "ROMs/${st.folder}"
-                val file = when {
-                    st.need.match != null -> stringResource(R.string.emu_files_bios_dump, st.need.name.orEmpty())
-                    else -> st.need.files.firstOrNull() ?: stringResource(R.string.emu_files_firmware_zip)
-                }
+                val file = st.need.files.firstOrNull()
                 val missing = !st.installed && !st.need.inApp && !st.found
                 SettingsRow(
                     when (st.need.xemuKey) {
@@ -148,6 +140,8 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
                         st.need.inApp -> stringResource(R.string.emu_files_in_app, e.name)
                         st.found && st.need.target.isEmpty() -> stringResource(R.string.emu_files_found_in_place, folder)
                         st.found -> stringResource(R.string.emu_files_found, folder)
+                        st.need.match != null -> stringResource(R.string.emu_files_missing_bios, st.need.name.orEmpty(), folder)
+                        file == null -> stringResource(R.string.emu_files_missing_firmware, folder)
                         else -> stringResource(R.string.emu_files_missing, file, folder)
                     },
                 ) {

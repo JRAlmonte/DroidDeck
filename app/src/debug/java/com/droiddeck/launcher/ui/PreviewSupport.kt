@@ -66,8 +66,8 @@ internal val sampleEmulators: List<Library.Emulator> = listOf(
         listOf("snes/Chrono Trigger.sfc", "snes/Super Metroid.sfc", "gba/Advance Wars.gba", "genesis/Sonic the Hedgehog.md")
             .map { sampleRom("retroarch", it) },
         plays = listOf(Library.SystemPlay("gb", "Game Boy", listOf(
-            Library.Runner("retroarch:gambatte", "retroarch", "RetroArch · gambatte", setOf("gb"), "gambatte"),
-            Library.Runner("retroarch:sameboy", "retroarch", "RetroArch · sameboy", setOf("gb"), "sameboy"),
+            Library.Runner("retroarch:gambatte", "retroarch", setOf("gb"), "gambatte"),
+            Library.Runner("retroarch:sameboy", "retroarch", setOf("gb"), "sameboy"),
         ), "retroarch:gambatte"))),
     Library.Emulator("duckstation", "DuckStation", "PS1", "/opt/appimages/duckstation.AppImage", true,
         listOf("psx/Final Fantasy VII.m3u", "psx/Vagrant Story.chd").map { sampleRom("duckstation", it) }),

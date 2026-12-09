@@ -11,13 +11,15 @@ object EmulatorCatalog {
         fun matches(appId: String, appName: String): Boolean = match.containsMatchIn(appId) || match.containsMatchIn(appName)
     }
 
+    const val EDEN_FORKS = "citron|sudachi|suyu|yuzu"
+
     private val SWITCH = setOf("nsp", "xci", "nca", "nro", "nso")
 
     // simple64 is end-of-life on Flathub and its source is gone: an installed one still plays, no new installs.
     val all = listOf(
         Entry("ryujinx", "Ryujinx", "Switch", listOf("switch"), SWITCH, "io.github.ryubing.Ryujinx", Regex("(?i)ryujinx|ryubing"), listOf("--fullscreen"),
             userCommand = "ryujinx-wrapper"),
-        Entry("eden", "Eden", "Switch", listOf("switch"), SWITCH, "dev.eden_emu.eden", Regex("(?i)\\beden\\b|eden_emu|citron|sudachi|suyu|yuzu"), listOf("-f", "-g")),
+        Entry("eden", "Eden", "Switch", listOf("switch"), SWITCH, "dev.eden_emu.eden", Regex("(?i)\\beden\\b|eden_emu|$EDEN_FORKS"), listOf("-f", "-g")),
         Entry("azahar", "Azahar", "3DS", listOf("3ds", "n3ds", "new-nintendo-3ds"),
             setOf("3ds", "3dsx", "app", "axf", "cci", "cia", "cxi", "elf", "z3dsx", "zcci", "zcxi"), "org.azahar_emu.Azahar", Regex("(?i)azahar")),
         Entry("flycast", "Flycast", "Dreamcast", listOf("dreamcast", "dc"), setOf("cdi", "chd", "cue", "gdi", "m3u"), "org.flycast.Flycast", Regex("(?i)flycast")),

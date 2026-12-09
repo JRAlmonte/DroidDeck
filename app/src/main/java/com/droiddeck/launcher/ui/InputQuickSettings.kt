@@ -17,7 +17,7 @@ import com.droiddeck.launcher.R
 import com.droiddeck.launcher.input.*
 
 @Composable
-internal fun InputQuickSettings(host: MenuHost, desktop: Boolean, onChanged: (InputRole?) -> Unit = {}, onEdit: (() -> Unit)? = {}, scope: List<String> = emptyList(), initial: String? = null,
+internal fun InputQuickSettings(host: MenuHost, desktop: Boolean, onChanged: (InputRole?) -> Unit = {}, onEdit: (() -> Unit)? = {}, scope: List<String> = emptyList(),
     fixedScope: Boolean = false, track: (String) -> Modifier = { Modifier }) {
     val context = LocalContext.current
     var library by remember { mutableStateOf(InputLibraries.read(context)) }
@@ -35,7 +35,7 @@ internal fun InputQuickSettings(host: MenuHost, desktop: Boolean, onChanged: (In
             .onFailure { failure = it.inputFailure(context) }
     }
     val scopes = if (desktop) emptyList() else scope
-    var picked by remember(scopes) { mutableStateOf(scopes.firstOrNull { it in library.scoped } ?: initial?.takeIf { it in scopes }) }
+    var picked by remember(scopes) { mutableStateOf(scopes.firstOrNull { it in library.scoped }) }
     val target = if (fixedScope) scopes.firstOrNull() else picked
     val inherited = target?.let { scopes.drop(scopes.indexOf(it) + 1) }.orEmpty()
     val view = target?.let { library.forScope(listOf(it) + inherited) } ?: library
@@ -47,9 +47,7 @@ internal fun InputQuickSettings(host: MenuHost, desktop: Boolean, onChanged: (In
         else INHERIT to stringResource(R.string.input_quick_inherit, library.forScope(inherited).let { it.profile(it.activeId(false)).name })
     val profiles = listOf(first) +
         library.profiles.map { it.id to it.name } + if (mixed) listOf("mixed" to stringResource(R.string.input_quick_mixed, active.name)) else emptyList()
-    if (scopes.isNotEmpty() && !fixedScope) ChoiceRow(host, "input-scope", stringResource(R.string.input_scope), null,
-        listOf<Pair<String?, String>>(null to stringResource(R.string.input_scope_all)) + scopes.map { it to scopeLabel(it) }, target,
-        chipModifier = track("input-scope")) { picked = it }
+    if (scopes.isNotEmpty() && !fixedScope) ScopeRow(host, "input-scope", scopes, target, track("input-scope")) { picked = it }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).focusRow { expanded = !expanded }.padding(14.dp).testTag("input-profile-expand"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -99,6 +97,16 @@ internal fun InputQuickSettings(host: MenuHost, desktop: Boolean, onChanged: (In
 }
 
 private const val INHERIT = "inherit"
+
+internal fun Throwable.inputFailure(context: Context): String =
+    if (this is InputScopeLimit) context.getString(R.string.input_scope_limit, MAX_SCOPES) else message ?: context.getString(R.string.input_save_failed)
+
+@Composable
+internal fun ScopeRow(host: MenuHost, tag: String, scopes: List<String>, target: String?, chipModifier: Modifier, onPick: (String?) -> Unit) {
+    ChoiceRow(host, tag, stringResource(R.string.input_scope), null,
+        listOf<Pair<String?, String>>(null to stringResource(R.string.input_scope_all)) + scopes.map { it to scopeLabel(it) }, target,
+        chipModifier = chipModifier, onPick = onPick)
+}
 
 @Composable
 internal fun scopeLabel(key: String): String =

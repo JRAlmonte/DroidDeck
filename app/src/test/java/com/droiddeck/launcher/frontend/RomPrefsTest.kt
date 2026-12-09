@@ -31,15 +31,6 @@ class RomPrefsTest {
         assertEquals("DigitalController", RomPrefs.resolve(app, "ps1Pad", keys) { it.endsWith("Controller") })
     }
 
-    @Test fun clearingAScopeLeavesTheOthers() {
-        RomPrefs.set(app, "ps1Pad", "rom:psx/Doom.chd", "AnalogController")
-        RomPrefs.set(app, "ps1Aspect", "rom:psx/Doom.chd", "16:9")
-        RomPrefs.set(app, "ps1Pad", "system:ps1", "DigitalController")
-        assertTrue(RomPrefs.has(app, "rom:psx/Doom.chd"))
-        RomPrefs.clear(app, "rom:psx/Doom.chd")
-        assertFalse(RomPrefs.has(app, "rom:psx/Doom.chd"))
-        assertEquals("DigitalController", RomPrefs.get(app, "ps1Pad", "system:ps1"))
-    }
 
     @Test fun resetForgetsEverything() {
         RomPrefs.set(app, "ps1Pad", "system:ps1", "DigitalController")
@@ -107,10 +98,13 @@ class RomPrefsTest {
         assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.dsPair(app, keys))
         assertEquals("1", RomPrefs.default(app, RomPrefs.Setting.DS_LAYOUT, keys))
         assertNull(RomPrefs.default(app, RomPrefs.Setting.DS_SIZING, keys))
+        assertEquals("0", RomPrefs.unchosen(app, RomPrefs.Setting.DS_SIZING, keys))
+        assertEquals("1", RomPrefs.unchosen(app, RomPrefs.Setting.DS_LAYOUT, keys))
         assertEquals(emptyList<String>(), RomPrefs.env(app, this.keys))
         RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, "system:ds", "3")
         assertEquals(listOf("DROIDDECK_DS_LAYOUT=3"), RomPrefs.env(app, keys))
         assertNull(RomPrefs.dsPair(app, keys))
+        assertNull(RomPrefs.unchosen(app, RomPrefs.Setting.DS_SIZING, keys))
     }
 
     @Config(sdk = [33], qualifiers = "sw600dp")

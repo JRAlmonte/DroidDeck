@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.graphics.Rect
+import com.droiddeck.launcher.ui.inputFailure
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Before

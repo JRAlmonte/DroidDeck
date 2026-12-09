@@ -62,8 +62,8 @@ class EmulatorFilesTest {
     }
 
     @Test fun retroArchNeedsTheBiosOfTheSystemsItPlays() {
-        val play = Library.SystemPlay("segacd", "Sega CD", listOf(Library.Runner("retroarch:genesis_plus_gx", "retroarch", "RetroArch", setOf("cue"), "genesis_plus_gx")), "retroarch:genesis_plus_gx")
-        val snes = Library.SystemPlay("snes", "SNES", listOf(Library.Runner("retroarch:snes9x", "retroarch", "RetroArch", setOf("sfc"), "snes9x")), "retroarch:snes9x")
+        val play = Library.SystemPlay("segacd", "Sega CD", listOf(Library.Runner("retroarch:genesis_plus_gx", "retroarch", setOf("cue"), "genesis_plus_gx")), "retroarch:genesis_plus_gx")
+        val snes = Library.SystemPlay("snes", "SNES", listOf(Library.Runner("retroarch:snes9x", "retroarch", setOf("sfc"), "snes9x")), "retroarch:snes9x")
         val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(snes, play))
         put(roms, "megacd/bios/bios_CD_E.bin")
         assertEquals(listOf(Triple("Sega CD", true, false)), states(e))
@@ -72,7 +72,7 @@ class EmulatorFilesTest {
 
     @Test fun aSaturnBiosUnderAnyNameIsFoundByItsChecksum() {
         fun saturn(core: String) = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(
-            Library.SystemPlay("saturn", "Saturn", listOf(Library.Runner("retroarch:$core", "retroarch", "RetroArch", setOf("cue"), core)), "retroarch:$core")))
+            Library.SystemPlay("saturn", "Saturn", listOf(Library.Runner("retroarch:$core", "retroarch", setOf("cue"), core)), "retroarch:$core")))
         File(roms, "saturn/bios").mkdirs()
         File(roms, "saturn/bios/Sega Saturn BIOS (EUR).bin").writeBytes(ByteArray(512))
         assertEquals(listOf(Triple("Saturn", false, false)), states(saturn("mednafen_saturn")))
@@ -98,7 +98,7 @@ class EmulatorFilesTest {
     }
 
     @Test fun fbneoLooksForNeoGeoZipBesideTheGames() {
-        val neo = Library.SystemPlay("neogeomvs", "Neo Geo", listOf(Library.Runner("retroarch:fbneo", "retroarch", "RetroArch", setOf("zip"), "fbneo")), "retroarch:fbneo")
+        val neo = Library.SystemPlay("neogeomvs", "Neo Geo", listOf(Library.Runner("retroarch:fbneo", "retroarch", setOf("zip"), "fbneo")), "retroarch:fbneo")
         val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(neo))
         File(roms, "neogeomvs").mkdirs()
         val st = EmulatorFiles.status(rootfs, roms, e).single()

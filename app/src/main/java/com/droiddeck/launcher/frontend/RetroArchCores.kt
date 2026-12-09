@@ -4,7 +4,7 @@ object RetroArchCores {
     class System(val name: String, val folders: List<String>, val exts: Set<String>, val core: String, val covers: String? = null,
         val hidden: Set<String> = emptySet(), val arcadeNames: Boolean = false)
 
-    const val CORES_DIR = "/usr/lib/aarch64-linux-gnu/libretro"
+    private const val CORES_DIR = "/usr/lib/aarch64-linux-gnu/libretro"
     private const val SUFFIX = "_libretro.so"
     const val CHOICE = "retroarch:"
     const val SYSTEM_DIR = "root/.config/retroarch/system"
@@ -41,8 +41,8 @@ object RetroArchCores {
     )
 
     val alternatives = listOf(
-        System("Game Boy", listOf("gb"), setOf("gb"), "sameboy"),
-        System("Game Boy Color", listOf("gbc"), setOf("gbc", "gb"), "sameboy"),
+        System("Game Boy", listOf("gb"), setOf("gb", "zip", "7z"), "sameboy"),
+        System("Game Boy Color", listOf("gbc"), setOf("gbc", "gb", "zip", "7z"), "sameboy"),
         System("DS", listOf("ds", "nds"), setOf("nds"), "melondsds", "Nintendo_-_Nintendo_DS"),
         System("PS1", listOf("ps1", "psx"), setOf("cue", "chd", "m3u", "pbp", "ccd"), "mednafen_psx", "Sony_-_PlayStation"),
     )
@@ -61,24 +61,15 @@ object RetroArchCores {
     )
 
     // Saturn BIOS dumps keep many names, so a held file counts by its MD5 too (as droiddeck-pad-defaults copies them).
-    private const val SATURN_US = "3240872c70984b6cbfda1586cab68dbe"
     private val firmwareSums = mapOf(
-        "mpr-17933.bin" to setOf(SATURN_US),
+        "mpr-17933.bin" to setOf("3240872c70984b6cbfda1586cab68dbe"),
         "sega_101.bin" to setOf("85ec9ca47d8f6807718151cbcca8b964"),
     )
 
     fun heldAs(dir: java.io.File, name: String, table: Map<String, Set<String>> = firmwareSums): Boolean {
         val sums = table[name] ?: return false
-        return dir.listFiles { f -> f.isFile && f.length() in 1..(4L shl 20) }.orEmpty().any { md5(it) in sums }
-    }
-
-    private fun md5(file: java.io.File): String {
-        val digest = java.security.MessageDigest.getInstance("MD5")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(1 shl 16)
-            while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return dir.listFiles { f -> f.isFile && f.length() in 1..(4L shl 20) }.orEmpty()
+            .any { runCatching { com.droiddeck.launcher.core.Hashes.md5(it) }.getOrNull() in sums }
     }
 
     fun firmware(system: System): List<String>? = coreFirmware[system.core] ?: firmware[system.name]
@@ -97,8 +88,7 @@ object RetroArchCores {
 
     fun contentPath(rom: java.io.File, guestPath: String, core: String?): String {
         if (core == null || !RomArchive.isArchive(rom.name)) return guestPath
-        val folder = guestPath.removePrefix(RomScope.ROMS).substringBefore('/')
-        val system = (systems + alternatives).firstOrNull { it.core == core && folder.lowercase() in it.folders } ?: return guestPath
+        val system = chosen(guestPath.removePrefix(RomScope.ROMS).substringBefore('/'), CHOICE + core) ?: return guestPath
         return RomArchive.member(rom, system.exts)?.let { "$guestPath#$it" } ?: guestPath
     }
 
