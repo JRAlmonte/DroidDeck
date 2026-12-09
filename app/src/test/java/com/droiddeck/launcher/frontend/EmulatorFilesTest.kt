@@ -122,4 +122,28 @@ class EmulatorFilesTest {
         val title = File(picked.parentFile, "title.keys").apply { writeText("k") }
         assertEquals(File(roms, "switch/bios/title.keys"), EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, ryujinx(true)).first(), title))
     }
+
+    @Test fun titleKeysAloneAreNotTheKeysASwitchEmulatorNeeds() {
+        put(roms, "switch/bios/title.keys")
+        assertEquals(Triple("prod.keys", false, false), states(ryujinx(true)).first())
+    }
+
+    @Test fun aPickedFileThatCannotBeTheNeededOneIsRefusedAndLeavesNothingBehind() {
+        val duck = Library.Emulator("duckstation", "DuckStation", "PS1", "", true, emptyList())
+        val wrong = File(Files.createTempDirectory("dl").toFile(), "holiday.bin").apply { writeBytes(ByteArray(100)) }
+        val refused = runCatching { EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, duck).single(), wrong) }.exceptionOrNull()
+        assertEquals(false, (refused as? EmulatorFiles.Unfit)?.tooLarge)
+        val cemu = Library.Emulator("cemu", "Cemu", "Wii U", "", true, emptyList())
+        val huge = File(wrong.parentFile, "keys.txt").apply { java.io.RandomAccessFile(this, "rw").use { it.setLength((256L shl 20) + 1) } }
+        val large = runCatching { EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, cemu).single(), huge) }.exceptionOrNull()
+        assertEquals(true, (large as? EmulatorFiles.Unfit)?.tooLarge)
+        assertTrue(File(roms, "psx/bios").list().isNullOrEmpty() && File(roms, "wiiu/bios").list().isNullOrEmpty())
+    }
+
+    @Test fun xemuIsSetToAPathItWroteInSingleQuotes() {
+        val xemu = Library.Emulator("app-x", "xemu", "Xbox", "", true, emptyList(), appKey = "flatpak:app.xemu.xemu", catalog = "xemu")
+        put(rootfs, "root/bios/mcpx.bin")
+        File(rootfs, "root/.var/app/app.xemu.xemu/data/xemu/xemu/xemu.toml").apply { parentFile!!.mkdirs() }.writeText("[sys.files]\nbootrom_path = '/root/bios/mcpx.bin'\n")
+        assertTrue(EmulatorFiles.status(rootfs, roms, xemu).first { it.need.xemuKey == "bootrom_path" }.installed)
+    }
 }

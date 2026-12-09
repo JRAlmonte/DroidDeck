@@ -68,4 +68,29 @@ class LibraryRunnersTest {
         assertEquals(listOf("/root/ROMs/psx/Game.chd"), paths(none, "duckstation"))
         assertEquals(emptyList<String>(), paths(none, "retroarch"))
     }
+
+    @Test fun dolphinKeepsSettingsForGameCubeAndForWii() {
+        put("wii/Sports.wbfs")
+        assertEquals(listOf("wii"), scan().first { it.id == "dolphin" }.plays.single().scopes)
+        put("gc/Melee.iso")
+        assertEquals(listOf("gc", "wii"), scan().first { it.id == "dolphin" }.plays.single().scopes)
+    }
+
+    @Test fun aFlatpakStartedThroughEnvIsNamedByItsAppNotItsOption() {
+        val state = com.droiddeck.launcher.session.SessionState
+        val before = state.programArgs
+        try {
+            state.programArgs = listOf("--command=env", "io.github.ryubing.Ryujinx", "DDNATV_BECOME=app", "ryujinx.sh")
+            assertEquals("Ryujinx", Library.nameForProgram(com.droiddeck.launcher.runtime.FlatpakManager.LAUNCHER))
+        } finally {
+            state.programArgs = before
+        }
+    }
+
+    @Test fun onlyAStandaloneDsEmulatorGetsAnOutputShapedForTwoScreens() {
+        val ds = listOf("rom:ds/Game.nds", RomPrefs.DS_SYSTEM)
+        RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, RomPrefs.DS_SYSTEM, "1")
+        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.dsPair(app, ds, "/opt/appimages/melonds.AppImage"))
+        assertEquals(null, RomPrefs.dsPair(app, ds, "/usr/bin/retroarch"))
+    }
 }

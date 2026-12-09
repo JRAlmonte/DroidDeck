@@ -10,11 +10,13 @@ import subprocess
 import sys
 import time
 import zipfile
+import zlib
 
 HOME = os.environ.get("HOME", "/root")
 CONFIG = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
 EVERY = sys.argv[1:2] == ["--every"]
-LAUNCH = sys.argv[2:4] if sys.argv[1:2] == ["--launch"] else None
+# The program and its arguments but for the game: a Flatpak's id follows its options, and a game's name is no emulator.
+LAUNCH = sys.argv[2:3] + [w for w in sys.argv[3:] if "/ROMs/" not in w] if sys.argv[1:2] == ["--launch"] else None
 
 
 # droiddeck-session names the program it is about to start; work that only one emulator needs waits for that emulator.
@@ -1024,7 +1026,10 @@ def retroarch_cache(cfg):
         if entry.is_dir(follow_symlinks=False):
             shutil.rmtree(entry.path, ignore_errors=True)
         else:
-            os.unlink(entry.path)
+            try:
+                os.unlink(entry.path)
+            except OSError:
+                pass
 
 
 def retroarch():
@@ -1155,7 +1160,9 @@ def retroarch_keys():
 def retroarch_n64():
     d = os.path.join(CONFIG, "retroarch/config/Mupen64Plus-Next")
     cfg = os.path.join(d, "Mupen64Plus-Next.cfg")
-    seed(cfg, 'video_driver = "vulkan"\n', "RetroArch N64", "Vulkan, which the core needs here")
+    if not seed(cfg, 'video_driver = "vulkan"\n', "RetroArch N64", "Vulkan, which the core needs here") and cfg_get(cfg, "video_driver") is None:
+        cfg_set(cfg, "video_driver", "vulkan")
+        print(f"droiddeck-pad-defaults: RetroArch N64: Vulkan, which the core needs here ({cfg})")
     retroarch_core_keys("Mupen64Plus-Next", RETROARCH_N64_KEYS)
     opt = os.path.join(d, "Mupen64Plus-Next.opt")
     marker = os.path.join(d, ".droiddeck-parallel")
@@ -1390,8 +1397,14 @@ def ryujinx():
         cfg = os.path.join(folder, "Config.json")
         if not os.path.isfile(cfg):
             continue
-        with open(cfg, encoding="utf-8") as f:
-            data = json.load(f)
+        try:
+            with open(cfg, encoding="utf-8-sig") as f:
+                data = json.load(f)
+        except (OSError, ValueError) as e:
+            print(f"droiddeck-pad-defaults: Ryujinx: {cfg} left alone: {e}")
+            continue
+        if not isinstance(data, dict):
+            continue
         done = []
         listed = os.path.join(folder, ".droiddeck-games")
         listing = data.get("game_dirs") == [] and not os.path.exists(listed)
@@ -1670,6 +1683,33 @@ def tuning_dolphin():
     open(marker, "w").close()
 
 
+BOM = "\ufeff"
+
+
+def read_text(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return f.read()
+
+
+def write_text(path, text):
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(path + ".tmp", path)
+
+
+# PPSSPP starts its files with a byte order mark, which the ini functions take for part of the first section's name.
+def lift_mark(path):
+    text = read_text(path)
+    if not text.startswith(BOM):
+        return False
+    write_text(path, text[len(BOM):])
+    return True
+
+
+def put_mark(path):
+    write_text(path, BOM + read_text(path))
+
+
 def tuning_ppsspp():
     for ini in config_files(os.path.join(CONFIG, "ppsspp/PSP/SYSTEM/ppsspp.ini"), PPSSPP_FLATPAK, "ppsspp/PSP/SYSTEM/ppsspp.ini"):
         marker = once(ini, "ppsspp")
@@ -1677,9 +1717,14 @@ def tuning_ppsspp():
             continue
         touch(ini)
         games = system_folder(("psp",), "psp")
-        tune_ini(ini, "General", "CurrentDirectory", games, "")
-        tune_ini(ini, "Graphics", "GraphicsBackend", "3 (VULKAN)", "0", "0 (OPENGL)", "OPENGL")
-        tune_ini(ini, "Graphics", "InternalResolution", tuned("ppsspp_resolution"), "0", "1")
+        marked = lift_mark(ini)
+        try:
+            tune_ini(ini, "General", "CurrentDirectory", games, "")
+            tune_ini(ini, "Graphics", "GraphicsBackend", "3 (VULKAN)", "0", "0 (OPENGL)", "OPENGL")
+            tune_ini(ini, "Graphics", "InternalResolution", tuned("ppsspp_resolution"), "0", "1")
+        finally:
+            if marked:
+                put_mark(ini)
         print(f"droiddeck-pad-defaults: PPSSPP: games from {games}, Vulkan, {tuned('ppsspp_resolution')}x for {soc_tier()} tier ({ini})")
         open(marker, "w").close()
 
@@ -1776,7 +1821,7 @@ def xemu_bios(folder):
             found.setdefault("bootrom_path", p)
         elif low.endswith(".qcow2"):
             found.setdefault("hdd_path", p)
-        elif low.endswith(".bin") and os.path.getsize(p) in (262144, 1048576):
+        elif low.endswith(".bin") and os.path.isfile(p) and os.path.getsize(p) in (262144, 1048576):
             found.setdefault("flashrom_path", p)
     return found
 
@@ -1890,14 +1935,10 @@ def tuning():
                  tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3, rpcs3_decoders)
 
 
-BOM = "\ufeff"
-
-
 def keys_once(path):
     return once(path, "hotkeys") if os.path.isfile(path) else None
 
 
-# PPSSPP starts its files with a byte order mark, which ini_section and ini_set take for part of the first section's name.
 def bind_free(path, section, wanted, what):
     with open(path, encoding="utf-8", errors="replace") as f:
         text = f.read()
@@ -1906,7 +1947,7 @@ def bind_free(path, section, wanted, what):
     span = ini_section(lines, section)
     pairs = [tuple(x.strip() for x in l.split("=", 1)) for l in (lines[span[0]:span[1]] if span else ()) if "=" in l]
     bound = {k for k, v in pairs if v}
-    held = {token.strip() for _, v in pairs for token in v.split(",")}
+    held = {token.strip() for _, v in pairs for token in re.split(r"[,&]", v)}
     done = [k for k, v in wanted if k not in bound and v not in held]
     if not done:
         return
@@ -2046,12 +2087,13 @@ def flatpak_grant(app_id, key, value):
     if not keys.has_section("Context"):
         keys.add_section("Context")
     kept = [f for f in keys.get("Context", key, fallback="").split(";") if f]
-    if value in kept:
+    if value in kept or "!" + value in kept:
         return False
     keys.set("Context", key, ";".join(kept + [value]) + ";")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
+    with open(path + ".tmp", "w") as f:
         keys.write(f, space_around_delimiters=False)
+    os.replace(path + ".tmp", path)
     return True
 
 
@@ -2239,14 +2281,26 @@ def same_file(a, b):
                 return True
 
 
+# The BIOS folder's file goes in when the emulator has none and again when that file changes. A copy the user changed in
+# the emulator's own folder since stays theirs.
 def put_file(src, target):
-    if same_file(src, target):
+    folder, name = os.path.split(target)
+    marker = os.path.join(HOME, ".cache/droiddeck-bios-sources", hashlib.sha1(target.encode()).hexdigest())
+    st = os.stat(src)
+    stamp = f"{st.st_size}:{st.st_mtime_ns}"
+    seen = read_text(marker).strip() if os.path.isfile(marker) else None
+    same = same_file(src, target)
+    if not same and os.path.isfile(target) and seen in (None, stamp):
         return False
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    part = os.path.join(os.path.dirname(target), "." + os.path.basename(target) + ".part")
-    shutil.copyfile(src, part)
-    os.replace(part, target)
-    return True
+    os.makedirs(folder, exist_ok=True)
+    if not same:
+        part = os.path.join(folder, "." + name + ".part")
+        shutil.copyfile(src, part)
+        os.replace(part, target)
+    if seen != stamp:
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        write_text(marker, stamp + "\n")
+    return not same
 
 
 NCA = re.compile(r"(?i)^[0-9a-f]{32}(\.cnmt)?\.nca$")
@@ -2334,8 +2388,12 @@ def switch_files():
     zip_path = firmware_zip(held)
     for name, keys, firmware, split in switch_targets():
         done = [k for k in SWITCH_KEYS if held_file(held, k) and put_file(held_file(held, k), os.path.join(keys, k))]
-        if zip_path and SWITCH_KEYS[0] in done + [k for k in SWITCH_KEYS if os.path.isfile(os.path.join(keys, k))]:
-            count = unpack_firmware(zip_path, firmware, split)
+        if zip_path and launching(name) and SWITCH_KEYS[0] in done + [k for k in SWITCH_KEYS if os.path.isfile(os.path.join(keys, k))]:
+            try:
+                count = unpack_firmware(zip_path, firmware, split)
+            except (OSError, zipfile.BadZipFile, zlib.error) as e:
+                count = 0
+                print(f"droiddeck-pad-defaults: {name}: firmware not unpacked from {zip_path}: {e}")
             if count:
                 done.append(f"firmware ({count} NCAs)")
         if done:
@@ -2404,14 +2462,15 @@ def retroarch_bios():
 
 
 def xemu_files():
-    files = xemu_bios(bios_folder(system_folder(("xbox",), "xbox")))
+    tomls = config_files(os.path.join(HOME, ".local/share/xemu/xemu/xemu.toml"), "app.xemu.xemu", "xemu/xemu/xemu.toml", data=True)
+    files = xemu_bios(bios_folder(system_folder(("xbox",), "xbox"))) if tomls else {}
     if not files:
         return
-    for toml in config_files(os.path.join(HOME, ".local/share/xemu/xemu/xemu.toml"), "app.xemu.xemu", "xemu/xemu/xemu.toml", data=True):
+    for toml in tomls:
         touch(toml)
         done = []
         for key, path in sorted(files.items()):
-            current = (toml_file_get(toml, "sys.files", key) or "").strip().strip('"')
+            current = (toml_file_get(toml, "sys.files", key) or "").strip().strip("'\"")
             if current == path or (current and os.path.isfile(current)):
                 continue
             toml_file_set(toml, "sys.files", key, f'"{path}"')
@@ -2471,12 +2530,19 @@ def flatpak_version(app_id):
     return None
 
 
+HOLD_RETRY = 1800
+hold_failed = {}
+
+
 def flatpak_holds():
     for app_id, (broken, good, commit, program) in FLATPAK_HOLDS.items():
         if not launching(app_id):
             continue
         version = flatpak_version(app_id)
         if version not in broken or running(program):
+            continue
+        # The desktop's repeating run does not download again every half minute while the phone is offline.
+        if EVERY and time.monotonic() - hold_failed.get(app_id, -HOLD_RETRY) < HOLD_RETRY:
             continue
         env = dict(os.environ, FLATPAK_BWRAP=os.environ.get("FLATPAK_BWRAP", "/usr/local/bin/droiddeck-bwrap"))
         try:
@@ -2486,6 +2552,7 @@ def flatpak_holds():
         except (OSError, subprocess.TimeoutExpired) as e:
             failure = str(e)
         if failure or flatpak_version(app_id) != good:
+            hold_failed[app_id] = time.monotonic()
             print(f"droiddeck-pad-defaults: {app_id}: {version} crashes on start, going back to {good} failed: {failure or flatpak_version(app_id)}")
         else:
             print(f"droiddeck-pad-defaults: {app_id}: {version} crashes on start, back to {good}")
@@ -2495,10 +2562,15 @@ def emulator_files():
     run_steps(switch_files, cemu_keys, retroarch_bios, xemu_files, rpcs3_firmware)
 
 
-def chosen(path, name, current, wanted, default, put, what):
+# An emulator writes its settings when it closes, so a game's value is taken back only once the emulator is gone:
+# put back under a running one, it would be saved again with nothing left to undo it.
+DUCKSTATION_PROGRAMS = ("duckstation-qt", "DuckStation")
+
+
+def chosen(path, name, current, wanted, default, put, what, programs=()):
     marker = f"{path}.droiddeck-{name}"
     if not wanted:
-        if not os.path.exists(marker):
+        if not os.path.exists(marker) or any(running(p) for p in programs):
             return
         with open(marker, encoding="utf-8") as f:
             before = f.read().strip() or default
@@ -2540,13 +2612,13 @@ def game_controls():
     if os.path.isfile(ini):
         pad = os.environ.get("DROIDDECK_PS1_PAD", "")
         chosen(ini, "pad1-type", ini_get(ini, "Pad1", "Type"), pad if pad in ("AnalogController", "DigitalController") else "",
-               "AnalogController", lambda v: ini_set(ini, "Pad1", "Type", v), "DuckStation controller")
+               "AnalogController", lambda v: ini_set(ini, "Pad1", "Type", v), "DuckStation controller", DUCKSTATION_PROGRAMS)
     cfg = os.path.join(CONFIG, "retroarch/retroarch.cfg")
     if os.path.isfile(cfg):
         key = "input_player1_analog_dpad_mode"
         mode = os.environ.get("DROIDDECK_RA_ANALOG_DPAD", "")
         chosen(cfg, "analog-dpad", cfg_get(cfg, key), mode if mode in ("0", "1", "2") else "",
-               "0", lambda v: cfg_set(cfg, key, v), "RetroArch stick as D-pad")
+               "0", lambda v: cfg_set(cfg, key, v), "RetroArch stick as D-pad", ("retroarch",))
 
 
 def toml_file_get(path, table, key):
@@ -2600,7 +2672,7 @@ def game_screen():
             ("DROIDDECK_DS_SWAP", "ScreenSwap", ("false", "true"), "false", "melonDS swapped screens"),
         ):
             chosen(toml, f"screen-{key}", toml_file_get(toml, "Instance0.Window0", key), wanted_env(env, allowed), default,
-                   lambda v, k=key: toml_file_set(toml, "Instance0.Window0", k, v), what)
+                   lambda v, k=key: toml_file_set(toml, "Instance0.Window0", k, v), what, ("melonDS",))
     for qt in (os.path.join(CONFIG, "azahar-emu/qt-config.ini"),
                os.path.join(HOME, ".var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini")):
         if not os.path.isfile(qt):
@@ -2614,17 +2686,17 @@ def game_screen():
             ("swap_screen", wanted_env("DROIDDECK_3DS_SWAP", ("false", "true")), "false", "Azahar swapped screens"),
         ) + tuple((key, custom.get(key, ""), default, f"Azahar {key.replace('_', ' ')}") for key, default in AZAHAR_CUSTOM_DEFAULTS):
             chosen(qt, f"screen-{key}", ini_get(qt, "Layout", key), wanted, default,
-                   lambda v, k=key, d=default, p=qt: qt_set(p, "Layout", k, v, d), what)
+                   lambda v, k=key, d=default, p=qt: qt_set(p, "Layout", k, v, d), what, ("azahar",))
         chosen(qt, "screen-fullscreen", ini_get(qt, "UI", "fullscreen"), "true" if custom else "", "false",
-               lambda v, p=qt: qt_set(p, "UI", "fullscreen", v, "false"), "Azahar full screen")
+               lambda v, p=qt: qt_set(p, "UI", "fullscreen", v, "false"), "Azahar full screen", ("azahar",))
     ini = duckstation_ini()
     if os.path.isfile(ini):
         chosen(ini, "aspect", ini_get(ini, "Display", "AspectRatio"), wanted_env("DROIDDECK_PS1_ASPECT", ("4:3", "16:9")), "Auto (Game Native)",
-               lambda v: ini_set(ini, "Display", "AspectRatio", v), "DuckStation aspect ratio")
+               lambda v: ini_set(ini, "Display", "AspectRatio", v), "DuckStation aspect ratio", DUCKSTATION_PROGRAMS)
     cfg = os.path.join(CONFIG, "retroarch/retroarch.cfg")
     if os.path.isfile(cfg):
         chosen(cfg, "integer-scale", cfg_get(cfg, "video_scale_integer"), wanted_env("DROIDDECK_RA_INTEGER", ("false", "true")), "false",
-               lambda v: cfg_set(cfg, "video_scale_integer", v), "RetroArch integer scaling")
+               lambda v: cfg_set(cfg, "video_scale_integer", v), "RetroArch integer scaling", ("retroarch",))
 
 
 def run_all():

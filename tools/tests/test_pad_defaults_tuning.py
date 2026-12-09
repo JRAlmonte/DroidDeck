@@ -210,5 +210,17 @@ class PadDefaultsTuningTest(unittest.TestCase):
             self.assertFalse((Path(home) / ".var/app/net.rpcs3.RPCS3").exists())
 
 
+    def test_ppsspp_file_with_a_byte_order_mark_keeps_the_users_folder_and_its_one_general_section(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.flatpak(home, "org.ppsspp.PPSSPP")
+            ini = Path(home) / ".var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/ppsspp.ini"
+            ini.parent.mkdir(parents=True)
+            ini.write_text("\ufeff[General]\nCurrentDirectory = /sdcard/mine\n", encoding="utf-8")
+            self.run_script(home, GEN1)
+            text = ini.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("\ufeff[General]\nCurrentDirectory = /sdcard/mine\n"))
+        self.assertEqual(1, text.count("[General]"))
+        self.assertIn("GraphicsBackend = 3 (VULKAN)", text)
+
 if __name__ == "__main__":
     unittest.main()

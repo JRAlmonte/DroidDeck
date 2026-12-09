@@ -1,8 +1,10 @@
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "linuxfs/overlay/usr/local/bin/droiddeck-pad-defaults"
@@ -78,6 +80,20 @@ class PadDefaultsFlatpakHoldsTest(unittest.TestCase):
         self.assertIn("back to 2126.2", self.run_script())
         self.assertEqual(2, len(self.calls.read_text().splitlines()))
 
+
+    def test_the_desktops_repeating_run_waits_before_it_downloads_again(self):
+        self.installed("2127.1")
+        source = SCRIPT.read_text().split("sys.stdout.reconfigure", 1)[0]
+        ns = {"__name__": "pad_defaults"}
+        with mock.patch.dict(os.environ, {"HOME": str(self.home), "PATH": f"{self.bin}:/usr/bin:/bin", "FAIL": "1"}), \
+                mock.patch("sys.argv", ["droiddeck-pad-defaults", "--every", "30"]):
+            exec(compile(source, str(SCRIPT), "exec"), ns)
+            ns["flatpak_holds"]()
+            ns["flatpak_holds"]()
+            self.assertEqual(1, len(self.calls.read_text().splitlines()))
+            ns["hold_failed"].clear()
+            ns["flatpak_holds"]()
+            self.assertEqual(2, len(self.calls.read_text().splitlines()))
 
 if __name__ == "__main__":
     unittest.main()

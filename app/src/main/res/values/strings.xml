@@ -4808,6 +4808,8 @@
     <string name="emu_files_found_in_place">In %1$s.</string>
     <string name="emu_files_not_included">DroidDeck doesn\'t include these files. Dump them from your own console or search online for them, then tap Find on phone to copy them in.</string>
     <string name="emu_files_copy_failed">Could not copy that file.</string>
+    <string name="emu_files_too_large">That file is too large to be the one this needs.</string>
+    <string name="emu_files_wrong_file">That is not the file this needs. Nothing was copied.</string>
     <string name="emu_settings_scope">Settings for</string>
     <string name="emu_settings_scope_rows">System</string>
     <string name="rom_controls_emulator">In the emulator</string>

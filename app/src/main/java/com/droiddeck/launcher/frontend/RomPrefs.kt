@@ -52,6 +52,10 @@ object RomPrefs {
     fun dsPair(context: Context, keys: List<String>): SessionDisplay.DsPair? =
         prefs(context).let { saved -> dsPair({ saved.getString(it, null) }, keys) { default(context, it, keys) } }
 
+    // RetroArch's DS core arranges its screens by its own options, so only a standalone emulator gets an output shaped for a pair.
+    fun dsPair(context: Context, keys: List<String>, program: String?): SessionDisplay.DsPair? =
+        if (Library.isRetroArch(program)) null else dsPair(context, keys)
+
     private fun chosen(lookup: (String) -> String?, setting: Setting, keys: List<String>, default: (Setting) -> String?) =
         keys.firstNotNullOfOrNull { lookup(name(setting.key, it))?.takeIf(setting::accepts) } ?: default(setting)
 

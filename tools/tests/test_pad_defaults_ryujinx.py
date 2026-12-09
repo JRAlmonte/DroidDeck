@@ -191,5 +191,16 @@ class PadDefaultsRyujinxTest(unittest.TestCase):
         self.assertEqual(["Player2", "Player1"], [p["player_index"] for p in players])
 
 
+    def test_a_settings_file_that_cannot_be_read_does_not_stop_the_other_install(self):
+        self.pad(0)
+        broken = self.config()
+        broken.write_text("")
+        marked = self.config(".var/app/io.github.ryubing.Ryujinx/config/Ryujinx")
+        marked.write_text("\ufeff" + marked.read_text(), encoding="utf-8")
+        out = self.run_script()
+        self.assertIn("left alone", out.stdout)
+        self.assertEqual("", broken.read_text())
+        self.assertEqual(PAD_ID, self.player1(marked)["id"])
+
 if __name__ == "__main__":
     unittest.main()

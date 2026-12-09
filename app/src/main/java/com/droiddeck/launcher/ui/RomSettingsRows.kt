@@ -63,7 +63,7 @@ private fun emulatorOf(e: Library.Emulator) = e.catalog ?: e.id
 
 @Composable
 internal fun EmulatorSettingsGroup(e: Library.Emulator, a: FrontEndActions) {
-    val scopes = e.plays.mapNotNull { play -> RomScope.system(play.key)?.let { it to play.name } }
+    val scopes = e.plays.flatMap { play -> play.scopes.mapNotNull { key -> RomScope.system(key)?.let { it to if (play.scopes.size > 1) Library.systemName(key) ?: play.name else play.name } } }
     if (scopes.isEmpty()) return
     val host = rememberMenuHost()
     var scope by remember(e.id, scopes) { mutableStateOf(scopes.first().first) }
@@ -144,6 +144,11 @@ internal fun RunPicturePositionRows(host: MenuHost, scopes: List<String>, track:
 private fun RomPicturePositionRow(host: MenuHost, chain: List<String>, target: String?, shapeOf: List<String>, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var saved by remember { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> saved++ }
+        RomPrefs.store(context).registerOnSharedPreferenceChangeListener(listener)
+        onDispose { RomPrefs.store(context).unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val labels = listOf("center" to R.string.display_position_center, "top" to R.string.display_position_top, "bottom" to R.string.display_position_bottom,
         "left" to R.string.display_position_left, "right" to R.string.display_position_right).map { (v, l) -> v to stringResource(l) }
     val chosen = remember(saved, target) {

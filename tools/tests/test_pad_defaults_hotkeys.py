@@ -249,5 +249,24 @@ class PadDefaultsHotkeysTest(unittest.TestCase):
         self.assertFalse((toml.parent / "screenshots").exists())
 
 
+    def test_flycast_pictures_permission_the_user_took_away_stays_away(self):
+        self.flatpak(FLYCAST, "flycast/emu.cfg")
+        overrides = self.home / ".local/share/flatpak/overrides" / FLYCAST
+        overrides.parent.mkdir(parents=True)
+        overrides.write_text("[Context]\nfilesystems=!xdg-pictures;\n")
+        self.assertNotIn("Pictures folder", self.run_script())
+        self.assertEqual("[Context]\nfilesystems=!xdg-pictures;\n", overrides.read_text())
+
+    def test_a_key_held_in_a_chord_is_not_bound_again(self):
+        ini = self.home / "settings.ini"
+        ini.write_text("[Hotkeys]\nOpenPauseMenu = Keyboard/Control & Keyboard/F2\n")
+        source = SCRIPT.read_text().split("sys.stdout.reconfigure", 1)[0]
+        ns = {"__name__": "pad_defaults"}
+        exec(compile(source, str(SCRIPT), "exec"), ns)
+        ns["bind_free"](str(ini), "Hotkeys", (("SaveSelectedSaveState", "Keyboard/F2"), ("LoadSelectedSaveState", "Keyboard/F1")), "DuckStation")
+        text = ini.read_text()
+        self.assertNotIn("SaveSelectedSaveState", text)
+        self.assertIn("LoadSelectedSaveState = Keyboard/F1", text)
+
 if __name__ == "__main__":
     unittest.main()

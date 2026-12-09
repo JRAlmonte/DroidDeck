@@ -24,7 +24,7 @@ object EmulatorFiles {
         return when {
             low.startsWith("mcpx") && low.endsWith(".bin") -> "bootrom_path"
             low.endsWith(".qcow2") -> "hdd_path"
-            low.endsWith(".bin") && f.length() in setOf(262144L, 1048576L) -> "flashrom_path"
+            low.endsWith(".bin") && f.length() in FLASH_SIZES -> FLASH
             else -> null
         }
     }
@@ -34,7 +34,7 @@ object EmulatorFiles {
         toml.takeIf { it.isFile }?.readLines()?.forEach { line ->
             val t = line.trim()
             if (t.startsWith("[")) inFiles = t == "[sys.files]"
-            else if (inFiles && t.substringBefore('=').trim() == key) return t.substringAfter('=').trim().trim('"').takeIf { it.isNotEmpty() }
+            else if (inFiles && t.substringBefore('=').trim() == key) return t.substringAfter('=').trim().trim('"', '\'').takeIf { it.isNotEmpty() }
         }
         return null
     }
@@ -58,7 +58,7 @@ object EmulatorFiles {
             "xemu" -> {
                 val toml = "${data("xemu/xemu")}/xemu.toml"
                 listOf(
-                    Need(null, xbox, listOf("Complex_4627.bin"), toml, xemuKey = "flashrom_path"),
+                    Need(null, xbox, listOf("Complex_4627.bin"), toml, xemuKey = FLASH),
                     Need(null, xbox, listOf("mcpx_1.0.bin"), toml, xemuKey = "bootrom_path"),
                     Need(null, xbox, listOf("xbox_hdd.qcow2"), toml, xemuKey = "hdd_path"),
                 )
@@ -102,22 +102,42 @@ object EmulatorFiles {
             return@map Status(need, found, false, folder)
         }
         val found = if (need.firmware) held.any { dir -> dir.listFiles { f -> f.isFile && f.name.lowercase().endsWith(".zip") }.orEmpty().isNotEmpty() }
-            else held.any { dir -> need.files.any { File(dir, it).isFile || need.bios && RetroArchCores.heldAs(dir, it) } }
-        val installed = if (need.firmware) !target.list().isNullOrEmpty() else (need.installedAs?.let(::listOf) ?: need.files).any { File(target, it).isFile }
+            else held.any { dir -> required(need).any { File(dir, it).isFile || need.bios && RetroArchCores.heldAs(dir, it) } }
+        val installed = if (need.firmware) !target.list().isNullOrEmpty() else (need.installedAs?.let(::listOf) ?: required(need)).any { File(target, it).isFile }
         Status(need, found && !need.inApp, installed, folder)
     }
+
+    // A BIOS is any one of its names; other needs list the file itself first and then what may come with it (title.keys).
+    private fun required(need: Need) = if (need.bios) need.files else need.files.take(1)
 
     /** Copies [picked] to where [st] looks for it, renamed to the first name the emulator reads unless it has one already. */
     fun place(romsRoot: File, st: Status, picked: File): File {
         val dir = File(romsRoot, st.folder).apply { mkdirs() }
         val name = st.need.files.firstOrNull { it.equals(picked.name, ignoreCase = true) }
             ?: st.need.files.firstOrNull()?.takeIf { !st.need.firmware } ?: picked.name
+        if (picked.length() > limit(st.need)) throw Unfit(tooLarge = true)
+        if (st.need.match?.invoke(picked) == false || st.need.xemuKey == FLASH && picked.length() !in FLASH_SIZES) throw Unfit(tooLarge = false)
         val out = File(dir, name)
         val part = File(dir, ".$name.part")
-        picked.inputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
-        if (!part.renameTo(out)) { out.delete(); check(part.renameTo(out)) { "could not move $part" } }
+        try {
+            picked.inputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+            if (!part.renameTo(out)) { out.delete(); check(part.renameTo(out)) { "could not move $part" } }
+        } finally {
+            part.delete()
+        }
         return out
     }
+
+    class Unfit(val tooLarge: Boolean) : IllegalArgumentException()
+
+    private fun limit(need: Need): Long = when {
+        need.xemuKey == "hdd_path" -> 16L shl 30
+        need.firmware || need.installedAs != null -> 2L shl 30
+        else -> 256L shl 20
+    }
+
+    private const val FLASH = "flashrom_path"
+    private val FLASH_SIZES = setOf(262144L, 1048576L)
 
     private const val NEOGEO = "neogeo.zip"
 }

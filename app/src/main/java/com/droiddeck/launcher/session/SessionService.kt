@@ -737,7 +737,7 @@ class SessionService : Service() {
             val scope = NoSteamLaunch.scopeOf(SessionState.program, SessionState.programArgs) { NoSteamLaunch.battleNetTitleScope(this, it) }
             NoSteamLaunch.resolution(GameEnvironmentStore.read(this), scope, size)
         }.onFailure { Log.w(TAG, "game resolution", it) }.getOrNull() else null
-        (chosenSize ?: SessionDisplay.gameSize(romScope, com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, romScope)))?.let { (w, h) ->
+        (chosenSize ?: SessionDisplay.gameSize(romScope, com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, romScope, SessionState.program)))?.let { (w, h) ->
             guest.add("DD_GAME_WIDTH=$w")
             guest.add("DD_GAME_HEIGHT=$h")
             Log.i(TAG, "game resolution: ${w}x$h on a ${size.first}x${size.second} output")

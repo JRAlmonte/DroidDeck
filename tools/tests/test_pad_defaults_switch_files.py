@@ -201,5 +201,87 @@ class SwitchFilesTest(unittest.TestCase):
         self.assertEqual(str(xbox / "Complex_4627.bin"), get("flashrom_path"))
         self.assertEqual(str(xbox / "xbox_hdd.qcow2"), get("hdd_path"))
 
+    def test_a_file_changed_in_the_emulators_folder_stays_until_the_bios_folders_changes(self):
+        (self.roms / "wiiu/bios").mkdir(parents=True)
+        held = self.roms / "wiiu/bios/keys.txt"
+        held.write_text("dump")
+        target = self.home / ".local/share/Cemu/keys.txt"
+        target.parent.mkdir(parents=True)
+        self.ns["cemu_keys"]()
+        target.write_text("dump\nadded by hand")
+        self.ns["cemu_keys"]()
+        self.assertEqual("dump\nadded by hand", target.read_text())
+        self.assertEqual(["keys.txt"], [p.name for p in target.parent.iterdir()])
+        held.write_text("a newer dump")
+        self.ns["cemu_keys"]()
+        self.assertEqual("a newer dump", target.read_text())
+
+    def test_a_file_the_emulator_already_had_is_not_written_over(self):
+        (self.roms / "wiiu/bios").mkdir(parents=True)
+        (self.roms / "wiiu/bios/keys.txt").write_text("dump")
+        target = self.home / ".local/share/Cemu/keys.txt"
+        target.parent.mkdir(parents=True)
+        target.write_text("the user's own")
+        self.ns["cemu_keys"]()
+        self.assertEqual("the user's own", target.read_text())
+
+    def test_a_damaged_firmware_zip_still_leaves_every_emulator_its_keys(self):
+        (self.bios / "prod.keys").write_text("keys")
+        self.firmware()
+        (self.home / ".config/Ryujinx").mkdir(parents=True)
+        (self.home / ".local/share/eden").mkdir(parents=True)
+        with mock.patch.dict(self.ns, {"unpack_firmware": mock.Mock(side_effect=zipfile.BadZipFile("bad CRC"))}):
+            self.ns["switch_files"]()
+        self.assertEqual("keys", (self.home / ".config/Ryujinx/system/prod.keys").read_text())
+        self.assertEqual("keys", (self.home / ".local/share/eden/keys/prod.keys").read_text())
+
+    def test_firmware_waits_for_its_own_emulator_to_be_started(self):
+        (self.bios / "prod.keys").write_text("keys")
+        self.firmware()
+        ryujinx = self.home / ".config/Ryujinx"
+        ryujinx.mkdir(parents=True)
+        self.ns["LAUNCH"] = ["/usr/bin/retroarch", "-f"]
+        self.ns["switch_files"]()
+        self.assertEqual("keys", (ryujinx / "system/prod.keys").read_text())
+        self.assertFalse((ryujinx / "bis").exists())
+        self.ns["LAUNCH"] = ["/usr/local/bin/droiddeck-flatpak-run", "--command=env", "io.github.ryubing.Ryujinx"]
+        self.ns["switch_files"]()
+        self.assertTrue((ryujinx / "bis/system/Contents/registered").is_dir())
+
+    def test_xemu_keeps_a_working_path_it_wrote_in_single_quotes(self):
+        xbox = self.roms / "xbox/bios"
+        xbox.mkdir(parents=True)
+        (xbox / "mcpx_1.0.bin").write_bytes(b"\0" * 512)
+        toml = self.home / ".local/share/xemu/xemu/xemu.toml"
+        toml.parent.mkdir(parents=True)
+        mine = self.home / "my-mcpx.bin"
+        mine.write_bytes(b"\0" * 512)
+        text = f"[sys.files]\nbootrom_path = '{mine}'\n"
+        toml.write_text(text)
+        self.ns["emulator_files"]()
+        self.assertEqual(text, toml.read_text())
+
+    def test_a_link_to_nothing_in_the_xbox_bios_folder_is_passed_over(self):
+        xbox = self.roms / "xbox/bios"
+        xbox.mkdir(parents=True)
+        (xbox / "a.bin").symlink_to(self.home / "gone")
+        (xbox / "Complex_4627.bin").write_bytes(b"\0" * 262144)
+        self.assertEqual({"flashrom_path": str(xbox / "Complex_4627.bin")}, self.ns["xemu_bios"](str(xbox)))
+
+    def test_no_xbox_bios_folder_is_made_without_xemu(self):
+        self.ns["xemu_files"]()
+        self.assertFalse((self.roms / "xbox").exists())
+
+    def test_the_program_started_is_told_from_its_options_and_never_from_the_game(self):
+        source = SCRIPT.read_text().split("sys.stdout.reconfigure", 1)[0]
+        def launching(name, *argv):
+            ns = {"__name__": "pad_defaults"}
+            with mock.patch("sys.argv", ["droiddeck-pad-defaults", "--launch", *argv]):
+                exec(compile(source, str(SCRIPT), "exec"), ns)
+            return ns["launching"](name)
+        self.assertTrue(launching("ryujinx", "/usr/local/bin/droiddeck-flatpak-run", "--command=env", "io.github.ryubing.Ryujinx", "DDNATV_BECOME=app"))
+        self.assertTrue(launching("eden", "/usr/local/bin/droiddeck-appimage-run", "/root/Applications/Eden.AppImage", "-f", "-g", "/root/ROMs/switch/a.nsp"))
+        self.assertFalse(launching("rpcs3", "/usr/bin/retroarch", "-f", "/root/ROMs/psx/RPCS3 demo.chd"))
+
 if __name__ == "__main__":
     unittest.main()

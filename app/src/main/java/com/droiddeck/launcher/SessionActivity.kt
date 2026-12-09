@@ -3553,15 +3553,15 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     // melonDS keeps the arrangement it started with, so a fold or a turn during a game must not reshape the output.
     private fun dsPair(scope: List<String>): com.droiddeck.launcher.session.SessionDisplay.DsPair? {
         startedDsPair?.takeIf { SessionState.running && it.first == scope }?.let { return it.second }
-        return com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope).also { startedDsPair = scope to it }
+        return com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope, romProgram()).also { startedDsPair = scope to it }
     }
 
     // The controls follow the fold while the game keeps its arrangement, so its picture goes where they leave room.
     private fun keptDsBox(): android.graphics.Rect? {
         val scope = romScope()
-        val kept = dsPair(scope)?.takeIf { it != com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope) } ?: return null
+        val kept = dsPair(scope)?.takeIf { it != com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope, romProgram()) } ?: return null
         val controls = onScreenControls?.takeIf { it.visibility == View.VISIBLE && !it.isPinnedOnly && it.width > 0 } ?: return null
-        return controls.clear(kept.size.first.toFloat() / kept.size.second)
+        return controls.clear(kept.size.first.toFloat() / kept.size.second).takeIf { it.width() >= controls.width / 3 && it.height() >= controls.height / 4 }
     }
 
     private fun refreshHz(): Float = refreshHz(null)
@@ -5013,11 +5013,19 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         secondScreenPresentation?.refreshControls()
     }
 
-    private fun inputGameName(): String = when (SessionState.mode) {
+    private fun inputGameName(): String = romInputName() ?: when (SessionState.mode) {
         SessionService.MODE_RUN -> com.droiddeck.launcher.frontend.Library.nameForProgram(SessionState.program)
         SessionService.MODE_STEAM -> frameGenActiveGameName
         else -> null
     }?.takeIf { it.isNotBlank() }?.take(80) ?: getString(R.string.session_title_game)
+
+    // A ROM's editors change the controls of its game or of its whole system, so they are titled with that, not with the emulator.
+    private fun romInputName(): String? {
+        val key = romScope().takeIf { it.isNotEmpty() }?.let { com.droiddeck.launcher.frontend.InputScopes.sessionKey(this, it) } ?: return null
+        val scope = romScope().firstOrNull { com.droiddeck.launcher.frontend.inputScopeKey(it) == key } ?: return null
+        val name = com.droiddeck.launcher.frontend.inputScopeName(scope)
+        return if (scope.startsWith("system:")) getString(R.string.input_scope_system, name) else name
+    }
 
     private fun settleDualScreenControls() {
         if (!dualControlsProvisional || pipUi || !started || (::loading.isInitialized && loading.visible)) return
@@ -5345,6 +5353,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     fun inputWindowShown(displayId: Int) { inputWindowDisplays += displayId }
 
     // SessionEvents.begin clears the program until the service starts, so a session starting now reads it from the intent.
+    private fun romProgram(): String? = SessionState.program ?: intent.getStringExtra(SessionService.EXTRA_PROGRAM)
+
     internal fun romScope(): List<String> {
         val starting = SessionState.program == null
         val mode = if (starting) intent.getStringExtra(SessionService.EXTRA_MODE) else SessionState.mode

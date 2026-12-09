@@ -48,11 +48,12 @@ Before every Run launch, and every 30 seconds while the desktop runs, `droiddeck
 system's `bios` or `firmware` folder (in any capitals):
 
 - `prod.keys` and `title.keys` from `ROMs/switch/bios` into Ryujinx's `system` and each Eden fork's `keys` (native and
-  Flatpak), when missing or different.
+  Flatpak).
 - The first firmware zip holding an NCA (names with "firmware" first) into an empty firmware folder: Ryujinx's
   `bis/system/Contents/registered` as `<id>.nca/00` without `.cnmt` (Ryubing `ContentManager.InstallFromZip`), Eden's
   `nand/system/Contents/registered` as each `<id>.nca` (Eden `InstallFirmware`). It unpacks beside the target and is
-  renamed into place once whole. Firmware installed from inside the emulator is never replaced.
+  renamed into place once whole. Firmware installed from inside the emulator is never replaced. A Run launch unpacks
+  it only when that emulator is the program being started.
 - `keys.txt` from `ROMs/wiiu/bios` into `~/.local/share/Cemu`.
 - The Sega CD, PC Engine CD, PS1, Saturn and Atari 5200 BIOS and the Neo Geo's `neogeo.zip` into RetroArch's system
   folder (`RETROARCH_BIOS`; a Saturn BIOS is known by its MD5 under any name).
@@ -61,10 +62,15 @@ system's `bios` or `firmware` folder (in any capitals):
   `--headless --installfw` (about 15 seconds). A Run launch does this only when RPCS3 is the program being started
   (`--launch`), so no other game waits for it. A file RPCS3 refused is not tried again until it changes.
 
+A file is copied when the emulator has none, and again when the BIOS folder's file changes. One the emulator already
+had, or one changed in the emulator's folder since, is kept (`put_file`; what was copied is recorded under
+`~/.cache/droiddeck-bios-sources`).
+
 An emulator's page lists what it needs (`EmulatorFiles`): in the emulator, found in the BIOS folder, or where to put it.
 DuckStation and ARMSX2 read their BIOS straight from `ROMs/psx/bios` and `ROMs/ps2/bios` and count any file of a BIOS's
 size; FBNeo looks for `neogeo.zip` beside the games. A missing file has **Find on phone**, which copies the picked file
-into that folder, renamed to the first name the emulator reads unless it already has one of them. DroidDeck ships none of these files, and
+into that folder, renamed to the first name the emulator reads unless it already has one of them. A file too large for the need, or of the wrong size for a BIOS
+known by its size, is refused. DroidDeck ships none of these files, and
 the page says so. A game's page shows only what its own system is missing.
 An RPCS3 from the Linux store installs its firmware from inside RPCS3.
 

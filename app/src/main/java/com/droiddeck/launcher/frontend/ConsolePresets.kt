@@ -57,7 +57,7 @@ object ConsolePresets {
         }
     }
 
-    internal fun forget() { current = false; attempts = 0 }
+    @Synchronized internal fun forget() { current = false; attempts = 0 }
 
     private fun asset(context: Context, name: String) = context.assets.open("$DIR/$name").bufferedReader().use { it.readText() }
 

@@ -115,8 +115,12 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
         finding = null
         if (r.resultCode != android.app.Activity.RESULT_OK || st == null || picked == null || romsRoot == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { EmulatorFiles.place(romsRoot, st, picked) }.isSuccess }
-            if (!ok) android.widget.Toast.makeText(ctx, ctx.getString(R.string.emu_files_copy_failed), android.widget.Toast.LENGTH_LONG).show()
+            val failed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { EmulatorFiles.place(romsRoot, st, picked) }.exceptionOrNull() }
+            if (failed != null) android.widget.Toast.makeText(ctx, ctx.getString(when ((failed as? EmulatorFiles.Unfit)?.tooLarge) {
+                true -> R.string.emu_files_too_large
+                false -> R.string.emu_files_wrong_file
+                null -> R.string.emu_files_copy_failed
+            }), android.widget.Toast.LENGTH_LONG).show()
             tick++
         }
     }

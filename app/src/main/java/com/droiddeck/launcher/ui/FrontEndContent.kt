@@ -465,17 +465,19 @@ private fun Content(
                     }
                     if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(3) { EmulatorFilesGroup(e, s, g) }
                     Rise(3) { RomSettingsGroup(e, g, a) }
-                    val others = e.games.filter { it !== g }
+                    val others = e.games.withIndex().filter { it.value !== g }
                     if (others.isNotEmpty()) {
+                        var all by rememberSaveable(e.id, g.guestPath) { mutableStateOf(false) }
                         Rise(3) { SectionTitle(stringResource(R.string.content_also_in, e.name), null) }
                         Rise(4, Modifier.fillMaxWidth()) {
-                            ArtGrid(others.map { x ->
-                                val index = e.games.indexOf(x)
+                            ArtGrid(others.map { (index, x) ->
                                 Tile(x.name, if (x.art != null) stringResource(R.string.content_rom_installed) else x.hostPath.extension.uppercase().ifEmpty { stringResource(R.string.content_rom_folder) }, x.art, "rom:${e.id}:$index", e.iconRes.takeIf { e.builtIn }) {
                                     TileBounds.mark("rom:${e.id}:$index", x.art ?: e.art, 12f * density)
                                     onSelect("rom:${e.id}:$index")
                                 }
-                            }, wide = others.none { it.art != null })
+                            }, wide = others.none { it.value.art != null }, rows = if (all) Int.MAX_VALUE else 2, more = {
+                                SecondaryButton(pluralStringResource(R.plurals.emu_games_all, others.size, others.size)) { all = true }
+                            })
                         }
                     }
                 }

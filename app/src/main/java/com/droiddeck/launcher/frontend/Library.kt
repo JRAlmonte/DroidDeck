@@ -363,7 +363,7 @@ object Library {
     fun nameForProgram(program: String?): String? =
         if (program == com.droiddeck.launcher.runtime.FlatpakManager.LAUNCHER || program == com.droiddeck.launcher.runtime.AppImageManager.LAUNCHER ||
             program == com.droiddeck.launcher.runtime.UserApps.SCRIPT_LAUNCHER) {
-            com.droiddeck.launcher.session.SessionState.programArgs.firstOrNull()?.let { flatpakNames[it] ?: it.substringAfterLast('.') }
+            com.droiddeck.launcher.session.SessionState.programArgs.firstOrNull { !it.startsWith("-") }?.let { flatpakNames[it] ?: it.substringAfterLast('.') }
         } else com.droiddeck.launcher.session.NoSteamLaunch.nameFor(program, com.droiddeck.launcher.session.SessionState.programArgs)
             ?: specs.firstOrNull { it.program == program }?.name
 
@@ -398,7 +398,12 @@ object Library {
                 }.filter { it.nameWithoutExtension.lowercase() !in hidden }.toList()
                 for ((emulatorId, own) in runners.groupBy { it.emulatorId }) {
                     val runner = own.firstOrNull { it.key == choice } ?: own.first()
-                    plays.getOrPut(emulatorId) { ArrayList() }.let { list -> if (list.none { it.key == key }) list.add(SystemPlay(key, system.name, own, runner.key)) }
+                    plays.getOrPut(emulatorId) { ArrayList() }.let { list ->
+                        val scope = systemKey(top.name)
+                        val at = list.indexOfFirst { it.key == key }
+                        if (at < 0) list.add(SystemPlay(key, system.name, own, runner.key, listOf(scope)))
+                        else if (scope !in list[at].scopes) list[at] = list[at].let { SystemPlay(it.key, it.name, it.runners, it.chosen, it.scopes + scope) }
+                    }
                     val games = listed.getValue(emulatorId)
                     for (f in found) {
                         val guest = ROMS + f.relativeTo(romsRoot).path
@@ -433,7 +438,8 @@ object Library {
 
     class Runner(val key: String, val emulatorId: String, val exts: Set<String>, val core: String? = null)
 
-    class SystemPlay(val key: String, val name: String, val runners: List<Runner>, val chosen: String)
+    /** [scopes] are the systems whose games keep settings of their own: Dolphin's folders hold GameCube and Wii. */
+    class SystemPlay(val key: String, val name: String, val runners: List<Runner>, val chosen: String, val scopes: List<String> = listOf(key))
 
     internal fun runners(folder: String, linked: List<AppEmulator>, ready: (String) -> Boolean): List<Runner> {
         val name = folder.lowercase()
@@ -531,6 +537,8 @@ object Library {
     private const val WII = "wii"
 
     fun systemName(key: String): String? = if (key == WII) "Wii" else systemFor(key)?.name
+
+    fun isRetroArch(program: String?) = program != null && program == specs.firstOrNull { it.id == "retroarch" }?.program
 
     fun systemOfProgram(program: String?): String? = specs.firstOrNull { it.program == program }?.folders?.firstOrNull()
 

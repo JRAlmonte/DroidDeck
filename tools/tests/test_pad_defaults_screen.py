@@ -128,5 +128,21 @@ class PadDefaultsScreenTest(unittest.TestCase):
         self.assertEqual(['input_player1_analog_dpad_mode = "0"'], stick_after)
 
 
+    def test_a_games_setting_is_not_taken_back_under_a_running_emulator(self):
+        source = SCRIPT.read_text().split("sys.stdout.reconfigure", 1)[0]
+        with tempfile.TemporaryDirectory() as home:
+            ns = {"__name__": "pad_defaults"}
+            exec(compile(source, str(SCRIPT), "exec"), ns)
+            cfg = Path(home) / "retroarch.cfg"
+            cfg.write_text('video_scale_integer = "false"\n')
+            def step(wanted, up):
+                ns["running"] = lambda program: up and program == "retroarch"
+                ns["chosen"](str(cfg), "integer-scale", ns["cfg_get"](str(cfg), "video_scale_integer"), wanted, "false",
+                             lambda v: ns["cfg_set"](str(cfg), "video_scale_integer", v), "RetroArch integer scaling", ("retroarch",))
+                return ns["cfg_get"](str(cfg), "video_scale_integer")
+            self.assertEqual("true", step("true", False))
+            self.assertEqual("true", step("", True))
+            self.assertEqual("false", step("", False))
+
 if __name__ == "__main__":
     unittest.main()
