@@ -1648,7 +1648,7 @@ def tuning_dolphin():
 
 
 def tuning_ppsspp():
-    for ini in config_files(os.path.join(CONFIG, "ppsspp/PSP/SYSTEM/ppsspp.ini"), "org.ppsspp.PPSSPP", "ppsspp/PSP/SYSTEM/ppsspp.ini"):
+    for ini in config_files(os.path.join(CONFIG, "ppsspp/PSP/SYSTEM/ppsspp.ini"), PPSSPP_FLATPAK, "ppsspp/PSP/SYSTEM/ppsspp.ini"):
         marker = once(ini, "ppsspp")
         if not marker:
             continue
@@ -1662,7 +1662,7 @@ def tuning_ppsspp():
 
 
 def tuning_azahar():
-    for qt in config_files(os.path.join(CONFIG, "azahar-emu/qt-config.ini"), "org.azahar_emu.Azahar", "azahar-emu/qt-config.ini"):
+    for qt in config_files(os.path.join(CONFIG, "azahar-emu/qt-config.ini"), AZAHAR_FLATPAK, "azahar-emu/qt-config.ini"):
         marker = once(qt, "azahar")
         if not marker:
             continue
@@ -1713,7 +1713,7 @@ def tuning_switch_forks():
 
 
 def tuning_flycast():
-    for cfg in config_files(os.path.join(CONFIG, "flycast/emu.cfg"), "org.flycast.Flycast", "flycast/emu.cfg"):
+    for cfg in config_files(os.path.join(CONFIG, "flycast/emu.cfg"), FLYCAST_FLATPAK, "flycast/emu.cfg"):
         marker = once(cfg, "flycast")
         if not marker:
             continue
@@ -1916,10 +1916,7 @@ ARMSX2_KEYS = (("SaveStateToSlot", "Keyboard/F1"), ("LoadStateFromSlot", "Keyboa
 
 
 def keys_duckstation():
-    ini = os.path.join(CONFIG, "duckstation/settings.ini")
-    legacy = os.path.join(HOME, ".local/share/duckstation/settings.ini")
-    if not os.path.isfile(ini) and os.path.isfile(legacy):
-        ini = legacy
+    ini = duckstation_ini()
     marker = keys_once(ini)
     if marker:
         bind_free(ini, "Hotkeys", DUCKSTATION_KEYS, "DuckStation")
@@ -2516,10 +2513,7 @@ def cfg_set(path, key, value):
 
 
 def game_controls():
-    ini = os.path.join(CONFIG, "duckstation/settings.ini")
-    legacy = os.path.join(HOME, ".local/share/duckstation/settings.ini")
-    if not os.path.isfile(ini) and os.path.isfile(legacy):
-        ini = legacy
+    ini = duckstation_ini()
     if os.path.isfile(ini):
         pad = os.environ.get("DROIDDECK_PS1_PAD", "")
         chosen(ini, "pad1-type", ini_get(ini, "Pad1", "Type"), pad if pad in ("AnalogController", "DigitalController") else "",
@@ -2600,10 +2594,7 @@ def game_screen():
                    lambda v, k=key, d=default, p=qt: qt_set(p, "Layout", k, v, d), what)
         chosen(qt, "screen-fullscreen", ini_get(qt, "UI", "fullscreen"), "true" if custom else "", "false",
                lambda v, p=qt: qt_set(p, "UI", "fullscreen", v, "false"), "Azahar full screen")
-    ini = os.path.join(CONFIG, "duckstation/settings.ini")
-    legacy = os.path.join(HOME, ".local/share/duckstation/settings.ini")
-    if not os.path.isfile(ini) and os.path.isfile(legacy):
-        ini = legacy
+    ini = duckstation_ini()
     if os.path.isfile(ini):
         chosen(ini, "aspect", ini_get(ini, "Display", "AspectRatio"), wanted_env("DROIDDECK_PS1_ASPECT", ("4:3", "16:9")), "Auto (Game Native)",
                lambda v: ini_set(ini, "Display", "AspectRatio", v), "DuckStation aspect ratio")

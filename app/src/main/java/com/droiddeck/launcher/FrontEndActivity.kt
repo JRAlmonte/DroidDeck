@@ -882,7 +882,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
     private var shortcutPicker by mutableStateOf(false)
     private var shortcutLibraryScanning by mutableStateOf(false)
     @Volatile private var libraryScanGeneration = 0
-    private var emulatorScanGeneration = 0
+    @Volatile private var emulatorScanGeneration = 0
     private var romLaunching = false
     private class SoundtrackRemoval(val op: Int, var scan: Int, var settled: Boolean)
     private val soundtrackRemovals = HashMap<String, SoundtrackRemoval>()
