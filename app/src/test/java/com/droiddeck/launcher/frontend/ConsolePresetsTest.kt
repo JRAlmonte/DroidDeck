@@ -156,7 +156,7 @@ class ConsolePresetsTest {
             for ((system, choice) in library.scoped) {
                 val (w, h) = SessionDisplay.gameSize(listOf(system)) ?: continue
                 val picture = width * h / w
-                val controls = OnScreenLayout.elements(app, library.layout(choice.profile, InputRole.PRIMARY), width, height, Rect())
+                val controls = OnScreenLayout.elements(app, library.layout(choice.profile, InputRole.PRIMARY), width, height, Rect(), inGame = true)
                 assertTrue(system, controls.isNotEmpty())
                 val top = controls.minOf { it.y * height }
                 if (top < picture) covered += "$system on ${width}x$height: controls from ${top.toInt()}, picture to $picture"
@@ -177,7 +177,7 @@ class ConsolePresetsTest {
             RuntimeEnvironment.setQualifiers(screen)
             val (width, height) = app.resources.displayMetrics.let { it.widthPixels to it.heightPixels }
             for (preset in library.profiles.filter { it.id.startsWith("console.") }) {
-                val arms = OnScreenLayout.elements(app, library.layout(preset.id, InputRole.PRIMARY), width, height, Rect())
+                val arms = OnScreenLayout.elements(app, library.layout(preset.id, InputRole.PRIMARY), width, height, Rect(), inGame = true)
                     .filter { it.control in setOf(InputControl.UP, InputControl.DOWN, InputControl.LEFT, InputControl.RIGHT) }
                     .associateBy { it.control }
                 if (arms.isEmpty()) continue
@@ -212,7 +212,7 @@ class ConsolePresetsTest {
         assertEquals(2208 to 1840, width to height)
         val broken = mutableListOf<String>()
         for (preset in library.profiles.filter { it.id.startsWith("console.") }) {
-            val arms = OnScreenLayout.elements(app, library.layout(preset.id, InputRole.PRIMARY), width, height, Rect())
+            val arms = OnScreenLayout.elements(app, library.layout(preset.id, InputRole.PRIMARY), width, height, Rect(), inGame = true)
                 .filter { it.control in setOf(InputControl.UP, InputControl.DOWN, InputControl.LEFT, InputControl.RIGHT) }
                 .associateBy { it.control }
             if (arms.isNotEmpty() && apart(arms, width, height)) broken += preset.id
@@ -221,7 +221,7 @@ class ConsolePresetsTest {
         val (w, h) = SessionDisplay.gameSize(listOf("system:ds"), SessionDisplay.DsPair.BESIDE)!!
         val screens = width * h / w
         val ds = library.forScope(listOf("system:ds"))
-        val controls = OnScreenLayout.elements(app, ds.layout(ds.activeId(false), InputRole.PRIMARY), width, height, Rect())
+        val controls = OnScreenLayout.elements(app, ds.layout(ds.activeId(false), InputRole.PRIMARY), width, height, Rect(), inGame = true)
         val covering = controls.filter { it.y * height < screens }.map { it.id }
         assertEquals(emptyList<String>(), covering)
     }
@@ -236,7 +236,7 @@ class ConsolePresetsTest {
             "w724dp-h784dp-xxhdpi" to SessionDisplay.DsPair.STACKED, "w784dp-h724dp-xxhdpi" to SessionDisplay.DsPair.STACKED)) {
             RuntimeEnvironment.setQualifiers(screen)
             val (width, height) = app.resources.displayMetrics.let { it.widthPixels to it.heightPixels }
-            val controls = OnScreenLayout.elements(app, layout, width, height, Rect())
+            val controls = OnScreenLayout.elements(app, layout, width, height, Rect(), inGame = true)
             val aspect = kept.size.first.toFloat() / kept.size.second
             val space = OnScreenLayout.clear(controls, width, height, aspect)
             val pictureWidth = minOf(space.width().toFloat(), space.height() * aspect)
@@ -263,7 +263,7 @@ class ConsolePresetsTest {
             val near = 8 * metrics.density
             val far = 60 * metrics.density
             for (preset in library.profiles.filter { it.id.startsWith("console.") })
-                for (control in OnScreenLayout.elements(app, library.layout(preset.id, InputRole.PRIMARY), width, height, Rect())) {
+                for (control in OnScreenLayout.elements(app, library.layout(preset.id, InputRole.PRIMARY), width, height, Rect(), inGame = true)) {
                     val left = control.x * width
                     val top = control.y * height
                     val right = left + control.width * width

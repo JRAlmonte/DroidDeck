@@ -109,12 +109,13 @@ class OnScreenLayoutTest {
         val sideways = InputSurfaceElement(InputControl.A, .8f, .5f, .1f, .1f)
         val upright = sideways.copy(x = .7f, y = .85f)
         val layout = SavedInputLayout("custom", "Custom", listOf(sideways), aspect = 2400f / 1080, rotated = listOf(upright), rotatedAspect = .6f)
-        assertEquals(listOf(upright.y), OnScreenLayout.oriented(layout, 2208, 1840).elements.map { it.y })
-        assertEquals(listOf(upright.y), OnScreenLayout.oriented(layout, 2352, 2172).elements.map { it.y })
-        assertEquals(listOf(sideways.y), OnScreenLayout.oriented(layout, 2560, 1600).elements.map { it.y })
-        assertEquals(listOf(sideways.y), OnScreenLayout.oriented(layout, 2400, 1080).elements.map { it.y })
+        assertEquals(listOf(upright.y), OnScreenLayout.orientedInGame(layout, 2208, 1840).elements.map { it.y })
+        assertEquals(listOf(upright.y), OnScreenLayout.orientedInGame(layout, 2352, 2172).elements.map { it.y })
+        assertEquals(listOf(sideways.y), OnScreenLayout.orientedInGame(layout, 2560, 1600).elements.map { it.y })
+        assertEquals(listOf(sideways.y), OnScreenLayout.orientedInGame(layout, 2400, 1080).elements.map { it.y })
+        assertEquals(listOf(sideways.y), OnScreenLayout.oriented(layout, 2208, 1840).elements.map { it.y })
         val edited = layout.copy(aspect = 2208f / 1840)
-        assertEquals(listOf(sideways.y), OnScreenLayout.oriented(edited, 2208, 1840).elements.map { it.y })
+        assertEquals(listOf(sideways.y), OnScreenLayout.orientedInGame(edited, 2208, 1840).elements.map { it.y })
     }
 
     @Test fun aSideCutoutMovesAnUprightArrangementWithoutPushingControlsTogether() {
@@ -125,13 +126,13 @@ class OnScreenLayoutTest {
         val sideways = listOf(edge, next, far).map { it.copy(y = .5f) }
         val layout = SavedInputLayout("custom", "Custom", sideways, aspect = 2400f / 1080, rotated = listOf(edge, next, far), rotatedAspect = .45f)
         val (w, h) = 2352 to 2172
-        val clear = OnScreenLayout.elements(context, layout, w, h, Rect()).associate { it.control to px(it, w, h) }
-        val cut = OnScreenLayout.elements(context, layout, w, h, Rect(113, 0, 0, 0)).associate { it.control to px(it, w, h) }
+        val clear = OnScreenLayout.elements(context, layout, w, h, Rect(), inGame = true).associate { it.control to px(it, w, h) }
+        val cut = OnScreenLayout.elements(context, layout, w, h, Rect(113, 0, 0, 0), inGame = true).associate { it.control to px(it, w, h) }
         assertEquals(113f, cut.getValue(InputControl.LT)[0] - clear.getValue(InputControl.LT)[0], 1f)
         assertEquals(113f, cut.getValue(InputControl.LB)[0] - clear.getValue(InputControl.LB)[0], 1f)
         assertTrue(cut.getValue(InputControl.LT).let { it[0] + it[2] } < cut.getValue(InputControl.LB)[0])
         assertEquals(clear.getValue(InputControl.RT)[0], cut.getValue(InputControl.RT)[0], 1f)
-        val wide = OnScreenLayout.elements(context, layout, 2400, 1080, Rect(113, 0, 0, 0)).associate { it.control to px(it, 2400, 1080) }
+        val wide = OnScreenLayout.elements(context, layout, 2400, 1080, Rect(113, 0, 0, 0), inGame = true).associate { it.control to px(it, 2400, 1080) }
         assertEquals(.5f * 1080, wide.getValue(InputControl.LT)[1], 1f)
     }
 

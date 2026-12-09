@@ -82,7 +82,7 @@ class OnScreenControls(context: Context, pad: PadBridge?, val dock: OnScreenLayo
         val key = Placement(layout, viewWidth, viewHeight, Rect(safe), isButtonsOnly, PadKit.forOverlay(context, layout), optional)
         return placements.getOrPut(key) {
             OnScreenLayout.elements(context, layout, viewWidth, viewHeight, safe, isButtonsOnly, dock,
-                rearButtons = optional.first, trackpads = optional.second)
+                rearButtons = optional.first, trackpads = optional.second, inGame = true)
         }
     }
 

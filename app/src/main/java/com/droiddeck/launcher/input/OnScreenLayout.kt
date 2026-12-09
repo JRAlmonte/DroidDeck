@@ -36,8 +36,8 @@ object OnScreenLayout {
 
     fun elements(context: Context, saved: SavedInputLayout?, width: Int, height: Int, safe: Rect,
         buttonsOnly: Boolean = false, dock: Dock? = null, rearButtons: Boolean? = null,
-        trackpads: Boolean? = null): List<InputSurfaceElement> {
-        val placed = placeElements(context, saved, width, height, safe, buttonsOnly, dock, rearButtons, trackpads)
+        trackpads: Boolean? = null, inGame: Boolean = false): List<InputSurfaceElement> {
+        val placed = placeElements(context, saved, width, height, safe, buttonsOnly, dock, rearButtons, trackpads, inGame)
         // Docked sticks stay visible and only pick up touches inside their own bounds.
         return if (dock == null) placed else placed.map {
             if (it.kind == InputElementKind.STICK) it.copy(hideWhenIdle = false, adaptiveCapture = false) else it
@@ -45,11 +45,11 @@ object OnScreenLayout {
     }
 
     private fun placeElements(context: Context, saved: SavedInputLayout?, width: Int, height: Int, safe: Rect,
-        buttonsOnly: Boolean, dock: Dock?, rearButtons: Boolean?, trackpads: Boolean?): List<InputSurfaceElement> {
+        buttonsOnly: Boolean, dock: Dock?, rearButtons: Boolean?, trackpads: Boolean?, inGame: Boolean): List<InputSurfaceElement> {
         if (saved == null) return emptyList()
         if (width <= 0 || height <= 0) return saved.elements
         val portrait = dock?.portrait ?: (height > width)
-        val upright = dock?.portrait ?: upright(saved, width, height)
+        val upright = if (inGame && dock == null) upright(saved, width, height) else portrait
         val layout = oriented(saved, upright)
         val stored = layout.elements
         val generator = LegacyGamepadLayout(context, width, height, safe, layout.scale)
@@ -224,7 +224,9 @@ object OnScreenLayout {
         return scaled
     }
 
-    fun oriented(layout: SavedInputLayout, width: Int, height: Int): SavedInputLayout = oriented(layout, upright(layout, width, height))
+    fun oriented(layout: SavedInputLayout, width: Int, height: Int): SavedInputLayout = oriented(layout, height > width)
+
+    fun orientedInGame(layout: SavedInputLayout, width: Int, height: Int): SavedInputLayout = oriented(layout, upright(layout, width, height))
 
     // Where a picture of [aspect] is largest with no control over it: above them all, or between those of the left and
     // right thirds and above those of the middle. The quick-access button may sit on the picture, as layouts draw it.
@@ -240,8 +242,9 @@ object OnScreenLayout {
         return if (pictureWidth(above) >= pictureWidth(between)) above else between
     }
 
-    // A screen held sideways but narrower than 4:3 (an open foldable) has no room beside a 4:3 picture, so a layout whose
-    // sideways arrangement was drawn for a wider screen shows its upright one, which keeps the controls below the picture.
+    // A screen held sideways but narrower than 4:3 (an open foldable) has no room beside a 4:3 picture, so in a game a layout
+    // whose sideways arrangement was drawn for a wider screen shows its upright one, which keeps the controls below the
+    // picture. The layout editor keeps to the screen's own orientation.
     private fun upright(layout: SavedInputLayout, width: Int, height: Int): Boolean =
         height > width || width < height * NARROW_SIDEWAYS && width < height * layout.aspect
 
