@@ -73,8 +73,8 @@ void *dlopen(const char *filename, int flags) {
     if (!filename) return orig_dlopen ? orig_dlopen(NULL, flags) : NULL;
     if (!orig_dlopen) return NULL;
     // .NET binds [DllImport("libc")] to dlopen("libc.so.6") and looks its functions up in that handle,
-    // which skips the hook: Ryujinx's mkstemp("/dev/shm/...") went to Android's /dev. The program's
-    // own handle looks symbols up in the global scope, where the hook comes first.
+    // which skips the hook. The program's own handle looks symbols up in the global scope, where the
+    // hook comes first.
     if (names_libc(filename)) return orig_dlopen(NULL, flags);
 
     char buf[PATH_MAX];

@@ -16,7 +16,7 @@ def elf(machine):
 
 
 class EmulatorsInstallTest(unittest.TestCase):
-    def run_install(self, failure="", cores=None):
+    def run_install(self, failure="", cores=None, limit=None):
         with tempfile.TemporaryDirectory(prefix="emulator install 'quoted' ") as directory:
             root = Path(directory)
             bin_dir = root / "bin"
@@ -55,7 +55,8 @@ class EmulatorsInstallTest(unittest.TestCase):
             script.write_text(SCRIPT.read_text()
                               .replace("/usr/local/bin/droiddeck-flatpak install", shlex.quote(str(helper)) + " install")
                               .replace("/usr/local/bin/PPSSPPSDL", shlex.quote(str(launcher)))
-                              .replace("https://buildbot.libretro.com/nightly/linux/aarch64/latest", shlex.quote(buildbot.as_uri())))
+                              .replace("https://buildbot.libretro.com/nightly/linux/aarch64/latest", shlex.quote(buildbot.as_uri()))
+                              .replace("512 << 20", limit or "512 << 20"))
             env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ["PATH"],
                        CALLS=str(calls), FAILURE=failure)
             result = subprocess.run(["bash", str(script), "install"], env=env,
@@ -84,6 +85,14 @@ class EmulatorsInstallTest(unittest.TestCase):
         for core in BUILDBOT_CORES:
             line = next(l for l in calls.splitlines() if l.startswith("apt /usr/bin/install") and f"/{core}_libretro.so " in l)
             self.assertTrue(line.endswith(f" /usr/lib/aarch64-linux-gnu/libretro/{core}_libretro.so"), line)
+
+    def test_a_core_larger_than_the_limit_fails_the_install(self):
+        cores = {**{c: elf(183) for c in BUILDBOT_CORES}, "stella": elf(183) + bytes(4096)}
+        result, calls, _, _ = self.run_install(cores=cores, limit="2048")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("== FAIL stella", result.stdout)
+        self.assertIn("/fbneo_libretro.so ", calls)
+        self.assertNotIn("/stella_libretro.so ", calls)
 
     def test_a_core_that_is_missing_or_not_for_arm64_fails_the_install(self):
         for name, cores in (("missing", {c: elf(183) for c in BUILDBOT_CORES[1:]}),

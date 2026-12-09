@@ -8,16 +8,26 @@ buildbot_cores="fbneo stella prosystem atari800 virtualjaguar mednafen_saturn mu
 buildbot=https://buildbot.libretro.com/nightly/linux/aarch64/latest
 cores_dir=/usr/lib/aarch64-linux-gnu/libretro
 fetch_core='
-import io, sys, urllib.request, zipfile
+import shutil, sys, tempfile, time, urllib.request, zipfile
 url, target = sys.argv[1:]
 name = target.rsplit("/", 1)[1]
-with urllib.request.urlopen(url, timeout=120) as r:
-    data = r.read()
-so = zipfile.ZipFile(io.BytesIO(data)).read(name)
-if so[:4] != b"\x7fELF" or so[4] != 2 or int.from_bytes(so[18:20], "little") != 183:
-    sys.exit(f"{name} is not an aarch64 library")
-with open(target, "wb") as f:
-    f.write(so)
+limit, deadline = 512 << 20, time.monotonic() + 900
+with tempfile.TemporaryFile() as packed:
+    with urllib.request.urlopen(url, timeout=120) as r:
+        while chunk := r.read(1 << 20):
+            if packed.tell() + len(chunk) > limit or time.monotonic() > deadline:
+                sys.exit(f"{name} is too large or too slow to download")
+            packed.write(chunk)
+    with zipfile.ZipFile(packed) as z:
+        if z.getinfo(name).file_size > limit:
+            sys.exit(f"{name} is too large")
+        with z.open(name) as so:
+            head = so.read(20)
+            if head[:4] != b"\x7fELF" or head[4] != 2 or int.from_bytes(head[18:20], "little") != 183:
+                sys.exit(f"{name} is not an aarch64 library")
+            with open(target, "wb") as f:
+                f.write(head)
+                shutil.copyfileobj(so, f)
 '
 case "${1:-}" in
 install)

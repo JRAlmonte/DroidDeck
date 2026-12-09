@@ -22,6 +22,20 @@ def launching(name):
     return LAUNCH is None or any(name.lower() in os.path.basename(word).lower() for word in LAUNCH)
 
 
+def write_lines(path, lines):
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    os.replace(path + ".tmp", path)
+
+
+def run_steps(*steps):
+    for step in steps:
+        try:
+            step()
+        except Exception as e:
+            print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
+
+
 def seed(path, text, what, done="Player 1 on the controller"):
     if os.path.exists(path):
         return False
@@ -1110,9 +1124,7 @@ def retroarch_n64_keys(d, cfg):
     have = {cfg_value(line)[0] for line in lines}
     added = [f'{key} = "{value}"' for key, value in RETROARCH_N64_KEYS.items() if key not in have]
     if added:
-        with open(cfg + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(lines + added) + "\n")
-        os.replace(cfg + ".tmp", cfg)
+        write_lines(cfg, lines + added)
         print(f"droiddeck-pad-defaults: RetroArch N64: the keys its on-screen buttons press ({cfg})")
     open(marker, "w", encoding="utf-8").close()
 
@@ -1137,9 +1149,7 @@ def retroarch_n64():
                 seen.add(key)
                 lines[i] = f'{key} = "{N64_PARALLEL[key]}"'
         lines += [f'{k} = "{v}"' for k, v in N64_PARALLEL.items() if k not in seen]
-        with open(opt + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(lines) + "\n")
-        os.replace(opt + ".tmp", opt)
+        write_lines(opt, lines)
         print(f"droiddeck-pad-defaults: RetroArch N64: paraLLEl renderer ({opt})")
     open(marker, "w").close()
 
@@ -1403,7 +1413,6 @@ def ryujinx_player1(data, marker, wanted):
     return True
 
 
-# DD_SOC_NAME is SocNames.plainName: "Snapdragon 8 Elite (SM8750)", or the maker and model of a chip it does not name.
 RMG_PROFILE = "Rosalie's Mupen GUI - Input Plugin Profile 0"
 # Per N64 control: RMG's input type (0 SDL gamepad button, 1 SDL gamepad axis), the button or axis, 1 for an axis's
 # positive side, and the label its settings show.
@@ -1447,13 +1456,12 @@ def rmg():
             while lines and not lines[-1].strip():
                 lines.pop()
             lines += ["", f"[{RMG_PROFILE}]", ""] + rmg_player1()
-            with open(cfg + ".tmp", "w", encoding="utf-8") as f:
-                f.write("\n".join(lines) + "\n")
-            os.replace(cfg + ".tmp", cfg)
+            write_lines(cfg, lines)
             print(f"droiddeck-pad-defaults: RMG: Player 1 on the controller ({cfg})")
         open(marker, "w").close()
 
 
+# DD_SOC_NAME is SocNames.plainName: "Snapdragon 8 Elite (SM8750)", or the maker and model of a chip it does not name.
 SOC_TIERS = {
     "high": ("SM8650", "SM8750", "SM8750P", "SM8850", "SM8975"),
     "mid": ("SM8450", "SM8475", "SM8550", "QCS8550", "SM8635", "SM8735", "SM7675", "SG8350P", "CQ7790S"),
@@ -1486,7 +1494,7 @@ def qt_set(path, section, key, value, default):
     os.replace(path + ".tmp", path)
 
 
-# Each value per tier: (high, mid, low). The keys were read off each emulator's source; see docs/development/emulator-setup.md.
+# (high, mid, low) as soc_tier() sorts the chip; docs/development/emulator-setup.md names each key.
 TUNING = {
     "duckstation_scale": ("4", "3", "2"),
     "armsx2_upscale": ("2", "1", "1"),
@@ -1690,7 +1698,7 @@ def tuning_switch_forks():
     games = system_folder(("switch",), "switch")
     for name, app_id in SWITCH_FORKS:
         for qt in config_files(os.path.join(CONFIG, name, "qt-config.ini"), app_id, f"{name}/qt-config.ini"):
-            # Only Eden's settings were read off its source; the others are changed only once they wrote their own file.
+            # The keys are Eden's: another fork is changed only once it has written a file of its own.
             if name != "eden" and not os.path.isfile(qt):
                 continue
             marker = once(qt, name)
@@ -1813,7 +1821,7 @@ def tuning_rpcs3_in(d):
 
 # RPCS3's LLVM memory manager (Utilities/JITLLVM.cpp) reserves each block at a hint from 512 GB up and retries until the
 # kernel returns that address, which a 39-bit kernel never does: games stay on "Compiling PPU Modules". Its static SPU
-# interpreter breaks EDGE zlib (Lost Dimension: "inflate error (-3)"); the dynamic one does not.
+# interpreter breaks EDGE zlib ("inflate error (-3)"); the dynamic one does not.
 RPCS3_DECODERS = (("PPU Decoder", "Interpreter (static)"), ("SPU Decoder", "Interpreter (dynamic)"))
 
 
@@ -1855,12 +1863,8 @@ def rpcs3_decoders():
 
 
 def tuning():
-    for step in (tuning_duckstation, duckstation_updates, duckstation_shortcut_prompt, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, azahar_screenshots, tuning_switch_forks,
-                 tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3, rpcs3_decoders):
-        try:
-            step()
-        except Exception as e:
-            print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
+    run_steps(tuning_duckstation, duckstation_updates, duckstation_shortcut_prompt, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, azahar_screenshots, tuning_switch_forks,
+                 tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3, rpcs3_decoders)
 
 
 BOM = "\ufeff"
@@ -2177,11 +2181,7 @@ def keys_azahar():
 # The keys DroidDeck's console presets press (tools/console-presets/generate.py), bound once per settings file where the
 # action has no key of the user's and the key has no other action.
 def hotkeys():
-    for step in (keys_duckstation, keys_armsx2, keys_melonds, keys_simple64, keys_ppsspp, keys_flycast, keys_dolphin, keys_xemu, keys_azahar):
-        try:
-            step()
-        except Exception as e:
-            print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
+    run_steps(keys_duckstation, keys_armsx2, keys_melonds, keys_simple64, keys_ppsspp, keys_flycast, keys_dolphin, keys_xemu, keys_azahar)
 
 
 BIOS_NAMES = ("bios", "firmware")
@@ -2336,7 +2336,7 @@ RETROARCH_BIOS = {
     ("atari5200",): ("5200.rom",),
     ("arcade", "fbneo", "neogeomvs", "neogeoaes", "neogeo"): ("neogeo.zip",),
 }
-# Saturn BIOS dumps go by many names (RomM keeps "Sega Saturn BIOS (USA).bin"), so they are told apart by MD5:
+# Saturn BIOS dumps go by many names, so they are told apart by MD5:
 # mpr-17933 is the US/EU BIOS and sega_101 the Japanese v1.01, the two Beetle Saturn reads.
 SATURN_US = "3240872c70984b6cbfda1586cab68dbe"
 RETROARCH_BIOS_SUMS = {
@@ -2472,11 +2472,7 @@ def flatpak_holds():
 
 
 def emulator_files():
-    for step in (switch_files, cemu_keys, retroarch_bios, xemu_files, rpcs3_firmware):
-        try:
-            step()
-        except Exception as e:
-            print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
+    run_steps(switch_files, cemu_keys, retroarch_bios, xemu_files, rpcs3_firmware)
 
 
 def chosen(path, name, current, wanted, default, put, what):
@@ -2516,9 +2512,7 @@ def cfg_set(path, key, value):
             break
     else:
         lines.append(wanted)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
-    os.replace(path + ".tmp", path)
+    write_lines(path, lines)
 
 
 def game_controls():

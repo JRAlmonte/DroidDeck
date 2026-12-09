@@ -95,7 +95,7 @@ class PadDefaultsHotkeysTest(unittest.TestCase):
         self.run_script()
         self.assertEqual(-1, tomllib.loads(toml.read_text())["Instance0"]["Keyboard"]["HK_FastForward"])
 
-    def test_simple64_gets_the_keys_rmg_uses(self):
+    def test_simple64_gets_f3_for_screenshot_and_f4_for_the_speed_limiter(self):
         cfg = self.flatpak(SIMPLE64, "mupen64plus/mupen64plus.cfg")
         out = self.run_script()
         self.assertIn("simple64", out)
