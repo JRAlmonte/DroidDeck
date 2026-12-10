@@ -252,7 +252,7 @@ internal fun RomEditorRow(chain: List<String>, role: InputRole) {
             }
         }
     }, modifier = Modifier.testTag((if (buttons) "rom-buttons-" else "rom-mapping-") + key))
-    editing?.let { edit -> InputEditorWindow(edit.target, onDismiss = { editing = null; edit.closeLater(context) }, onChanged = {}) }
+    editing?.let { edit -> SolidSurfaces { InputEditorWindow(edit.target, onDismiss = { editing = null; edit.closeLater(context) }, onChanged = {}) } }
     // A page left while its editor is open takes the editor away without a dismissal.
     val open = androidx.compose.runtime.rememberUpdatedState(editing)
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { open.value?.closeLater(context) } }
@@ -311,7 +311,11 @@ private fun valueLabel(setting: Setting, value: String): Int = when (setting) {
 }
 
 @Composable
-private fun ScreenArrangeDialog(initial: ScreenRects, buttons: SavedInputLayout?, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
+private fun ScreenArrangeDialog(initial: ScreenRects, buttons: SavedInputLayout?, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) =
+    SolidSurfaces { ScreenArrangeWindow(initial, buttons, onDismiss, onSave) }
+
+@Composable
+private fun ScreenArrangeWindow(initial: ScreenRects, buttons: SavedInputLayout?, onDismiss: () -> Unit, onSave: (ScreenRects) -> Unit) {
     val p = LocalPalette.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().systemBarsPadding().padding(10.dp), contentAlignment = Alignment.Center) {
