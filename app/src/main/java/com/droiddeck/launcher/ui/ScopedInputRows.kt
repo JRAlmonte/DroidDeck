@@ -39,7 +39,6 @@ internal fun scopeLabel(key: String): String =
         stringResource(R.string.input_scope_system, com.droiddeck.launcher.frontend.Library.systemName(folder) ?: folder.uppercase())
     } else stringResource(R.string.input_scope_game)
 
-/** The profile and parts a ROM or its system uses in Game mode; [scope] runs from the game to its system, and no pick means every game. */
 @Composable
 internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixedScope: Boolean = false, onChanged: (InputRole?) -> Unit = {},
     inWindow: Boolean = false, track: (String) -> Modifier = { Modifier }) {
@@ -116,7 +115,6 @@ internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixed
     }
 }
 
-/** The session menu's Controls section while a ROM runs: the game, its system or every game picks the profile, and the editors change the controls of whichever of them governs. */
 @Composable
 internal fun RomControlsGroup(host: MenuHost, a: DrawerActions, scope: List<String>, track: (String) -> Modifier) {
     val context = LocalContext.current
@@ -142,7 +140,6 @@ internal fun RomControlsGroup(host: MenuHost, a: DrawerActions, scope: List<Stri
 
 internal fun InputLibrary.gamesWithOverrides() = games.filterKeys { !it.startsWith("system:") }
 
-/** Controller settings' list of the systems that have a profile of their own. */
 @Composable
 internal fun InputSystemsGroup(host: MenuHost, library: InputLibrary, update: ((InputLibrary) -> InputLibrary) -> Boolean) {
     val context = LocalContext.current

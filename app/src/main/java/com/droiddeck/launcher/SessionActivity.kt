@@ -3550,16 +3550,11 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         else SessionPrefs.resolutionChoice(this, mode, com.droiddeck.launcher.session.SessionDisplay.panelSize(this), portrait)
     }
 
-    // melonDS keeps the arrangement it started with, so a fold or a turn during a game must not reshape the output.
-    private fun dsPair(scope: List<String>): com.droiddeck.launcher.session.SessionDisplay.DsPair? {
-        startedDsPair?.takeIf { SessionState.running && it.first == scope }?.let { return it.second }
-        return com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope, romProgram()).also { startedDsPair = scope to it }
-    }
+    private fun dsPair(scope: List<String>): com.droiddeck.launcher.session.SessionDisplay.DsPair? =
+        com.droiddeck.launcher.frontend.RomPrefs.sessionDsPair(this, scope, romProgram(), SessionState.running)
 
-    // The controls follow the fold while the game keeps its arrangement, so its picture goes where they leave room.
     private fun keptDsBox(): android.graphics.Rect? {
-        val scope = romScope()
-        val kept = dsPair(scope)?.takeIf { it != com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, scope, romProgram()) } ?: return null
+        val kept = com.droiddeck.launcher.frontend.RomPrefs.keptDsPair(this, romScope(), romProgram(), SessionState.running) ?: return null
         val controls = onScreenControls?.takeIf { it.visibility == View.VISIBLE && !it.isPinnedOnly && it.width > 0 } ?: return null
         return controls.clear(kept.size.first.toFloat() / kept.size.second).takeIf { it.width() >= controls.width / 3 && it.height() >= controls.height / 4 }
     }
@@ -4969,7 +4964,6 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         if (SessionState.mode == SessionService.MODE_RUN) SessionState.gameId?.takeIf { it.isNotBlank() }?.let { "game:$it" } ?: gestureGame
         else gestureGame
 
-    // A ROM's controls are its own or its system's; the emulator it runs in is not a game of its own.
     private fun inputGameKey(): String? = romScope().let { rom ->
         if (rom.isEmpty()) bottomGameKey()?.let(::boundedInputGameKey) else com.droiddeck.launcher.frontend.InputScopes.sessionKey(this, rom)
     }
@@ -5019,7 +5013,6 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         else -> null
     }?.takeIf { it.isNotBlank() }?.take(80) ?: getString(R.string.session_title_game)
 
-    // A ROM's editors change the controls of its game or of its whole system, so they are titled with that, not with the emulator.
     private fun romInputName(): String? {
         val key = romScope().takeIf { it.isNotEmpty() }?.let { com.droiddeck.launcher.frontend.InputScopes.sessionKey(this, it) } ?: return null
         val scope = romScope().firstOrNull { com.droiddeck.launcher.frontend.inputScopeKey(it) == key } ?: return null
@@ -5371,8 +5364,9 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     private fun refreshInputProfile() {
         val scope = romScope()
-        if (scope.isNotEmpty() && !com.droiddeck.launcher.frontend.ConsolePresets.ready) {
-            com.droiddeck.launcher.frontend.ConsolePresets.ensureThen(this) { if (!isFinishing && !isDestroyed) refreshInputProfile() }
+        val systems = scope.filter { it.startsWith("system:") }
+        if (systems.isNotEmpty() && !com.droiddeck.launcher.frontend.ConsolePresets.ready(systems)) {
+            com.droiddeck.launcher.frontend.ConsolePresets.ensureThen(this, systems) { if (!isFinishing && !isDestroyed) refreshInputProfile() }
         }
         val library = com.droiddeck.launcher.input.InputLibraries.read(this)
         val desktop = loadingMode() == SessionService.MODE_DESKTOP
@@ -7935,7 +7929,6 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         private const val BTN_EXTRA = 0x114
         private val USB_MOUSE_BUTTONS = intArrayOf(PointerGestures.BTN_LEFT, PointerGestures.BTN_RIGHT, PointerGestures.BTN_MIDDLE, BTN_SIDE, BTN_EXTRA)
         private const val POINTER_CAPTURE_GRANT_MS = 500L
-        private var startedDsPair: Pair<List<String>, com.droiddeck.launcher.session.SessionDisplay.DsPair?>? = null
         private const val DESKTOP_GRAB_TAP_MS = 500L
         private const val DESKTOP_GRAB_MAX_TAPS = 8
         private const val DESKTOP_GRAB_RETRY_MS = 30_000L

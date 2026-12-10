@@ -71,6 +71,34 @@ class ConsolePresetsTest {
         assertTrue(ConsolePresets.ready)
     }
 
+    @Test fun onlyConsolesWithGamesGetTheirPresetsAndALaterConsoleGetsItsOwnThen() {
+        ConsolePresets.ensure(app, listOf("system:gb"))
+        var library = InputLibraries.read(app)
+        assertEquals(listOf("game", "desktop", "console.gameboy"), library.profiles.map { it.id })
+        assertEquals(mapOf("system:gb" to "console.gameboy"), systems(library))
+        assertTrue(ConsolePresets.ready(listOf("system:gb")))
+        assertFalse(ConsolePresets.ready(listOf("system:gb", "system:ps2")))
+        assertFalse(ConsolePresets.ready)
+
+        restart()
+        ConsolePresets.ensure(app, listOf("system:gb", "system:gbc", "system:ps2", "system:unknown"))
+        library = InputLibraries.read(app)
+        assertEquals(setOf("game", "desktop", "console.gameboy", "console.playstation2"), library.profiles.map { it.id }.toSet())
+        assertEquals(mapOf("system:gb" to "console.gameboy", "system:gbc" to "console.gameboy", "system:ps2" to "console.playstation2"), systems(library))
+    }
+
+    @Test fun aPresetTheUserRemovedStaysAwayWhenAnotherConsoleOfItGetsGames() {
+        ConsolePresets.ensure(app, listOf("system:gb"))
+        InputLibraries.update(app) { it.resetGame("system:gb").removeProfile("console.gameboy") }
+        restart()
+
+        ConsolePresets.ensure(app, listOf("system:gb", "system:gbc"))
+
+        val library = InputLibraries.read(app)
+        assertEquals(listOf("game", "desktop"), library.profiles.map { it.id })
+        assertTrue(library.games.isEmpty())
+    }
+
     @Test fun aNewInstallGetsEveryPresetAndEachConsolePicksItsOwn() {
         val before = InputLibraries.read(app)
         assertEquals(listOf("game", "desktop"), before.profiles.map { it.id })

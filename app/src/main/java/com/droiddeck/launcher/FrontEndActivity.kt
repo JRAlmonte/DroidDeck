@@ -2931,7 +2931,13 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
     private fun scanEmulators(): List<Library.Emulator> =
         Library.emulators(this, runCatching { com.droiddeck.launcher.runtime.UserApps.list(this) }.getOrDefault(emptyList())) { id ->
             DesktopCatalog.installed(this, id) != null
-        }.also { emus -> if (emus.any { it.games.isNotEmpty() }) com.droiddeck.launcher.frontend.ConsolePresets.ensure(this) }
+        }.also { emus ->
+            val systems = emus.flatMap { e ->
+                val own = Library.systemOfProgram(e.program)
+                e.games.mapNotNull { com.droiddeck.launcher.frontend.RomScope.forGame(it.guestPath, own).system }
+            }.toSet()
+            if (systems.isNotEmpty()) com.droiddeck.launcher.frontend.ConsolePresets.ensure(this, systems)
+        }
 
     private fun rescanEmulators() {
         val generation = ++emulatorScanGeneration

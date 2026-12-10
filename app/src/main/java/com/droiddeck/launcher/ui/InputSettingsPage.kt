@@ -213,7 +213,6 @@ private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embe
             onBack = ::back, showBack = !(embedded && page == InputPage.HOME), compactLayout = true) {
             when (page) {
                 InputPage.HOME -> {
-                    InputSystemsGroup(host, library, ::update)
                     if (InputLibraries.hasPendingScreenKeyMigration(context)) InputHint(stringResource(R.string.input_import_failed))
                     if (InputLibraries.hasLibraryRecovery(context)) InputHint(stringResource(R.string.input_library_recovery_saved))
                     if (library.profiles.any { it.id.startsWith("migrated.screenkeys.") }) Text(stringResource(R.string.input_imported_keys_hint),
@@ -243,6 +242,7 @@ private fun InputSettingsContent(onBack: () -> Unit, onChanged: () -> Unit, embe
                         }
                         PadTextButton(onClick = { newProfile(false) }, modifier = Modifier.padding(8.dp)) { Text(stringResource(R.string.input_new_profile)) }
                     }
+                    InputSystemsGroup(host, library, ::update)
                     if (library.gamesWithOverrides().isNotEmpty()) SettingsGroup(stringResource(R.string.flow_games)) {
                         InputHint(stringResource(R.string.flow_games_hint))
                         for ((key, game) in library.gamesWithOverrides().entries.sortedBy { it.value.name.lowercase() }) {

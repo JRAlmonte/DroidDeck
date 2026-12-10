@@ -228,8 +228,7 @@ object OnScreenLayout {
 
     fun orientedInGame(layout: SavedInputLayout, width: Int, height: Int): SavedInputLayout = oriented(layout, upright(layout, width, height))
 
-    // Where a picture of [aspect] is largest with no control over it: above them all, or between those of the left and
-    // right thirds and above those of the middle. The quick-access button may sit on the picture, as layouts draw it.
+    // The quick-access button may sit on the picture, as layouts draw it.
     fun clear(elements: List<InputSurfaceElement>, width: Int, height: Int, aspect: Float): Rect {
         fun centre(element: InputSurfaceElement) = element.x + element.width / 2
         fun top(controls: List<InputSurfaceElement>) = ((controls.minOfOrNull { it.y } ?: 1f) * height).toInt()

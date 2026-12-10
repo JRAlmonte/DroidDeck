@@ -133,8 +133,10 @@ hide button (`ConsolePresetsTest` checks both on several screens). A screen held
 as an open foldable, has no room beside a 4:3 picture, so a layout whose sideways arrangement was drawn for a wider
 screen shows its upright arrangement there (`OnScreenLayout.upright`); a layout edited on that screen keeps its own.
 
-`ConsolePresets.ensure` adds them to the user's library when the launcher's scan (`scanEmulators`) finds an emulator
-with games, when an emulator or game page shows its controller rows, and when a game starts. It appends each preset's profile, layout and
+`ConsolePresets.ensure` adds the presets of the systems that have games, not all of them: the launcher's scan
+(`scanEmulators`) names the systems of the games it found, an emulator or game page names its own when it shows its
+controller rows, and so does a game that starts. A system that gets its first game later gets its preset then
+(`consolePresetsChecked` in `input-profiles` holds the systems looked at for this revision). It appends each preset's profile, layout and
 bindings and points `games["system:<key>"]` at it, once: an id or a system choice the user already has is left as it
 is, and what has been offered (`consolePresetsOffered` in `input-profiles`) is not offered again, so an edited, removed
 or replaced preset stays that way. A preset that does not fit a full library waits for the next revision. Pictures are

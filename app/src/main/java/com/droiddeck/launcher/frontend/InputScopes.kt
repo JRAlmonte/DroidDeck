@@ -49,14 +49,12 @@ private fun InputLibrary.ownedCopy(part: InputPart, bindingsId: String = newInpu
     return (if (layout == null) this else withLayout(layout)).withPreset(copied) to InputPart(copied.id, layout?.id ?: part.layout)
 }
 
-/** Pins [profile] for the scope, or lets it inherit again when null; either way its own parts go. */
 internal fun InputLibrary.withScopeProfile(scope: String, profile: String?): InputLibrary {
     val key = inputScopeKey(scope)
     val cleared = resetGame(key)
     return if (profile == null) cleared else cleared.withRoomFor(key).withGameProfile(key, inputScopeName(scope), profile)
 }
 
-/** Gives a scope with no entry of its own a copy of the one it inherits, so a change made for it starts from what it uses. */
 internal fun InputLibrary.adoptScope(scope: String, inherited: List<String>): InputLibrary {
     val key = inputScopeKey(scope)
     if (key in games) return this
@@ -71,7 +69,6 @@ internal fun InputLibrary.adoptScope(scope: String, inherited: List<String>): In
     return result.copy(games = result.games + (key to entry))
 }
 
-/** Uses a copy of the shared mapping [bindingsId] for [role] in this scope; picking what the scope would use anyway drops its copy. */
 internal fun InputLibrary.withScopePart(scope: String, inherited: List<String>, role: InputRole, bindingsId: String): InputLibrary {
     val key = inputScopeKey(scope)
     if (games[key]?.parts?.get(role)?.bindings == bindingsId) return this
@@ -84,7 +81,6 @@ internal fun InputLibrary.withScopePart(scope: String, inherited: List<String>, 
     return result.copy(games = result.games + (key to entry.copy(parts = entry.parts + (role to part))))
 }
 
-/** Saves what the scope uses now as a profile of its own name and pins it for the scope. */
 internal fun InputLibrary.saveScopeCombination(scope: String, inherited: List<String>, name: String, id: String = newInputId()): InputLibrary {
     val key = inputScopeKey(scope)
     val adopted = withRoomFor(key).adoptScope(scope, inherited)
@@ -94,7 +90,6 @@ internal fun InputLibrary.saveScopeCombination(scope: String, inherited: List<St
     return result.resetGame(key).withGameProfile(key, inputScopeName(scope), id)
 }
 
-/** Undoes [adoptScope] when nothing was changed for the scope since [adopted] was saved. */
 internal fun InputLibrary.dropUnchangedAdoption(scope: String, adopted: InputLibrary): InputLibrary {
     val key = inputScopeKey(scope)
     val entry = games[key] ?: return this
@@ -110,7 +105,6 @@ object InputScopes {
     private var stored: String? = null
     private var keys: Set<String> = emptySet()
 
-    /** The key a running ROM's controls are read and edited under, or null when it plays as every game does. */
     @Synchronized
     fun sessionKey(context: Context, chain: List<String>): String? {
         if (chain.isEmpty()) return null

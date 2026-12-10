@@ -438,7 +438,6 @@ object Library {
 
     class Runner(val key: String, val emulatorId: String, val exts: Set<String>, val core: String? = null)
 
-    /** [scopes] are the systems whose games keep settings of their own: Dolphin's folders hold GameCube and Wii. */
     class SystemPlay(val key: String, val name: String, val runners: List<Runner>, val chosen: String, val scopes: List<String> = listOf(key))
 
     internal fun runners(folder: String, linked: List<AppEmulator>, ready: (String) -> Boolean): List<Runner> {

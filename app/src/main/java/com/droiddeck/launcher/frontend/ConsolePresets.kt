@@ -12,7 +12,6 @@ import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 
-// The on-screen controls of each console, written by tools/console-presets/generate.py into assets/console-presets.
 object ConsolePresets {
     private const val TAG = "ConsolePresets"
     private const val DIR = "console-presets"
@@ -22,51 +21,57 @@ object ConsolePresets {
     private const val RECOVERED = "consolePresetsRecovered"
     private const val LIBRARY = "library"
     private const val SHIPPED = "consolePresetsShipped"
+    private const val CHECKED = "consolePresetsChecked"
+    private const val EVERY = "*"
     private const val MAX_PROFILES = 64
     private const val MAX_LAYOUTS = 256
     private const val MAX_BINDINGS = 512
 
     private const val MAX_ATTEMPTS = 3
 
-    @Volatile private var current = false
+    @Volatile private var settled: Set<String> = emptySet()
     private var attempts = 0
     private var waiting = false
 
-    val ready: Boolean get() = current
+    val ready: Boolean get() = EVERY in settled
 
-    /** Calls [installed] on the main thread once the presets are in the library; not at all when they already were or could not be added. */
-    fun ensureThen(context: Context, installed: () -> Unit) {
+    fun ready(systems: Collection<String>): Boolean = settled.let { EVERY in it || it.containsAll(systems) }
+
+    fun ensureThen(context: Context, systems: Collection<String>, installed: () -> Unit) {
         synchronized(this) {
-            if (current || waiting) return
+            if (ready(systems) || waiting) return
             waiting = true
         }
         val app = context.applicationContext
         Thread({
-            ensure(app)
+            ensure(app, systems)
             synchronized(this) { waiting = false }
-            if (current) android.os.Handler(android.os.Looper.getMainLooper()).post(installed)
+            if (ready(systems)) android.os.Handler(android.os.Looper.getMainLooper()).post(installed)
         }, "console-presets").start()
     }
 
-    fun ensure(context: Context) {
-        if (current) return
+    fun ensure(context: Context, systems: Collection<String>? = null) {
+        val wanted = systems?.toSet()
+        if (ready(wanted ?: setOf(EVERY))) return
         synchronized(this) {
-            if (current) return
-            val added = runCatching { install(context.applicationContext) }.onFailure { Log.w(TAG, "console presets not added", it) }.isSuccess
-            current = added || ++attempts >= MAX_ATTEMPTS
+            if (ready(wanted ?: setOf(EVERY))) return
+            val added = runCatching { install(context.applicationContext, wanted) }.onFailure { Log.w(TAG, "console presets not added", it) }.isSuccess
+            if (added || ++attempts >= MAX_ATTEMPTS) settled = settled + (wanted ?: setOf(EVERY))
         }
     }
 
-    @Synchronized internal fun forget() { current = false; attempts = 0 }
+    @Synchronized internal fun forget() { settled = emptySet(); attempts = 0 }
 
     private fun asset(context: Context, name: String) = context.assets.open("$DIR/$name").bufferedReader().use { it.readText() }
 
-    private fun install(context: Context) {
+    private fun install(context: Context, wanted: Set<String>?) {
         val prefs = context.getSharedPreferences("input-profiles", Context.MODE_PRIVATE)
         val revision = asset(context, "revision").trim()
         val recovered = InputLibraries.hasLibraryRecovery(context)
         val replaced = recovered && !prefs.getBoolean(RECOVERED, false)
-        if (!replaced && prefs.getString(REVISION, null) == revision && prefs.contains(SHIPPED)) return
+        val known = !replaced && prefs.getString(REVISION, null) == revision && prefs.contains(SHIPPED)
+        val checked = if (known) prefs.getStringSet(CHECKED, null).orEmpty().toSet() else emptySet()
+        if (known && (EVERY in checked || wanted != null && checked.containsAll(wanted))) return
         // InputLibraries.update replaces a library it cannot read: that is left to an edit the user makes.
         if (prefs.getString(LIBRARY, null)?.let { InputLibraries.decode(it, context) == null } == true) return
         val shipped = checkNotNull(InputLibraries.decode(asset(context, "presets.json"))) { "presets.json does not decode" }
@@ -74,10 +79,11 @@ object ConsolePresets {
         val pictures = copyPictures(context, records)
         var offered = if (replaced) emptySet() else prefs.getStringSet(OFFERED, null).orEmpty().toSet()
         val stored = InputLibraries.update(context) { library ->
-            merge(library, shipped, offered).let { (merged, seen) -> offered = seen; refresh(merged, shipped, records) }
+            merge(library, shipped, offered, wanted).let { (merged, seen) -> offered = seen; refresh(merged, shipped, records) }
         }
         val ours = presetIds(stored).filter { asShipped(stored, shipped, it) }.mapNotNull { id -> fingerprint(stored, id)?.let { "preset:$id=$it" } }
         prefs.edit().putString(REVISION, revision).putStringSet(OFFERED, offered).putBoolean(RECOVERED, recovered)
+            .putStringSet(CHECKED, checked + (wanted ?: setOf(EVERY)))
             .putStringSet(SHIPPED, (ours + pictures.map { (name, hash) -> "picture:$name=$hash" }).toSet()).apply()
     }
 
@@ -141,11 +147,13 @@ object ConsolePresets {
     }
 
     // A preset or a console's choice of it is offered once: what the user then edits, removes or picks instead stays theirs.
-    private fun merge(library: InputLibrary, shipped: InputLibrary, offered: Set<String>): Pair<InputLibrary, Set<String>> {
+    private fun merge(library: InputLibrary, shipped: InputLibrary, offered: Set<String>, wanted: Set<String>?): Pair<InputLibrary, Set<String>> {
         val own = library.profile(InputProfile.GAME).parts
         val seen = offered.toMutableSet()
         var result = library
         for (profile in shipped.profiles.filter { it.id.startsWith(PREFIX) }) {
+            val systems = shipped.games.filterValues { it.profile == profile.id }.keys.filter { wanted == null || it in wanted }
+            if (systems.isEmpty()) continue
             val part = profile.parts.getValue(InputRole.PRIMARY)
             val layout = shipped.layouts.first { it.id == part.layout }
             val bindings = shipped.preset(part.bindings)
@@ -159,7 +167,7 @@ object ConsolePresets {
                     layouts = result.layouts + layout, bindings = result.bindings + bindings)
             }
             if (result.profiles.none { it.id == profile.id }) continue
-            for (key in shipped.games.filterValues { it.profile == profile.id }.keys) {
+            for (key in systems) {
                 if (!seen.add(key) || key in result.games || result.games.size >= MAX_INPUT_SCOPES) continue
                 result = result.copy(games = result.games + (key to GameInput(inputScopeName(key), profile.id)))
             }

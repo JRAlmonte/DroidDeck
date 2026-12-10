@@ -9,7 +9,6 @@ object EmulatorFiles {
         val match: ((File) -> Boolean)? = null, val inGames: Boolean = false,
     )
 
-    /** [folder] is where the file belongs, relative to the ROMs folder. */
     class Status(val need: Need, val found: Boolean, val installed: Boolean, val folder: String)
 
     private val biosNames = setOf("bios", "firmware")
@@ -110,7 +109,6 @@ object EmulatorFiles {
     // A BIOS is any one of its names; other needs list the file itself first and then what may come with it (title.keys).
     private fun required(need: Need) = if (need.bios) need.files else need.files.take(1)
 
-    /** Copies [picked] to where [st] looks for it, renamed to the first name the emulator reads unless it has one already. */
     fun place(romsRoot: File, st: Status, picked: File): File {
         val dir = File(romsRoot, st.folder).apply { mkdirs() }
         val name = st.need.files.firstOrNull { it.equals(picked.name, ignoreCase = true) }

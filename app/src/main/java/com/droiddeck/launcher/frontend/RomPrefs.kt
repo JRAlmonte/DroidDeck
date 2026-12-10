@@ -29,7 +29,6 @@ object RomPrefs {
     private const val DS_EVEN = "0"
     const val DS_SYSTEM = "system:ds"
 
-    // A one-screen system's picture goes to the top of an upright or unfolded screen, above the controls, until a position is chosen.
     fun picturePosition(context: Context, keys: List<String>, shapeOf: List<String> = keys): String =
         resolve(context, PICTURE, keys) { it in SessionPrefs.picturePositions }
             ?: SessionPrefs.runPicturePosition(context, defaultPicturePosition(shapeOf, dsPair(context, shapeOf)))
@@ -45,7 +44,6 @@ object RomPrefs {
         else -> DS_STACKED
     }
 
-    // What a game gets while [setting] is not chosen: a default of ours, or for the DS sizes the even split its arrangement brings.
     fun unchosen(context: Context, setting: Setting, keys: List<String>): String? =
         default(context, setting, keys) ?: DS_EVEN.takeIf { setting == Setting.DS_SIZING && dsPair(context, keys) != null }
 
@@ -55,6 +53,17 @@ object RomPrefs {
     // RetroArch's DS core arranges its screens by its own options, so only a standalone emulator gets an output shaped for a pair.
     fun dsPair(context: Context, keys: List<String>, program: String?): SessionDisplay.DsPair? =
         if (Library.isRetroArch(program)) null else dsPair(context, keys)
+
+    private var started: Pair<List<String>, SessionDisplay.DsPair?>? = null
+
+    // melonDS keeps the arrangement it started with, so a fold or a turn during a game must not reshape the output.
+    fun sessionDsPair(context: Context, keys: List<String>, program: String?, running: Boolean): SessionDisplay.DsPair? {
+        started?.takeIf { running && it.first == keys }?.let { return it.second }
+        return dsPair(context, keys, program).also { started = keys to it }
+    }
+
+    fun keptDsPair(context: Context, keys: List<String>, program: String?, running: Boolean): SessionDisplay.DsPair? =
+        sessionDsPair(context, keys, program, running)?.takeIf { it != dsPair(context, keys, program) }
 
     private fun chosen(lookup: (String) -> String?, setting: Setting, keys: List<String>, default: (Setting) -> String?) =
         keys.firstNotNullOfOrNull { lookup(name(setting.key, it))?.takeIf(setting::accepts) } ?: default(setting)

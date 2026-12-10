@@ -32,7 +32,9 @@ core that plays it and the libretro-thumbnails collection its covers come from.
 Only cores the Emulators package installs are listed. Most come from Ubuntu. Ubuntu has no libretro build of FBNeo,
 Stella, ProSystem, atari800, Virtual Jaguar, Beetle Saturn, Mupen64Plus-Next or melonDS DS, so `droiddeck-emulators` downloads their aarch64 builds from the libretro buildbot
 (`nightly/linux/aarch64/latest/<core>_libretro.so.zip`). It checks that each is an aarch64 ELF library, installs it into
-`CORES_DIR` and fails the install if one is missing. An install from before a core was added runs the script again the next time the app
+`CORES_DIR` and fails the install if one is missing. The buildbot publishes aarch64 cores only as that rolling
+nightly, with no dated or released copy, so the download cannot be held to a checksum the way the package list's files
+are; a checked copy needs the cores hosted with the Emulators package. An install from before a core was added runs the script again the next time the app
 starts (`DesktopCatalog.completeEmulators`). `alternatives` adds `sameboy` (Game Boy, Game Boy
 Color), `melondsds` (DS), and `mednafen_psx` (PS1); RetroArch lists those systems' games too, and where it has two cores
 for a system its page picks one (see `emulator-setup.md`), stored as `retroarch:<core>`. Ubuntu's `bsnes_mercury_performance` is not installed: it

@@ -89,9 +89,10 @@ internal fun RomSettingsGroup(e: Library.Emulator, g: Library.Rom, a: FrontEndAc
 private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String>, a: FrontEndActions) {
     val context = LocalContext.current
     var presets by remember { mutableIntStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (!com.droiddeck.launcher.frontend.ConsolePresets.ready) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.droiddeck.launcher.frontend.ConsolePresets.ensure(context) }
+    val systems = chain.filter { it.startsWith("system:") }
+    androidx.compose.runtime.LaunchedEffect(systems) {
+        if (!com.droiddeck.launcher.frontend.ConsolePresets.ready(systems)) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.droiddeck.launcher.frontend.ConsolePresets.ensure(context, systems) }
             presets++
         }
     }
@@ -193,7 +194,7 @@ private fun RomScreenArrangeRow(chain: List<String>, onSaved: () -> Unit) {
 
 private class ScopeEdit(val scope: String, val target: InputEditorTarget, val adopted: InputLibrary?)
 
-// Upstream's per-game editor copies a part from what the game's own entry uses, so a scope still inheriting from its system is given that first.
+// The per-game editor copies a part from what the game's own entry uses, so a scope still inheriting from its system is given that first.
 private fun openScopeEdit(context: Context, chain: List<String>, role: InputRole): Result<ScopeEdit?> = runCatching {
     val scope = chain.first()
     val key = inputScopeKey(scope)
