@@ -145,6 +145,21 @@ class InputScopesTest {
         assertEquals("desktop", library.withScopeProfile("rom:psx/1.chd", "desktop").validate().games.getValue("rom:psx/1.chd").profile)
     }
 
+    @Test fun aFullLibraryMakesRoomByDroppingGamesThatAreGoneFromFoldersStillThere() {
+        val roms = java.io.File(context.cacheDir, "roms").apply { deleteRecursively(); java.io.File(this, "psx").mkdirs() }
+        com.droiddeck.launcher.session.SessionPrefs.setRomsDir(context, roms.path)
+        for (name in listOf("kept", "new")) java.io.File(roms, "psx/$name.chd").writeText("")
+        val filler = (1..MAX_INPUT_SCOPES - 5).map { "rom:card/$it.chd" }
+        val held = listOf("rom:psx/kept.chd", "rom:/root/Games/elsewhere.iso", "rom:" + "x".repeat(200), psx)
+        InputLibraries.update(context) { start -> (filler + held + "rom:psx/gone.chd").fold(start) { library, scope -> library.withScopeProfile(scope, "game") } }
+        assertThrows(InputScopeLimit::class.java) { InputLibraries.update(context) { it.withScopeProfile("rom:psx/new.chd", "game") } }
+        val after = updateInputScopes(context) { it.withScopeProfile("rom:psx/new.chd", "game") }
+        assertEquals(MAX_INPUT_SCOPES, after.games.size)
+        assertFalse("rom:psx/gone.chd" in after.games)
+        assertTrue(after.games.keys.containsAll((filler + held + "rom:psx/new.chd").map(::inputScopeKey)))
+        assertThrows(InputScopeLimit::class.java) { updateInputScopes(context) { it.withScopeProfile("rom:psx/another.chd", "game") } }
+    }
+
     @Test fun aRunningRomReadsTheKeyOfWhicheverOfItsGameAndSystemHasControls() {
         val chain = listOf(doom, psx)
         assertNull(InputScopes.sessionKey(context, chain))

@@ -109,13 +109,15 @@ class OnScreenLayoutTest {
         val sideways = InputSurfaceElement(InputControl.A, .8f, .5f, .1f, .1f)
         val upright = sideways.copy(x = .7f, y = .85f)
         val layout = SavedInputLayout("custom", "Custom", listOf(sideways), aspect = 2400f / 1080, rotated = listOf(upright), rotatedAspect = .6f)
-        assertEquals(listOf(upright.y), OnScreenLayout.orientedInGame(layout, 2208, 1840).elements.map { it.y })
-        assertEquals(listOf(upright.y), OnScreenLayout.orientedInGame(layout, 2352, 2172).elements.map { it.y })
-        assertEquals(listOf(sideways.y), OnScreenLayout.orientedInGame(layout, 2560, 1600).elements.map { it.y })
-        assertEquals(listOf(sideways.y), OnScreenLayout.orientedInGame(layout, 2400, 1080).elements.map { it.y })
-        assertEquals(listOf(sideways.y), OnScreenLayout.oriented(layout, 2208, 1840).elements.map { it.y })
-        val edited = layout.copy(aspect = 2208f / 1840)
-        assertEquals(listOf(sideways.y), OnScreenLayout.orientedInGame(edited, 2208, 1840).elements.map { it.y })
+        SessionPrefs.setSteamController(context, SessionPrefs.CONTROLLER_NONE)
+        fun low(layout: SavedInputLayout, w: Int, h: Int, inGame: Boolean = true) =
+            OnScreenLayout.elements(context, layout, w, h, Rect(), inGame = inGame).single { it.control == InputControl.A }.y > .7f
+        assertTrue(low(layout, 2208, 1840))
+        assertTrue(low(layout, 2352, 2172))
+        assertFalse(low(layout, 2560, 1600))
+        assertFalse(low(layout, 2400, 1080))
+        assertFalse(low(layout, 2208, 1840, inGame = false))
+        assertFalse(low(layout.copy(aspect = 2208f / 1840), 2208, 1840))
     }
 
     @Test fun aSideCutoutMovesAnUprightArrangementWithoutPushingControlsTogether() {

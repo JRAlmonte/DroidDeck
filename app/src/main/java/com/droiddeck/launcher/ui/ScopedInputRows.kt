@@ -17,6 +17,7 @@ import com.droiddeck.launcher.frontend.MAX_INPUT_SCOPES
 import com.droiddeck.launcher.frontend.governing
 import com.droiddeck.launcher.frontend.inputScopeKey
 import com.droiddeck.launcher.frontend.saveScopeCombination
+import com.droiddeck.launcher.frontend.updateInputScopes
 import com.droiddeck.launcher.frontend.withScopePart
 import com.droiddeck.launcher.frontend.withScopeProfile
 import com.droiddeck.launcher.input.*
@@ -48,7 +49,7 @@ internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixed
     var expanded by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }
     fun update(role: InputRole?, change: (InputLibrary) -> InputLibrary) {
-        runCatching { InputLibraries.update(context, change) }.onSuccess { onChanged(role) }.onFailure { failure = it.inputFailure(context) }
+        runCatching { updateInputScopes(context, change) }.onSuccess { onChanged(role) }.onFailure { failure = it.inputFailure(context) }
     }
     var picked by remember(scope) { mutableStateOf(scope.firstOrNull { inputScopeKey(it) in library.games }) }
     val target = if (fixedScope) scope.firstOrNull() else picked

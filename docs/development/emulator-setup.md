@@ -39,8 +39,9 @@ set to `none` turns a known one off. The app's page has **Plays games of** for b
 
 The arguments are those of ES-DE's Linux system list. Such an app shows as an emulator card (id `app-<key>`) and leaves
 the apps list. A catalog entry that is not installed is a Get card (`flathub-<id>`); Get installs it through
-`UserAppsState`, as the Store does. `droiddeck-flatpak-run` adds `--filesystem=/root/ROMs` when an argument is under
-`/root/ROMs/`, so the sandbox can read the game.
+`UserAppsState`, as the Store does. When an argument is under `/root/ROMs/<system>/`, `droiddeck-flatpak-run` adds
+`--filesystem=/root/ROMs:ro --filesystem=/root/ROMs/<system>`: the sandbox reads every system's folder (BIOS, keys) and
+writes only the game's own, where some emulators save beside the ROM.
 
 ## Keys, firmware and BIOS
 

@@ -55,6 +55,11 @@ import com.droiddeck.launcher.session.SessionPrefs
 import com.droiddeck.launcher.input.InputRole
 import com.droiddeck.launcher.input.InputLibrary
 import com.droiddeck.launcher.input.SavedInputLayout
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -180,9 +185,12 @@ private fun RomScreenArrangeRow(chain: List<String>, onSaved: () -> Unit) {
     ActionRow(stringResource(R.string.rom_screen_arrange), stringResource(if (inUse) R.string.rom_screen_arrange_in_use else R.string.rom_screen_arrange_hint),
         stringResource(R.string.rom_screen_arrange_button), onClick = { arranging = true }, modifier = Modifier.testTag("rom-arrange-$key"))
     if (arranging) {
-        val buttons = remember(chain) { runCatching { InputLibraries.read(context).let { it.activeLayout(false, InputRole.PRIMARY, it.governing(chain)) } }.getOrNull() }
+        val buttons by produceState<Result<SavedInputLayout?>?>(null, chain) {
+            value = withContext(Dispatchers.IO) { runCatching { InputLibraries.read(context).let { it.activeLayout(false, InputRole.PRIMARY, it.governing(chain)) } } }
+        }
         val (w, h) = remember { InputLibraries.primaryDisplay(context).second.let { max(it.widthPixels, it.heightPixels) to minOf(it.widthPixels, it.heightPixels) } }
-        ScreenArrangeDialog(start ?: ScreenRects.default(w, h), buttons, onDismiss = { arranging = false }) { rects ->
+        val loaded = buttons
+        if (loaded != null) ScreenArrangeDialog(start ?: ScreenRects.default(w, h), loaded.getOrNull(), onDismiss = { arranging = false }) { rects ->
             RomPrefs.set(context, Setting.N3DS_SCREENS, key, rects.format())
             RomPrefs.set(context, Setting.N3DS_LAYOUT, key, ScreenRects.LAYOUT)
             arranging = false
@@ -191,6 +199,11 @@ private fun RomScreenArrangeRow(chain: List<String>, onSaved: () -> Unit) {
         }
     }
 }
+
+// Opening and closing an editor each read and write the controls library. One thread keeps them off the main one and in
+// the order they were asked for, so a close never lands after the next open.
+private val scopeEdits = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "scope-edit").apply { isDaemon = true } }
+private val scopeEditDispatcher = scopeEdits.asCoroutineDispatcher()
 
 private class ScopeEdit(val scope: String, val target: InputEditorTarget, val adopted: InputLibrary?)
 
@@ -210,19 +223,36 @@ private fun ScopeEdit.close(context: Context) {
     runCatching { closeScopeEdit(context, scope, target.role, target.wasInherited, adopted) }
 }
 
+private fun ScopeEdit.closeLater(context: Context) = scopeEdits.execute { close(context) }
+
 @Composable
 private fun RomEditorRow(chain: List<String>, role: InputRole) {
     val key = chain.firstOrNull() ?: return
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
     var editing by remember { mutableStateOf<ScopeEdit?>(null) }
+    var opening by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val buttons = role == InputRole.PRIMARY
     val title = if (buttons) R.string.rom_buttons_title else R.string.rom_mapping_title
     ActionRow(stringResource(title), stringResource(if (buttons) R.string.rom_buttons_hint else R.string.rom_mapping_hint), stringResource(R.string.ctrl_edit), onClick = {
-        openScopeEdit(context, chain, role).onSuccess { edit -> if (edit == null) problem = context.getString(R.string.rom_buttons_none) else editing = edit }
-            .onFailure { problem = it.inputFailure(context) }
+        if (!opening && editing == null) {
+            opening = true
+            scope.launch {
+                var opened: ScopeEdit? = null
+                var shown = false
+                try {
+                    val result = withContext(scopeEditDispatcher + NonCancellable) { openScopeEdit(context, chain, role).onSuccess { opened = it } }
+                    opening = false
+                    result.onSuccess { edit -> if (edit == null) problem = context.getString(R.string.rom_buttons_none) else { editing = edit; shown = true } }
+                        .onFailure { problem = it.inputFailure(context) }
+                } finally {
+                    if (!shown) opened?.closeLater(context)
+                }
+            }
+        }
     }, modifier = Modifier.testTag((if (buttons) "rom-buttons-" else "rom-mapping-") + key))
-    editing?.let { edit -> InputEditorWindow(edit.target, onDismiss = { editing = null; edit.close(context) }, onChanged = {}) }
+    editing?.let { edit -> InputEditorWindow(edit.target, onDismiss = { editing = null; edit.closeLater(context) }, onChanged = {}) }
     problem?.let { message -> RomProblem(title, message) { problem = null } }
 }
 

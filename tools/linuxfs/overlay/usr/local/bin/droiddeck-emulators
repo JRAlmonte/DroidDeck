@@ -3,21 +3,35 @@ set -u
 export FLATPAK_BWRAP=/usr/local/bin/droiddeck-bwrap
 cores="libretro-core-info libretro-beetle-pce-fast libretro-beetle-psx libretro-beetle-vb libretro-beetle-wswan
   libretro-gambatte libretro-genesisplusgx libretro-mgba libretro-nestopia libretro-sameboy libretro-snes9x"
-# Ubuntu packages no aarch64 build of these cores; the libretro buildbot does.
-buildbot_cores="fbneo stella prosystem atari800 virtualjaguar mednafen_saturn mupen64plus_next melondsds"
-buildbot=https://buildbot.libretro.com/nightly/linux/aarch64/latest
+# Ubuntu packages no aarch64 build of these cores. The libretro buildbot does, but only as a nightly that changes
+# under its name, so these are that nightly's files of 2026-12-10 kept in a release, each with its SHA-256.
+pinned_cores="
+  fbneo=76ebe5796469ce2fb67db282ae8c44f4893db4111d7886acafa6453c3066baee
+  stella=ab00a17106fe34bc25294257b27776673ab9323d477a2607caf0eb17b8c4959e
+  prosystem=23af653d323db22f9bf846bb7dedfb08f204c4ff7ef1c913cc6d3f64b21dd6d7
+  atari800=6a4501c6bdad85ffc70f1ae245ba689f6c6a8209d67c67aacf82c791ac85e0ca
+  virtualjaguar=5a80e11e05068cb35e7fb9584a833d70b4300bacce06725a413cc4a01b6cb409
+  mednafen_saturn=5b4daa5e8675757e4d3a85cdfeb14b7caa3029bbd58898c62f616069378da58c
+  mupen64plus_next=c2175bbfee709b50222d9e5bb3305fd8319164e636a082287fd8b1c849595b9e
+  melondsds=e10755681a75a9e158ff2d682c7f1bcd572604ce2b5d63221a11bf0354541b96
+"
+cores_url=https://github.com/JRAlmonte/DroidDeck/releases/download/retroarch-cores-2026-12-10
 cores_dir=/usr/lib/aarch64-linux-gnu/libretro
 fetch_core='
-import shutil, sys, tempfile, time, urllib.request, zipfile
-url, target = sys.argv[1:]
+import hashlib, shutil, sys, tempfile, time, urllib.request, zipfile
+url, target, sha256 = sys.argv[1:]
 name = target.rsplit("/", 1)[1]
 limit, deadline = 512 << 20, time.monotonic() + 900
+digest = hashlib.sha256()
 with tempfile.TemporaryFile() as packed:
     with urllib.request.urlopen(url, timeout=120) as r:
         while chunk := r.read(1 << 20):
             if packed.tell() + len(chunk) > limit or time.monotonic() > deadline:
                 sys.exit(f"{name} is too large or too slow to download")
             packed.write(chunk)
+            digest.update(chunk)
+    if digest.hexdigest() != sha256:
+        sys.exit(f"{name} is not the file that was checked: SHA-256 {digest.hexdigest()}")
     with zipfile.ZipFile(packed) as z:
         if z.getinfo(name).file_size > limit:
             sys.exit(f"{name} is too large")
@@ -42,8 +56,9 @@ install)
   echo "== STEP RetroArch cores"
   work=$(mktemp -d) || { echo "== FAIL mktemp"; exit 1; }
   trap 'rm -rf "$work"' EXIT
-  for core in $buildbot_cores; do
-    /usr/bin/python3 -I -c "$fetch_core" "$buildbot/${core}_libretro.so.zip" "$work/${core}_libretro.so" &&
+  for pin in $pinned_cores; do
+    core=${pin%%=*}
+    /usr/bin/python3 -I -c "$fetch_core" "$cores_url/${core}_libretro.so.zip" "$work/${core}_libretro.so" "${pin#*=}" &&
       droiddeck-root /usr/bin/install -m 644 "$work/${core}_libretro.so" "$cores_dir/${core}_libretro.so" || { echo "== FAIL $core"; exit 1; }
   done
   ;;

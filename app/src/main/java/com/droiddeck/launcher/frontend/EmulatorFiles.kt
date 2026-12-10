@@ -7,7 +7,9 @@ object EmulatorFiles {
         val name: String?, val folders: List<String>, val files: List<String>, val target: String, val firmware: Boolean = false, val inApp: Boolean = false,
         val bios: Boolean = false, val xemuKey: String? = null, val installedAs: String? = null,
         val match: ((File) -> Boolean)? = null, val inGames: Boolean = false,
-    )
+    ) {
+        val id: String get() = listOf(name, xemuKey, target, firmware, folders.joinToString("/"), files.joinToString("/")).joinToString("\n")
+    }
 
     class Status(val need: Need, val found: Boolean, val installed: Boolean, val folder: String) {
         val missing: Boolean get() = !installed && !need.inApp && !found

@@ -12,8 +12,20 @@ if [ -n "${DD_INSIDE:-}" ] || [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
   export XDG_SESSION_TYPE=x11
   socket=(--nosocket=wayland --socket=x11)
 fi
+# Only the game's own system folder is writable, for emulators that save beside the ROM; the other systems are read
+# for their BIOS and keys.
 for arg in "$@"; do
-  case $arg in /root/ROMs/*) socket+=(--filesystem=/root/ROMs); break ;; esac
+  case $arg in
+    /root/ROMs/*/*)
+      system=${arg#/root/ROMs/}
+      system=${system%%/*}
+      case $system in
+        *[:\\]*|.|..) socket+=(--filesystem=/root/ROMs) ;;
+        *) socket+=(--filesystem=/root/ROMs:ro "--filesystem=/root/ROMs/$system") ;;
+      esac
+      break ;;
+    /root/ROMs/*) socket+=(--filesystem=/root/ROMs); break ;;
+  esac
 done
 app=
 for arg in "$@"; do

@@ -226,8 +226,6 @@ object OnScreenLayout {
 
     fun oriented(layout: SavedInputLayout, width: Int, height: Int): SavedInputLayout = oriented(layout, height > width)
 
-    fun orientedInGame(layout: SavedInputLayout, width: Int, height: Int): SavedInputLayout = oriented(layout, upright(layout, width, height))
-
     // The quick-access button may sit on the picture, as layouts draw it.
     fun clear(elements: List<InputSurfaceElement>, width: Int, height: Int, aspect: Float): Rect {
         fun centre(element: InputSurfaceElement) = element.x + element.width / 2

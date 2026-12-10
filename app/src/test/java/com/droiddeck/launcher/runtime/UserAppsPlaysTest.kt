@@ -23,7 +23,7 @@ class UserAppsPlaysTest {
         assertTrue(UserApps.setPlays(app, listed(), "GBA"))
         assertEquals("gba", listed().plays)
         assertEquals("gba", File(dir, "plays").readText())
-        assertTrue(UserApps.setPlays(app, listed(), null))
-        assertNull(listed().plays)
+        assertTrue(UserApps.setPlays(app, listed(), UserApps.PLAYS_NONE))
+        assertEquals(UserApps.PLAYS_NONE, listed().plays)
     }
 }

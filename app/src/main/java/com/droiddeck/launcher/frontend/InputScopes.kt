@@ -9,7 +9,9 @@ import com.droiddeck.launcher.input.InputRole
 import com.droiddeck.launcher.input.SavedInputProfile
 import com.droiddeck.launcher.input.inputName
 import com.droiddeck.launcher.input.newInputId
+import com.droiddeck.launcher.session.SessionPrefs
 import org.json.JSONObject
+import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -90,13 +92,33 @@ internal fun InputLibrary.saveScopeCombination(scope: String, inherited: List<St
     return result.resetGame(key).withGameProfile(key, inputScopeName(scope), id)
 }
 
+// Controls of a ROM that is gone are dropped only to make room for another's, and only when the folder it was in is
+// still there: a card that is out or a renamed folder takes its games away without their controls being lost.
+internal fun InputLibrary.withoutGoneRoms(roms: File): InputLibrary {
+    var result = this
+    for (key in games.keys) {
+        val path = key.removePrefix(RomScope.ROM)
+        if (path == key || path.startsWith("/")) continue
+        val file = File(roms, path)
+        if (file.parentFile?.isDirectory == true && !file.exists()) result = result.resetGame(key)
+    }
+    return result
+}
+
+internal fun updateInputScopes(context: Context, change: (InputLibrary) -> InputLibrary): InputLibrary = try {
+    InputLibraries.update(context, change)
+} catch (full: InputScopeLimit) {
+    val roms = SessionPrefs.romsDir(context).takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isDirectory } ?: throw full
+    InputLibraries.update(context) { change(it.withoutGoneRoms(roms)) }
+}
+
 // The per-game editor copies a part from what the game's own entry uses, so a scope still inheriting from its system is
 // given that first. The second value is the library as adopted, or null when nothing had to be.
 internal fun adoptForEdit(context: Context, chain: List<String>): Pair<InputLibrary, InputLibrary?> {
     val scope = chain.first()
     val before = InputLibraries.read(context)
     if (inputScopeKey(scope) in before.games || before.governing(chain.drop(1)) == null) return before to null
-    return InputLibraries.update(context) { it.adoptScope(scope, chain.drop(1)) }.let { it to it }
+    return updateInputScopes(context) { it.adoptScope(scope, chain.drop(1)) }.let { it to it }
 }
 
 // An editor closed with nothing changed leaves the scope inheriting as it did before it opened.

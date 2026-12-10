@@ -80,6 +80,22 @@ class PadDefaultsFlatpakHoldsTest(unittest.TestCase):
         self.assertIn("back to 2126.2", self.run_script())
         self.assertEqual(2, len(self.calls.read_text().splitlines()))
 
+    def test_a_download_that_failed_slowly_is_left_alone_by_the_next_launches(self):
+        self.installed("2127.1")
+        source = SCRIPT.read_text().split("sys.stdout.reconfigure", 1)[0]
+        ns = {"__name__": "pad_defaults"}
+        stamp = self.home / ".cache" / f"droiddeck-hold-{AZAHAR}"
+        with mock.patch.dict(os.environ, {"HOME": str(self.home), "PATH": f"{self.bin}:/usr/bin:/bin", "FAIL": "1"}), \
+                mock.patch("sys.argv", ["droiddeck-pad-defaults", "--launch", "/usr/local/bin/droiddeck-flatpak-run", AZAHAR]):
+            exec(compile(source, str(SCRIPT), "exec"), ns)
+            ns["HOLD_SLOW"] = 0
+            ns["flatpak_holds"]()
+            self.assertTrue(stamp.exists())
+        self.assertNotIn("crashes on start", self.run_script("--launch", "/usr/local/bin/droiddeck-flatpak-run", AZAHAR))
+        self.assertEqual(1, len(self.calls.read_text().splitlines()))
+        os.utime(stamp, (0, 0))
+        self.assertIn("back to 2126.2", self.run_script("--launch", "/usr/local/bin/droiddeck-flatpak-run", AZAHAR))
+        self.assertFalse(stamp.exists())
 
     def test_the_desktops_repeating_run_waits_before_it_downloads_again(self):
         self.installed("2127.1")

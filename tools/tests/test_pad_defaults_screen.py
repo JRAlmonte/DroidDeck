@@ -39,6 +39,16 @@ class PadDefaultsScreenTest(unittest.TestCase):
         self.assertEqual(before["ScreenSizing"], after["ScreenSizing"])
         self.assertEqual("false", after["ScreenSwap"])
 
+    def test_bytes_that_are_not_utf8_stay_as_they_were(self):
+        with tempfile.TemporaryDirectory() as home:
+            toml = Path(home) / ".config/melonDS/melonDS.toml"
+            self.run_script(home)
+            name = b'LastROMFolder = "/root/ROMs/nds/Pok\xe9mon"\n'
+            toml.write_bytes(toml.read_bytes() + name)
+            out = self.run_script(home, DROIDDECK_DS_LAYOUT="1")
+            self.assertIn("melonDS screen layout: 1", out.stdout)
+            self.assertIn(name, toml.read_bytes())
+
     def test_a_value_melonds_does_not_have_is_ignored(self):
         with tempfile.TemporaryDirectory() as home:
             toml = Path(home) / ".config/melonDS/melonDS.toml"

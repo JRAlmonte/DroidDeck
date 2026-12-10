@@ -49,7 +49,7 @@ object UserAppsState {
     fun edit(context: Context, target: UserApps.App, name: String, icon: String?, fex: String? = null) =
         run(context, name, R.string.user_apps_saved) { app, _ -> UserApps.edit(app, target, name, icon, fex) }
 
-    fun setPlays(context: Context, target: UserApps.App, folder: String?) =
+    fun setPlays(context: Context, target: UserApps.App, folder: String) =
         run(context, target.name, R.string.user_apps_saved) { app, _ ->
             if (UserApps.setPlays(app, target, folder)) null else app.getString(R.string.emu_app_plays_failed)
         }

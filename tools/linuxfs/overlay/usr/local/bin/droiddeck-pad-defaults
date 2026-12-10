@@ -25,7 +25,7 @@ def launching(name):
 
 
 def write_lines(path, lines):
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
+    with open(path + ".tmp", "w", encoding="utf-8", errors="surrogateescape") as f:
         f.write("\n".join(lines) + "\n")
     os.replace(path + ".tmp", path)
 
@@ -1707,13 +1707,14 @@ def tuning_dolphin():
 BOM = "\ufeff"
 
 
+# Bytes that are not UTF-8 (a Latin-1 game name in a path) come back out as they went in.
 def read_text(path):
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8", errors="surrogateescape") as f:
         return f.read()
 
 
 def write_text(path, text):
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
+    with open(path + ".tmp", "w", encoding="utf-8", errors="surrogateescape") as f:
         f.write(text)
     os.replace(path + ".tmp", path)
 
@@ -2599,7 +2600,24 @@ def flatpak_version(app_id):
 
 
 HOLD_RETRY = 1800
+HOLD_SLOW = 60
 hold_failed = {}
+
+
+def hold_stamp(app_id):
+    return os.path.join(HOME, ".cache", f"droiddeck-hold-{app_id}")
+
+
+def hold_waits(app_id):
+    # The desktop's repeating run does not download again every half minute while the phone is offline.
+    if EVERY and time.monotonic() - hold_failed.get(app_id, -HOLD_RETRY) < HOLD_RETRY:
+        return True
+    # A download that failed at once (no network) costs a launch nothing to try again. One that failed after a long
+    # wait would hold up every start of the app that long, so launches leave it alone for a while.
+    try:
+        return 0 <= time.time() - os.path.getmtime(hold_stamp(app_id)) < HOLD_RETRY
+    except OSError:
+        return False
 
 
 def flatpak_holds():
@@ -2607,22 +2625,26 @@ def flatpak_holds():
         if not launching(app_id):
             continue
         version = flatpak_version(app_id)
-        if version not in broken or running(program):
-            continue
-        # The desktop's repeating run does not download again every half minute while the phone is offline.
-        if EVERY and time.monotonic() - hold_failed.get(app_id, -HOLD_RETRY) < HOLD_RETRY:
+        if version not in broken or running(program) or hold_waits(app_id):
             continue
         env = dict(os.environ, FLATPAK_BWRAP=os.environ.get("FLATPAK_BWRAP", "/usr/local/bin/droiddeck-bwrap"))
+        started = time.monotonic()
         try:
             out = subprocess.run(["flatpak", "--user", "update", "-y", "--noninteractive", f"--commit={commit}", app_id],
                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=900, env=env)
             failure = None if out.returncode == 0 else (out.stderr.strip().splitlines() or [f"exit {out.returncode}"])[-1]
         except (OSError, subprocess.TimeoutExpired) as e:
             failure = str(e)
+        stamp = hold_stamp(app_id)
         if failure or flatpak_version(app_id) != good:
             hold_failed[app_id] = time.monotonic()
+            if time.monotonic() - started >= HOLD_SLOW:
+                os.makedirs(os.path.dirname(stamp), exist_ok=True)
+                mark(stamp)
             print(f"droiddeck-pad-defaults: {app_id}: {version} crashes on start, going back to {good} failed: {failure or flatpak_version(app_id)}")
         else:
+            if os.path.exists(stamp):
+                os.remove(stamp)
             print(f"droiddeck-pad-defaults: {app_id}: {version} crashes on start, back to {good}")
 
 
@@ -2771,7 +2793,7 @@ def run_all():
 
 # --every SECONDS: again at that interval, for emulators set up while the desktop runs. One process
 # for the whole desktop session rather than a shell loop starting a new one each time.
-sys.stdout.reconfigure(line_buffering=True)
+sys.stdout.reconfigure(line_buffering=True, errors="backslashreplace")
 run_all()
 if len(sys.argv) == 3 and sys.argv[1] == "--every":
     while True:

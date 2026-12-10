@@ -1,5 +1,7 @@
+import hashlib
 import os
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import tempfile
@@ -16,16 +18,22 @@ def elf(machine):
 
 
 class EmulatorsInstallTest(unittest.TestCase):
-    def run_install(self, failure="", cores=None, limit=None):
+    def run_install(self, failure="", cores=None, limit=None, changed=()):
         with tempfile.TemporaryDirectory(prefix="emulator install 'quoted' ") as directory:
             root = Path(directory)
             bin_dir = root / "bin"
             bin_dir.mkdir()
             buildbot = root / "buildbot"
             buildbot.mkdir()
+            pins = {c: "0" * 64 for c in BUILDBOT_CORES}
             for core, body in (cores if cores is not None else {c: elf(183) for c in BUILDBOT_CORES}).items():
-                with zipfile.ZipFile(buildbot / f"{core}_libretro.so.zip", "w") as z:
+                packed = buildbot / f"{core}_libretro.so.zip"
+                with zipfile.ZipFile(packed, "w") as z:
                     z.writestr(f"{core}_libretro.so", body)
+                pins[core] = hashlib.sha256(packed.read_bytes()).hexdigest()
+                if core in changed:
+                    with zipfile.ZipFile(packed, "a") as z:
+                        z.writestr("added", b"")
             calls = root / "calls"
             launcher = root / "PPSSPPSDL"
             helper = root / "droiddeck-flatpak"
@@ -52,10 +60,14 @@ class EmulatorsInstallTest(unittest.TestCase):
                 path.write_text("#!/bin/sh\n" + body + "\n")
                 path.chmod(0o755)
             script = root / "install"
-            script.write_text(SCRIPT.read_text()
+            source = SCRIPT.read_text()
+            self.assertEqual(set(BUILDBOT_CORES), set(re.findall(r"^  (\w+)=[0-9a-f]{64}$", source, re.M)))
+            for core, sha in pins.items():
+                source = re.sub(rf"^  {core}=[0-9a-f]{{64}}$", f"  {core}={sha}", source, flags=re.M)
+            script.write_text(source
                               .replace("/usr/local/bin/droiddeck-flatpak install", shlex.quote(str(helper)) + " install")
                               .replace("/usr/local/bin/PPSSPPSDL", shlex.quote(str(launcher)))
-                              .replace("https://buildbot.libretro.com/nightly/linux/aarch64/latest", shlex.quote(buildbot.as_uri()))
+                              .replace("https://github.com/JRAlmonte/DroidDeck/releases/download/retroarch-cores-2026-12-10", shlex.quote(buildbot.as_uri()))
                               .replace("512 << 20", limit or "512 << 20"))
             env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ["PATH"],
                        CALLS=str(calls), FAILURE=failure)
@@ -78,7 +90,7 @@ class EmulatorsInstallTest(unittest.TestCase):
         self.assertIn(" libretro-snes9x", install)
         self.assertNotIn("bsnes-mercury", install)
 
-    def test_cores_ubuntu_lacks_come_from_the_libretro_buildbot(self):
+    def test_cores_ubuntu_lacks_come_from_the_checked_copies(self):
         result, calls, _, _ = self.run_install()
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn("== STEP RetroArch cores", result.stdout)
@@ -90,6 +102,14 @@ class EmulatorsInstallTest(unittest.TestCase):
         cores = {**{c: elf(183) for c in BUILDBOT_CORES}, "stella": elf(183) + bytes(4096)}
         result, calls, _, _ = self.run_install(cores=cores, limit="2048")
         self.assertNotEqual(0, result.returncode)
+        self.assertIn("== FAIL stella", result.stdout)
+        self.assertIn("/fbneo_libretro.so ", calls)
+        self.assertNotIn("/stella_libretro.so ", calls)
+
+    def test_a_core_that_is_not_the_checked_file_fails_the_install(self):
+        result, calls, _, _ = self.run_install(changed=("stella",))
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("stella_libretro.so is not the file that was checked", result.stderr)
         self.assertIn("== FAIL stella", result.stdout)
         self.assertIn("/fbneo_libretro.so ", calls)
         self.assertNotIn("/stella_libretro.so ", calls)

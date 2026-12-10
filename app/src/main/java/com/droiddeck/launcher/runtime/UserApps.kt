@@ -120,7 +120,7 @@ object UserApps {
 
     private fun readPlays(dir: File) = FileUtils.readString(File(dir, PLAYS))?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
 
-    fun setPlays(context: Context, app: App, folder: String?): Boolean {
+    fun setPlays(context: Context, app: App, folder: String): Boolean {
         val id = app.key.substringAfter(':')
         if (id.isEmpty() || '/' in id || id.startsWith(".")) return false
         val dir = when (app.kind) {
@@ -128,8 +128,7 @@ object UserApps {
             Kind.APPIMAGE -> AppImageManager.dir(context, id)
             Kind.FLATPAK -> overrides(context, id)
         }
-        val file = File(dir, PLAYS)
-        return if (folder == null) !file.exists() || file.delete() else dir.apply { mkdirs() }.isDirectory && FileUtils.writeString(file, folder.lowercase())
+        return dir.apply { mkdirs() }.isDirectory && FileUtils.writeString(File(dir, PLAYS), folder.lowercase())
     }
 
     fun add(context: Context, request: Request, onProgress: (String, Int) -> Unit): String? {
