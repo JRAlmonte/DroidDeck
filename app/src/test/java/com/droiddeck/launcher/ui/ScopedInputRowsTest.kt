@@ -114,6 +114,19 @@ class ScopedInputRowsTest {
         compose.onNodeWithTag("setting-auto-$system").assertDoesNotExist()
     }
 
+    @Test fun aGamePageLeftWithItsEditorOpenAndNothingChangedInheritsAgain() {
+        InputLibraries.update(context) { it.withScopeProfile(system, InputProfile.DESKTOP) }
+        val shown = androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent { DroidDeckTheme { if (shown.value) RomEditorRow(listOf(game, system), InputRole.PHYSICAL) } }
+        compose.onNodeWithTag("rom-mapping-$game").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("input-buttons-done").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(setOf(game, system), InputLibraries.read(context).games.keys)
+        shown.value = false
+        compose.waitForIdle()
+        compose.waitUntil(10_000) { game !in InputLibraries.read(context).games }
+        assertEquals(setOf(system), InputLibraries.read(context).games.keys)
+    }
+
     private fun actions(onInputSelection: (InputRole?) -> Unit, onEditButtons: () -> Unit, onEditLayout: () -> Unit, onInputSettings: () -> Unit) =
         DrawerActions(steam = false, desktop = false, onInputSelection = onInputSelection, onEditButtons = onEditButtons,
             onEditLayout = onEditLayout, onInputSettings = onInputSettings,

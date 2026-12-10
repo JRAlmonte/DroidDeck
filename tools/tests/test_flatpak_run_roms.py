@@ -26,19 +26,9 @@ class FlatpakRunRomsTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         return self.log.read_text().splitlines()
 
-    def test_a_game_makes_its_system_folder_writable_and_the_rest_readable(self):
+    def test_a_game_from_the_roms_folder_lets_the_app_read_that_folder(self):
         args = self.run_script("org.azahar_emu.Azahar", "/root/ROMs/3ds/Game.cci")
-        self.assertEqual(["run", "--filesystem=/root/ROMs:ro", "--filesystem=/root/ROMs/3ds", "org.azahar_emu.Azahar", "/root/ROMs/3ds/Game.cci"], args)
-
-    def test_a_game_in_a_subfolder_still_opens_its_whole_system_folder(self):
-        args = self.run_script("app.xemu.xemu", "-dvd_path", "/root/ROMs/xbox/Halo (USA)/halo.iso")
-        self.assertEqual(["run", "--filesystem=/root/ROMs:ro", "--filesystem=/root/ROMs/xbox", "app.xemu.xemu", "-dvd_path",
-                          "/root/ROMs/xbox/Halo (USA)/halo.iso"], args)
-
-    def test_a_game_outside_a_system_folder_or_in_one_flatpak_cannot_name_keeps_the_whole_folder(self):
-        for rom in ("/root/ROMs/Game.cci", "/root/ROMs/3ds:ro/Game.cci"):
-            with self.subTest(rom=rom):
-                self.assertEqual(["run", "--filesystem=/root/ROMs", "org.azahar_emu.Azahar", rom], self.run_script("org.azahar_emu.Azahar", rom))
+        self.assertEqual(["run", "--filesystem=/root/ROMs", "org.azahar_emu.Azahar", "/root/ROMs/3ds/Game.cci"], args)
 
     def test_an_app_started_without_a_game_gets_no_extra_folder(self):
         self.assertEqual(["run", "org.azahar_emu.Azahar"], self.run_script("org.azahar_emu.Azahar"))

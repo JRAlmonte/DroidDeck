@@ -226,7 +226,7 @@ private fun ScopeEdit.close(context: Context) {
 private fun ScopeEdit.closeLater(context: Context) = scopeEdits.execute { close(context) }
 
 @Composable
-private fun RomEditorRow(chain: List<String>, role: InputRole) {
+internal fun RomEditorRow(chain: List<String>, role: InputRole) {
     val key = chain.firstOrNull() ?: return
     val context = LocalContext.current.applicationContext
     var editing by remember { mutableStateOf<ScopeEdit?>(null) }
@@ -253,6 +253,9 @@ private fun RomEditorRow(chain: List<String>, role: InputRole) {
         }
     }, modifier = Modifier.testTag((if (buttons) "rom-buttons-" else "rom-mapping-") + key))
     editing?.let { edit -> InputEditorWindow(edit.target, onDismiss = { editing = null; edit.closeLater(context) }, onChanged = {}) }
+    // A page left while its editor is open takes the editor away without a dismissal.
+    val open = androidx.compose.runtime.rememberUpdatedState(editing)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { open.value?.closeLater(context) } }
     problem?.let { message -> RomProblem(title, message) { problem = null } }
 }
 
