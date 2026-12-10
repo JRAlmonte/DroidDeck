@@ -283,5 +283,81 @@ class SwitchFilesTest(unittest.TestCase):
         self.assertTrue(launching("eden", "/usr/local/bin/droiddeck-appimage-run", "/root/Applications/Eden.AppImage", "-f", "-g", "/root/ROMs/switch/a.nsp"))
         self.assertFalse(launching("rpcs3", "/usr/bin/retroarch", "-f", "/root/ROMs/psx/RPCS3 demo.chd"))
 
+    def test_a_firmware_install_that_did_not_finish_is_tried_again(self):
+        self.rpcs3("sleep 30\n")
+        self.ns["RPCS3_FIRMWARE_SECONDS"] = 0.3
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            self.ns["rpcs3_firmware"]()
+            self.assertFalse((self.home / ".config/rpcs3/.droiddeck-firmware").exists())
+            self.ns["rpcs3_firmware"]()
+        self.assertEqual(2, len((self.home / "ran").read_text().splitlines()))
+
+    def test_an_xbox_file_name_with_a_quote_is_written_so_xemu_reads_it_back(self):
+        xbox = self.roms / "xbox/bios"
+        xbox.mkdir(parents=True)
+        odd = xbox / 'mcpx "1.0" \\v2.bin'
+        odd.write_bytes(b"\0" * 512)
+        (xbox / "mcpx\nhdd_path = 1.bin").write_bytes(b"\0" * 512)
+        toml = self.home / ".local/share/xemu/xemu/xemu.toml"
+        toml.parent.mkdir(parents=True)
+        self.ns["xemu_files"]()
+        first = toml.read_text()
+        self.assertEqual(str(odd), self.ns["toml_text"](self.ns["toml_file_get"](str(toml), "sys.files", "bootrom_path")))
+        self.assertNotIn("hdd_path", first)
+        self.ns["xemu_files"]()
+        self.assertEqual(first, toml.read_text())
+
+    def test_a_firmware_zip_python_cannot_read_still_leaves_every_emulator_its_keys(self):
+        (self.bios / "prod.keys").write_text("keys")
+        self.firmware()
+        for folder in (".config/Ryujinx", ".local/share/eden"):
+            (self.home / folder).mkdir(parents=True)
+        with mock.patch.dict(self.ns, {"unpack_firmware": mock.Mock(side_effect=RuntimeError("encrypted"))}):
+            self.ns["switch_files"]()
+        self.assertEqual("keys", (self.home / ".config/Ryujinx/system/prod.keys").read_text())
+        self.assertEqual("keys", (self.home / ".local/share/eden/keys/prod.keys").read_text())
+
+    def test_a_firmware_zip_larger_than_a_firmware_is_not_unpacked(self):
+        (self.bios / "prod.keys").write_text("keys")
+        self.firmware()
+        ryujinx = self.home / ".config/Ryujinx"
+        ryujinx.mkdir(parents=True)
+        self.ns["FIRMWARE_LIMIT"] = 5
+        self.ns["switch_files"]()
+        self.assertFalse((ryujinx / "bis/system/Contents/registered").exists())
+        self.assertEqual([], [p.name for p in (ryujinx / "bis/system/Contents").glob(".*")])
+
+    def test_a_file_too_large_for_its_kind_is_passed_over_and_the_next_one_copied(self):
+        (self.bios / "prod.keys").write_text("far too many keys")
+        (self.bios / "title.keys").write_text("t")
+        ryujinx = self.home / ".config/Ryujinx"
+        ryujinx.mkdir(parents=True)
+        self.ns["FILE_LIMIT"] = 4
+        self.ns["switch_files"]()
+        self.assertFalse((ryujinx / "system/prod.keys").exists())
+        self.assertEqual("t", (ryujinx / "system/title.keys").read_text())
+
+    def test_the_desktops_repeating_run_leaves_an_open_emulators_settings_for_later(self):
+        proc = Path(self.tmp.name) / "proc"
+        (proc / "9").mkdir(parents=True)
+        (proc / "9/cmdline").write_bytes(b"/app/bin/azahar\0/root/ROMs/3ds/a.3ds\0")
+        (proc / str(os.getpid())).mkdir()
+        (proc / str(os.getpid()) / "cmdline").write_bytes(b"python3\0droiddeck-pad-defaults\0azahar\0")
+        self.ns["PROC"] = str(proc)
+        self.ns["EVERY"] = True
+        folder = self.home / ".config/azahar-emu"
+        folder.mkdir(parents=True)
+        for step in ("tuning_azahar", "azahar_pad", "keys_azahar"):
+            self.ns[step]()
+        self.assertEqual([], [p.name for p in folder.iterdir()])
+        (proc / "9/cmdline").write_bytes(b"/usr/bin/dolphin\0")
+        for step in ("tuning_azahar", "azahar_pad"):
+            self.ns[step]()
+        self.assertTrue((folder / ".droiddeck-tuned-azahar").exists())
+        self.assertTrue((folder / ".droiddeck-pad").exists())
+        (self.home / ".config/dolphin-emu").mkdir()
+        self.ns["tuning_dolphin"]()
+        self.assertTrue((self.home / ".config/dolphin-emu/.droiddeck-tuned-dolphin").exists())
+
 if __name__ == "__main__":
     unittest.main()

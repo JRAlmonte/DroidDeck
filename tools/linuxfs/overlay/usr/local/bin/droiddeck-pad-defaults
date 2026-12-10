@@ -1137,19 +1137,18 @@ def retroarch_core_keys(core, keys):
     d = os.path.join(CONFIG, "retroarch/config", core)
     cfg = os.path.join(d, core + ".cfg")
     marker = os.path.join(d, ".droiddeck-hotkeys")
-    if os.path.exists(marker):
+    if os.path.exists(marker) or open_now("retroarch"):
         return
     lines = []
     if os.path.isfile(cfg):
-        with open(cfg, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(cfg)
     have = {cfg_value(line)[0] for line in lines}
     added = [f'{key} = "{value}"' for key, value in keys.items() if key not in have]
     os.makedirs(d, exist_ok=True)
     if added:
         write_lines(cfg, lines + added)
         print(f"droiddeck-pad-defaults: RetroArch {core}: the keys its on-screen buttons press ({cfg})")
-    open(marker, "w", encoding="utf-8").close()
+    mark(marker)
 
 
 def retroarch_keys():
@@ -1166,12 +1165,11 @@ def retroarch_n64():
     retroarch_core_keys("Mupen64Plus-Next", RETROARCH_N64_KEYS)
     opt = os.path.join(d, "Mupen64Plus-Next.opt")
     marker = os.path.join(d, ".droiddeck-parallel")
-    if os.path.exists(marker):
+    if os.path.exists(marker) or open_now("retroarch"):
         return
     text = "".join(f'{k} = "{v}"\n' for k, v in N64_PARALLEL.items())
     if not seed(opt, text, "RetroArch N64", "paraLLEl renderer"):
-        with open(opt, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(opt)
         seen = set()
         for i, line in enumerate(lines):
             key = cfg_value(line)[0]
@@ -1181,7 +1179,7 @@ def retroarch_n64():
         lines += [f'{k} = "{v}"' for k, v in N64_PARALLEL.items() if k not in seen]
         write_lines(opt, lines)
         print(f"droiddeck-pad-defaults: RetroArch N64: paraLLEl renderer ({opt})")
-    open(marker, "w").close()
+    mark(marker)
 
 SWITCH_PAD = "engine:sdl,port:0,guid:030000005e0400008e02000010010000,"
 SWITCH_PLAYER1 = {
@@ -1218,12 +1216,11 @@ def azahar_files():
 # still has the keyboard on 3DS A is Azahar's own default.
 def azahar_pad():
     for qt in azahar_files():
-        marker = os.path.join(os.path.dirname(qt), ".droiddeck-pad")
-        if os.path.exists(marker):
+        marker = pad_once(qt, "azahar")
+        if not marker:
             continue
         touch(qt)
-        with open(qt, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(qt)
         span = ini_section(lines, "Controls")
         if not span:
             lines += ["", "[Controls]"]
@@ -1235,7 +1232,7 @@ def azahar_pad():
             index = 1
         prefix = f"profiles\\{index}\\"
         if "engine:keyboard" not in current.get(prefix + "button_a", "engine:keyboard"):
-            open(marker, "w").close()
+            mark(marker)
             continue
         wanted = {prefix + key: f'"{AZAHAR_PAD}{binding}"' for key, binding in AZAHAR_PLAYER1.items()}
         if prefix + "name" not in current:
@@ -1255,10 +1252,8 @@ def azahar_pad():
                 body.append(f"{key}\\default=false")
             body.append(f"{key}={value}")
         lines[span[0]:span[1]] = body + [""]
-        with open(qt + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(lines).rstrip("\n") + "\n")
-        os.replace(qt + ".tmp", qt)
-        open(marker, "w").close()
+        save_lines(qt, lines)
+        mark(marker)
         print(f"droiddeck-pad-defaults: Azahar: Player 1 on the controller ({qt})")
 
 
@@ -1395,7 +1390,7 @@ def ryujinx():
         folders.append(os.path.join(apps, app, "config/Ryujinx"))
     for folder in folders:
         cfg = os.path.join(folder, "Config.json")
-        if not os.path.isfile(cfg):
+        if not os.path.isfile(cfg) or open_now("ryujinx"):
             continue
         try:
             with open(cfg, encoding="utf-8-sig") as f:
@@ -1425,7 +1420,7 @@ def ryujinx():
             f.write("\n")
         os.replace(cfg + ".tmp", cfg)
         if listing:
-            open(listed, "w").close()
+            mark(listed)
         if bound:
             with open(marker, "w", encoding="utf-8") as f:
                 f.write(wanted + "\n")
@@ -1443,7 +1438,7 @@ def ryujinx_player1(data, marker, wanted):
         if not ours or ours == wanted or len(player1) != 1 or player1[0].get("id") != ours:
             return False
     elif any(c.get("backend") != "WindowKeyboard" for c in player1):
-        open(marker, "w").close()
+        mark(marker)
         return False
     data["input_config"] = [c for c in configs if c not in player1] + [dict(RYUJINX_PLAYER1, id=wanted)]
     return True
@@ -1467,6 +1462,10 @@ RMG_DEVICE_NONE = "0"
 RMG_DEVICE_AUTOMATIC = "2"
 
 
+def rmg_files():
+    return config_files(os.path.join(CONFIG, "RMG/mupen64plus.cfg"), "com.github.Rosalie241.RMG", "RMG/mupen64plus.cfg")
+
+
 def rmg_player1():
     lines = ["PluggedIn = True", f"DeviceType = {RMG_DEVICE_AUTOMATIC}", 'DeviceName = "Automatic"', 'DevicePath = ""',
              'DeviceSerial = ""', 'DeviceGuid = ""', "Deadzone = 9", "Sensitivity = 100", "Pak = 0",
@@ -1478,14 +1477,13 @@ def rmg_player1():
 
 
 def rmg():
-    for cfg in config_files(os.path.join(CONFIG, "RMG/mupen64plus.cfg"), "com.github.Rosalie241.RMG", "RMG/mupen64plus.cfg"):
-        marker = os.path.join(os.path.dirname(cfg), ".droiddeck-pad")
-        if os.path.exists(marker):
+    for cfg in rmg_files():
+        marker = pad_once(cfg, "rmg")
+        if not marker:
             continue
         touch(cfg)
         if ini_get(cfg, RMG_PROFILE, "DeviceType") in (None, RMG_DEVICE_NONE):
-            with open(cfg, encoding="utf-8", errors="replace") as f:
-                lines = f.read().splitlines()
+            lines = read_lines(cfg)
             span = ini_section(lines, RMG_PROFILE)
             if span:
                 del lines[span[0] - 1:span[1]]
@@ -1494,7 +1492,7 @@ def rmg():
             lines += ["", f"[{RMG_PROFILE}]", ""] + rmg_player1()
             write_lines(cfg, lines)
             print(f"droiddeck-pad-defaults: RMG: Player 1 on the controller ({cfg})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 # DD_SOC_NAME is SocNames.plainName: "Snapdragon 8 Elite (SM8750)", or the maker and model of a chip it does not name.
@@ -1514,8 +1512,7 @@ def soc_tier():
 
 # Qt writes a setting of Azahar's next to `<key>\default`, which says whether it is the built-in value.
 def qt_set(path, section, key, value, default):
-    with open(path, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+    lines = read_lines(path)
     wanted = {f"{key}\\default": "true" if value == default else "false", key: value}
     span = ini_section(lines, section)
     if span is None:
@@ -1525,9 +1522,7 @@ def qt_set(path, section, key, value, default):
         while body and not body[-1].strip():
             body.pop()
         lines[span[0]:span[1]] = body + [f"{k}={v}" for k, v in wanted.items()] + [""]
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        f.write("\n".join(lines).rstrip("\n") + "\n")
-    os.replace(path + ".tmp", path)
+    save_lines(path, lines)
 
 
 # (high, mid, low) as soc_tier() sorts the chip; docs/development/emulator-setup.md names each key.
@@ -1566,12 +1561,51 @@ def config_files(native, app_id, inside, data=False):
 def touch(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path):
-        open(path, "w").close()
+        mark(path)
 
 
-def once(path, name):
+def mark(marker):
+    open(marker, "w").close()
+
+
+# An emulator writes its settings again when it closes. The desktop's repeating run leaves an open emulator's files for
+# a later pass, or the change would be lost with its marker already set. A session runs this before its program starts.
+def open_now(*needles):
+    if not EVERY or not os.path.isdir(PROC):
+        return False
+    me = str(os.getpid())
+    for pid in os.listdir(PROC):
+        if not pid.isdigit() or pid == me:
+            continue
+        try:
+            with open(os.path.join(PROC, pid, "cmdline"), "rb") as f:
+                words = f.read(4096).replace(b"\0", b" ").decode("utf-8", "replace").lower()
+        except OSError:
+            continue
+        if any(n in words for n in needles):
+            return True
+    return False
+
+
+# KDE's file manager is also called dolphin.
+PROGRAMS = {"dolphin": ("dolphin-emu", "dolphin.appimage"), "rmg": ("rmg",), "ppsspp": ("ppsspp",)}
+
+
+def programs_of(name):
+    key = name.split("-")[0].lower()
+    return PROGRAMS.get(key, (key,))
+
+
+def once(path, name, program=None):
     marker = os.path.join(os.path.dirname(path), f".droiddeck-tuned-{name}")
-    if os.path.exists(marker):
+    if os.path.exists(marker) or open_now(*programs_of(program or name)):
+        return None
+    return marker
+
+
+def pad_once(path, program):
+    marker = os.path.join(os.path.dirname(path), ".droiddeck-pad")
+    if os.path.exists(marker) or open_now(*programs_of(program)):
         return None
     return marker
 
@@ -1584,8 +1618,7 @@ def qt_gamedirs(path, section, specials, folder):
     size = ini_get(path, section, "Paths\\gamedirs\\size")
     if size not in (None, "0"):
         return False
-    with open(path, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+    lines = read_lines(path)
     entries = []
     for i, p in enumerate(specials + [folder], start=1):
         entries += [f"Paths\\gamedirs\\{i}\\deep_scan={'true' if p == folder else 'false'}",
@@ -1599,9 +1632,7 @@ def qt_gamedirs(path, section, specials, folder):
         while body and not body[-1].strip():
             body.pop()
         lines[span[0]:span[1]] = body + entries + [""]
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        f.write("\n".join(lines).rstrip("\n") + "\n")
-    os.replace(path + ".tmp", path)
+    save_lines(path, lines)
     return True
 
 
@@ -1625,38 +1656,28 @@ def duckstation_ini():
     return legacy if not os.path.isfile(ini) and os.path.isfile(legacy) else ini
 
 
+# The startup update check opens a dialog over the game that the pad cannot close; the AppImage comes from DroidDeck's
+# package list. The AppImage also asks at every start whether to add a launcher shortcut, over the game, until
+# "Don't ask again" is ticked (qthost.cpp CheckDesktopFile).
+def duckstation_settings():
+    return (
+        ("duckstation", "GPU", "ResolutionScale", tuned("duckstation_scale"), "1", f"{tuned('duckstation_scale')}x resolution for {soc_tier()} tier"),
+        ("duckstation-updates", "AutoUpdater", "CheckAtStartup", "false", "true", "no update check at startup"),
+        ("duckstation-shortcut", "Main", "NoDesktopFile", "true", "false", "no launcher shortcut question"),
+    )
+
+
 def tuning_duckstation():
     ini = duckstation_ini()
-    marker = once(ini, "duckstation") if os.path.isfile(ini) else None
-    if not marker:
+    if not os.path.isfile(ini):
         return
-    if tune_ini(ini, "GPU", "ResolutionScale", tuned("duckstation_scale"), "1"):
-        print(f"droiddeck-pad-defaults: DuckStation: {tuned('duckstation_scale')}x resolution for {soc_tier()} tier ({ini})")
-    open(marker, "w").close()
-
-
-# DuckStation's startup update check opens a dialog over the game that the pad cannot close; the AppImage
-# comes from DroidDeck's package list.
-def duckstation_updates():
-    ini = duckstation_ini()
-    marker = once(ini, "duckstation-updates") if os.path.isfile(ini) else None
-    if not marker:
-        return
-    if tune_ini(ini, "AutoUpdater", "CheckAtStartup", "false", "true"):
-        print(f"droiddeck-pad-defaults: DuckStation: no update check at startup ({ini})")
-    open(marker, "w").close()
-
-
-# DuckStation's AppImage asks at every start whether to add a launcher shortcut, over the game, until "Don't ask again"
-# is ticked (qthost.cpp CheckDesktopFile).
-def duckstation_shortcut_prompt():
-    ini = duckstation_ini()
-    marker = once(ini, "duckstation-shortcut") if os.path.isfile(ini) else None
-    if not marker:
-        return
-    if tune_ini(ini, "Main", "NoDesktopFile", "true", "false"):
-        print(f"droiddeck-pad-defaults: DuckStation: no launcher shortcut question ({ini})")
-    open(marker, "w").close()
+    for name, section, key, value, default, what in duckstation_settings():
+        marker = once(ini, name)
+        if not marker:
+            continue
+        if tune_ini(ini, section, key, value, default):
+            print(f"droiddeck-pad-defaults: DuckStation: {what} ({ini})")
+        mark(marker)
 
 
 def tuning_armsx2():
@@ -1666,7 +1687,7 @@ def tuning_armsx2():
         return
     if tune_ini(ini, "EmuCore/GS", "upscale_multiplier", tuned("armsx2_upscale"), "1", "1.0", "1.000000"):
         print(f"droiddeck-pad-defaults: ARMSX2: {tuned('armsx2_upscale')}x upscale for {soc_tier()} tier ({ini})")
-    open(marker, "w").close()
+    mark(marker)
 
 
 def tuning_dolphin():
@@ -1680,7 +1701,7 @@ def tuning_dolphin():
     tune_ini(gfx, "Settings", "InternalResolution", tuned("dolphin_resolution"), "1")
     tune_ini(gfx, "Settings", "ShaderCompilationMode", tuned("dolphin_shaders"), "0")
     print(f"droiddeck-pad-defaults: Dolphin: {tuned('dolphin_resolution')}x resolution, shader mode {tuned('dolphin_shaders')} for {soc_tier()} tier ({gfx})")
-    open(marker, "w").close()
+    mark(marker)
 
 
 BOM = "\ufeff"
@@ -1695,6 +1716,14 @@ def write_text(path, text):
     with open(path + ".tmp", "w", encoding="utf-8") as f:
         f.write(text)
     os.replace(path + ".tmp", path)
+
+
+def read_lines(path):
+    return read_text(path).splitlines()
+
+
+def save_lines(path, lines):
+    write_text(path, "\n".join(lines).rstrip("\n") + "\n")
 
 
 # PPSSPP starts its files with a byte order mark, which the ini functions take for part of the first section's name.
@@ -1726,11 +1755,11 @@ def tuning_ppsspp():
             if marked:
                 put_mark(ini)
         print(f"droiddeck-pad-defaults: PPSSPP: games from {games}, Vulkan, {tuned('ppsspp_resolution')}x for {soc_tier()} tier ({ini})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 def tuning_azahar():
-    for qt in config_files(os.path.join(CONFIG, "azahar-emu/qt-config.ini"), AZAHAR_FLATPAK, "azahar-emu/qt-config.ini"):
+    for qt in azahar_files():
         marker = once(qt, "azahar")
         if not marker:
             continue
@@ -1741,7 +1770,7 @@ def tuning_azahar():
         tune_qt(qt, "Renderer", "async_shader_compilation", "true", "false")
         tune_qt(qt, "Renderer", "resolution_factor", tuned("azahar_resolution"), "1")
         print(f"droiddeck-pad-defaults: Azahar: games from {games}, Vulkan, {tuned('azahar_resolution')}x for {soc_tier()} tier ({qt})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 # With no screenshot folder set, Azahar 2126.2 writes the picture to "/<title>_<time>.png" and fails without a word.
@@ -1756,7 +1785,7 @@ def azahar_screenshots():
         touch(qt)
         if tune_qt(qt, "UI", "Paths\\screenshotPath", shots, ""):
             print(f"droiddeck-pad-defaults: Azahar: screenshots go to {shots} ({qt})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 SWITCH_FORKS = (("eden", "dev.eden_emu.eden"), ("citron", None), ("sudachi", None), ("suyu", None), ("yuzu", None))
@@ -1777,7 +1806,7 @@ def tuning_switch_forks():
             tune_qt(qt, "Renderer", "use_asynchronous_shaders", "true", "false")
             tune_qt(qt, "Renderer", "resolution_setup", tuned("eden_resolution"), "3")
             print(f"droiddeck-pad-defaults: {name}: games from {games}, asynchronous shaders, resolution {tuned('eden_resolution')} for {soc_tier()} tier ({qt})")
-            open(marker, "w").close()
+            mark(marker)
 
 
 def tuning_flycast():
@@ -1792,11 +1821,11 @@ def tuning_flycast():
         tune_ini(cfg, "config", "pvr.rend", "4", "0")
         tune_ini(cfg, "config", "rend.Resolution", tuned("flycast_resolution"), "480")
         print(f"droiddeck-pad-defaults: Flycast: games from {games}, Vulkan, {tuned('flycast_resolution')}p for {soc_tier()} tier ({cfg})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 def tuning_rmg():
-    for cfg in config_files(os.path.join(CONFIG, "RMG/mupen64plus.cfg"), "com.github.Rosalie241.RMG", "RMG/mupen64plus.cfg"):
+    for cfg in rmg_files():
         marker = once(cfg, "rmg")
         if not marker:
             continue
@@ -1805,7 +1834,7 @@ def tuning_rmg():
         if tune_ini(cfg, "Rosalie's Mupen GUI RomBrowser", "Directory", f'"{games}"', ""):
             tune_ini(cfg, "Rosalie's Mupen GUI RomBrowser", "Recursive", "True")
             print(f"droiddeck-pad-defaults: RMG: games from {games} ({cfg})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 def xemu_bios(folder):
@@ -1817,40 +1846,52 @@ def xemu_bios(folder):
     for n in names:
         low = n.lower()
         p = os.path.join(folder, n)
+        if not n.isprintable() or not os.path.isfile(p):
+            continue
         if low.startswith("mcpx") and low.endswith(".bin"):
             found.setdefault("bootrom_path", p)
         elif low.endswith(".qcow2"):
             found.setdefault("hdd_path", p)
-        elif low.endswith(".bin") and os.path.isfile(p) and os.path.getsize(p) in (262144, 1048576):
+        elif low.endswith(".bin") and os.path.getsize(p) in (262144, 1048576):
             found.setdefault("flashrom_path", p)
     return found
 
 
+def toml_text(value):
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] == "'":
+        return value[1:-1]
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        return re.sub(r"\\(.)", r"\1", value[1:-1])
+    return value
+
+
+def xemu_tomls():
+    return config_files(os.path.join(HOME, ".local/share/xemu/xemu/xemu.toml"), "app.xemu.xemu", "xemu/xemu/xemu.toml", data=True)
+
+
 def tuning_xemu():
-    for toml in config_files(os.path.join(HOME, ".local/share/xemu/xemu/xemu.toml"), "app.xemu.xemu", "xemu/xemu/xemu.toml", data=True):
+    for toml in xemu_tomls():
         marker = once(toml, "xemu")
         if not marker:
             continue
         touch(toml)
         games = system_folder(("xbox",), "xbox")
-        with open(toml, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(toml)
         def put(table, key, value):
             if toml_get(lines, table, key) is None:
                 toml_set(lines, table, key, value)
-        put("general", "games_dir", f'"{games}"')
+        put("general", "games_dir", toml_str(games))
         put("general", "show_welcome", "false")
         put("display", "renderer", '"VULKAN"')
         put("display.quality", "surface_scale", tuned("xemu_scale"))
         files = xemu_bios(bios_folder(games))
         for key, path in files.items():
-            put("sys.files", key, f'"{path}"')
-        with open(toml + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(lines).rstrip("\n") + "\n")
-        os.replace(toml + ".tmp", toml)
+            put("sys.files", key, toml_str(path))
+        save_lines(toml, lines)
         print(f"droiddeck-pad-defaults: xemu: games from {games}, Vulkan, {tuned('xemu_scale')}x for {soc_tier()} tier"
               + (f", {', '.join(sorted(files))} from the BIOS folder" if files else "") + f" ({toml})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 def tuning_rpcs3():
@@ -1866,17 +1907,14 @@ def tuning_rpcs3_in(d):
     if not marker:
         return
     scale = tuned("rpcs3_scale")
-    with open(cfg, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+    lines = read_lines(cfg)
     if not any(l.strip().startswith("Resolution Scale:") for l in lines) and scale != "100":
         at = next((i for i, l in enumerate(lines) if l.rstrip() == "Video:"), None)
         if at is None:
             lines += ["Video:", f"  Resolution Scale: {scale}"]
         else:
             lines.insert(at + 1, f"  Resolution Scale: {scale}")
-        with open(cfg + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(lines).rstrip("\n") + "\n")
-        os.replace(cfg + ".tmp", cfg)
+        save_lines(cfg, lines)
         print(f"droiddeck-pad-defaults: RPCS3: {scale}% resolution for {soc_tier()} tier ({cfg})")
     vfs = os.path.join(d, "vfs.yml")
     if not os.path.exists(vfs):
@@ -1884,7 +1922,7 @@ def tuning_rpcs3_in(d):
         with open(vfs, "w", encoding="utf-8") as f:
             f.write(f"/games/: {games}/\n")
         print(f"droiddeck-pad-defaults: RPCS3: games from {games} ({vfs})")
-    open(marker, "w").close()
+    mark(marker)
 
 
 # RPCS3's LLVM memory manager (Utilities/JITLLVM.cpp) reserves each block at a hint from 512 GB up and retries until the
@@ -1904,8 +1942,7 @@ def rpcs3_decoders():
         marker = once(cfg, "rpcs3-decoders") if os.path.isfile(cfg) else None
         if not marker:
             continue
-        with open(cfg, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(cfg)
         at = next((i for i, l in enumerate(lines) if l.rstrip() == "Core:"), None)
         if at is None:
             lines += ["Core:"]
@@ -1923,27 +1960,24 @@ def rpcs3_decoders():
                 continue
             changed.append(f"{key} {value}")
         if changed:
-            with open(cfg + ".tmp", "w", encoding="utf-8") as f:
-                f.write("\n".join(lines).rstrip("\n") + "\n")
-            os.replace(cfg + ".tmp", cfg)
+            save_lines(cfg, lines)
             print(f"droiddeck-pad-defaults: RPCS3: {', '.join(changed)} for a 39-bit address space ({cfg})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 def tuning():
-    run_steps(tuning_duckstation, duckstation_updates, duckstation_shortcut_prompt, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, azahar_screenshots, tuning_switch_forks,
+    run_steps(tuning_duckstation, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, azahar_screenshots, tuning_switch_forks,
                  tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3, rpcs3_decoders)
 
 
-def keys_once(path):
-    return once(path, "hotkeys") if os.path.isfile(path) else None
+def keys_once(path, program):
+    return once(path, "hotkeys", program) if os.path.isfile(path) else None
 
 
 def bind_free(path, section, wanted, what):
-    with open(path, encoding="utf-8", errors="replace") as f:
-        text = f.read()
-    mark = BOM if text.startswith(BOM) else ""
-    lines = text[len(mark):].splitlines()
+    text = read_text(path)
+    bom = BOM if text.startswith(BOM) else ""
+    lines = text[len(bom):].splitlines()
     span = ini_section(lines, section)
     pairs = [tuple(x.strip() for x in l.split("=", 1)) for l in (lines[span[0]:span[1]] if span else ()) if "=" in l]
     bound = {k for k, v in pairs if v}
@@ -1967,9 +2001,7 @@ def bind_free(path, section, wanted, what):
         else:
             lines.insert(end, f"{k} = {v}")
             end += 1
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        f.write(mark + "\n".join(lines) + "\n")
-    os.replace(path + ".tmp", path)
+    write_text(path, bom + "\n".join(lines) + "\n")
     print(f"droiddeck-pad-defaults: {what}: keys for {', '.join(done)} ({path})")
 
 
@@ -1981,18 +2013,18 @@ ARMSX2_KEYS = (("SaveStateToSlot", "Keyboard/F1"), ("LoadStateFromSlot", "Keyboa
 
 def keys_duckstation():
     ini = duckstation_ini()
-    marker = keys_once(ini)
+    marker = keys_once(ini, "duckstation")
     if marker:
         bind_free(ini, "Hotkeys", DUCKSTATION_KEYS, "DuckStation")
-        open(marker, "w").close()
+        mark(marker)
 
 
 def keys_armsx2():
     ini = os.path.join(CONFIG, "ARMSX2/inis/PCSX2.ini")
-    marker = keys_once(ini)
+    marker = keys_once(ini, "armsx2")
     if marker:
         bind_free(ini, "Hotkeys", ARMSX2_KEYS, "ARMSX2")
-        open(marker, "w").close()
+        mark(marker)
 
 
 MELONDS_KEYS = "Instance0.Keyboard"
@@ -2001,20 +2033,17 @@ MELONDS_FAST_FORWARD = "32"
 
 def keys_melonds():
     path = os.path.join(CONFIG, "melonDS/melonDS.toml")
-    marker = keys_once(path)
+    marker = keys_once(path, "melonds")
     if not marker:
         return
-    with open(path, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+    lines = read_lines(path)
     span = ini_section(lines, MELONDS_KEYS)
     held = {l.split("=", 1)[1].strip() for l in (lines[span[0]:span[1]] if span else ()) if "=" in l}
     if toml_get(lines, MELONDS_KEYS, "HK_FastForward") in (None, "-1") and MELONDS_FAST_FORWARD not in held:
         toml_set(lines, MELONDS_KEYS, "HK_FastForward", MELONDS_FAST_FORWARD)
-        with open(path + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(lines).rstrip("\n") + "\n")
-        os.replace(path + ".tmp", path)
+        save_lines(path, lines)
         print(f"droiddeck-pad-defaults: melonDS: Space holds fast forward ({path})")
-    open(marker, "w").close()
+    mark(marker)
 
 
 SIMPLE64_FLATPAK = "io.github.simple64.simple64"
@@ -2028,12 +2057,11 @@ def keys_simple64():
             seed(cfg, "[CoreEvents]\n\nVersion = 1\n" + "".join(f"{k} = {v}\n" for k, _, v in SIMPLE64_KEYS),
                  "simple64", "F3 takes a screenshot, F4 toggles the speed limit")
             continue
-        marker = keys_once(cfg)
+        marker = keys_once(cfg, "simple64")
         if not marker:
             continue
         held = set()
-        with open(cfg, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(cfg)
         span = ini_section(lines, "CoreEvents")
         for l in lines[span[0]:span[1]] if span else ():
             if l.startswith("Kbd Mapping") and "=" in l:
@@ -2044,7 +2072,7 @@ def keys_simple64():
                 ini_set(cfg, "CoreEvents", k, v)
         if done:
             print(f"droiddeck-pad-defaults: simple64: F3 takes a screenshot, F4 toggles the speed limit ({cfg})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 PPSSPP_FLATPAK = "org.ppsspp.PPSSPP"
@@ -2055,13 +2083,12 @@ PPSSPP_KEYS = (("Save State", "1-132"), ("Load State", "1-134"), ("Fast-forward"
 def keys_ppsspp():
     for ini in config_files(os.path.join(CONFIG, "ppsspp/PSP/SYSTEM/controls.ini"), PPSSPP_FLATPAK, "ppsspp/PSP/SYSTEM/controls.ini"):
         seed(ini, PPSSPP_CONTROLS, "PPSSPP")
-        marker = keys_once(ini)
+        marker = keys_once(ini, "ppsspp")
         if marker:
-            with open(ini, encoding="utf-8", errors="replace") as f:
-                mapped = ini_section(f.read().removeprefix(BOM).splitlines(), "ControlMapping")
+            mapped = ini_section(read_text(ini).removeprefix(BOM).splitlines(), "ControlMapping")
             if mapped:
                 bind_free(ini, "ControlMapping", PPSSPP_KEYS, "PPSSPP")
-            open(marker, "w").close()
+            mark(marker)
 
 
 FLYCAST_FLATPAK = "org.flycast.Flycast"
@@ -2121,11 +2148,11 @@ def keys_flycast():
             binds = "".join(f"bind{i} = {code}:{name}\n" for i, (code, name) in enumerate(FLYCAST_KEYBOARD + FLYCAST_KEYS))
             seed(cfg, "[digital]\n" + binds + "\n[emulator]\ndead_zone = 10\nmapping_name = Keyboard\nrumble_power = 100\n"
                  f"saturation = 100\nversion = {FLYCAST_FILE_VERSION}\n", "Flycast", "its keyboard keys, F2 saves a state, F4 loads it")
-            marker = keys_once(cfg)
+            marker = keys_once(cfg, "flycast")
             if marker:
-                open(marker, "w").close()
+                mark(marker)
             continue
-        marker = keys_once(cfg)
+        marker = keys_once(cfg, "flycast")
         if not marker:
             continue
         try:
@@ -2133,8 +2160,7 @@ def keys_flycast():
         except ValueError:
             version = 0
         if version >= 3:
-            with open(cfg, encoding="utf-8", errors="replace") as f:
-                lines = f.read().splitlines()
+            lines = read_lines(cfg)
             span = ini_section(lines, "digital")
             pairs = [l.split("=", 1)[1].strip().split(":", 1) for l in (lines[span[0]:span[1]] if span else ()) if "=" in l and ":" in l]
             codes, names = {p[0] for p in pairs}, {p[1] for p in pairs}
@@ -2149,7 +2175,7 @@ def keys_flycast():
                     done.append(name)
             if done:
                 print(f"droiddeck-pad-defaults: Flycast: F2 saves a state, F4 loads it ({cfg})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 DOLPHIN_SAVE = "Save State/Save State Slot 1"
@@ -2160,15 +2186,14 @@ DOLPHIN_SAVE_KEY = "Insert"
 # Dolphin polls its keys: Shift and F1 pressed in the same instant also fire plain F1, which loads the state.
 def keys_dolphin():
     ini = os.path.join(CONFIG, "dolphin-emu/Hotkeys.ini")
-    marker = keys_once(ini)
+    marker = keys_once(ini, "dolphin")
     if not marker:
         return
-    with open(ini, encoding="utf-8", errors="replace") as f:
-        held = any(DOLPHIN_SAVE_KEY in l.split("=", 1)[1] for l in f.read().splitlines() if "=" in l)
+    held = any(DOLPHIN_SAVE_KEY in l.split("=", 1)[1] for l in read_lines(ini) if "=" in l)
     if ini_get(ini, "Hotkeys", DOLPHIN_SAVE) in (None, "", DOLPHIN_SAVE_DEFAULT) and not held:
         ini_set(ini, "Hotkeys", DOLPHIN_SAVE, f"{DOLPHIN_SAVE_DEFAULT} | {DOLPHIN_SAVE_KEY}")
         print(f"droiddeck-pad-defaults: Dolphin: Insert saves a state ({ini})")
-    open(marker, "w").close()
+    mark(marker)
 
 
 XEMU_SHORTCUTS = "general.snapshots.shortcuts"
@@ -2178,12 +2203,11 @@ XEMU_SNAPSHOT = "'quick'"
 # xemu's F5 loads and Shift+F5 saves only the snapshot named here. With no folder named, a screenshot goes to xemu's
 # working folder, which a Flatpak run throws away.
 def keys_xemu():
-    for toml in config_files(os.path.join(HOME, ".local/share/xemu/xemu/xemu.toml"), "app.xemu.xemu", "xemu/xemu/xemu.toml", data=True):
-        marker = keys_once(toml)
+    for toml in xemu_tomls():
+        marker = keys_once(toml, "xemu")
         if not marker:
             continue
-        with open(toml, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(toml)
         done = []
         if toml_get(lines, "general", "screenshot_dir") in (None, "''", '""'):
             shots = os.path.join(os.path.dirname(toml), "screenshots")
@@ -2194,11 +2218,9 @@ def keys_xemu():
             toml_set(lines, XEMU_SHORTCUTS, "f5", XEMU_SNAPSHOT)
             done.append(f"F5 loads and Shift+F5 saves the snapshot {XEMU_SNAPSHOT}")
         if done:
-            with open(toml + ".tmp", "w", encoding="utf-8") as f:
-                f.write("\n".join(lines).rstrip("\n") + "\n")
-            os.replace(toml + ".tmp", toml)
+            save_lines(toml, lines)
             print(f"droiddeck-pad-defaults: xemu: {', '.join(done)} ({toml})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 # Qt writes a shortcut's group and name with spaces as %20. Azahar 2126.2's defaults leave Quick Save, Quick Load and Toggle
@@ -2213,11 +2235,10 @@ AZAHAR_DEFAULT_KEYS = {"Capture%20Screenshot": "Ctrl+P", "Continue/Pause%20Emula
 
 def keys_azahar():
     for qt in azahar_files():
-        marker = keys_once(qt)
+        marker = keys_once(qt, "azahar")
         if not marker:
             continue
-        with open(qt, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(qt)
         span = ini_section(lines, "UI")
         current = {l.split("=", 1)[0].strip(): l.split("=", 1)[1].strip() for l in (lines[span[0]:span[1]] if span else ()) if "=" in l}
 
@@ -2237,7 +2258,7 @@ def keys_azahar():
                 done.append(action.replace("%20", " "))
         if done:
             print(f"droiddeck-pad-defaults: Azahar: keys for {', '.join(done)} ({qt})")
-        open(marker, "w").close()
+        mark(marker)
 
 
 # The keys DroidDeck's console presets press (tools/console-presets/generate.py), bound once per settings file where the
@@ -2247,6 +2268,21 @@ def hotkeys():
 
 
 BIOS_NAMES = ("bios", "firmware")
+# The ROMs folder is shared storage: a file there is copied into the app's own space only up to the size its kind has.
+FILE_LIMIT = 64 << 20
+FIRMWARE_FILES = 1024
+FIRMWARE_LIMIT = 2 << 30
+
+
+def put_files(pairs, what):
+    done = []
+    for name, src, target in pairs:
+        try:
+            if src and put_file(src, target):
+                done.append(name)
+        except OSError as e:
+            print(f"droiddeck-pad-defaults: {what}: {name} not copied: {e}")
+    return done
 
 
 def held_folders(names):
@@ -2283,10 +2319,12 @@ def same_file(a, b):
 
 # The BIOS folder's file goes in when the emulator has none and again when that file changes. A copy the user changed in
 # the emulator's own folder since stays theirs.
-def put_file(src, target):
+def put_file(src, target, limit=None):
     folder, name = os.path.split(target)
     marker = os.path.join(HOME, ".cache/droiddeck-bios-sources", hashlib.sha1(target.encode()).hexdigest())
     st = os.stat(src)
+    if st.st_size > (limit or FILE_LIMIT):
+        raise OSError(f"{src} is larger than any file of its kind")
     stamp = f"{st.st_size}:{st.st_mtime_ns}"
     seen = read_text(marker).strip() if os.path.isfile(marker) else None
     same = same_file(src, target)
@@ -2324,7 +2362,7 @@ def firmware_zip(held):
             with zipfile.ZipFile(z) as f:
                 if any(nca_name(n) for n in f.namelist()):
                     return z
-        except (OSError, zipfile.BadZipFile):
+        except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError):
             continue
     return None
 
@@ -2337,7 +2375,7 @@ def unpack_firmware(zip_path, target, split):
     parent = os.path.dirname(target)
     temp = os.path.join(parent, "." + os.path.basename(target) + ".droiddeck")
     shutil.rmtree(temp, ignore_errors=True)
-    count = 0
+    count = size = 0
     try:
         with zipfile.ZipFile(zip_path) as z:
             for info in z.infolist():
@@ -2346,6 +2384,9 @@ def unpack_firmware(zip_path, target, split):
                 name = nca_name(info.filename)
                 if not name:
                     continue
+                size += info.file_size
+                if count >= FIRMWARE_FILES or size > FIRMWARE_LIMIT:
+                    raise OSError("more than a firmware holds")
                 out = os.path.join(temp, re.sub(r"(?i)\.cnmt", "", name), "00") if split else os.path.join(temp, name)
                 if os.path.exists(out):
                     continue
@@ -2387,11 +2428,11 @@ def switch_files():
         return
     zip_path = firmware_zip(held)
     for name, keys, firmware, split in switch_targets():
-        done = [k for k in SWITCH_KEYS if held_file(held, k) and put_file(held_file(held, k), os.path.join(keys, k))]
-        if zip_path and launching(name) and SWITCH_KEYS[0] in done + [k for k in SWITCH_KEYS if os.path.isfile(os.path.join(keys, k))]:
+        done = put_files(((k, held_file(held, k), os.path.join(keys, k)) for k in SWITCH_KEYS), name)
+        if zip_path and launching(name) and not open_now(name.lower()) and SWITCH_KEYS[0] in done + [k for k in SWITCH_KEYS if os.path.isfile(os.path.join(keys, k))]:
             try:
                 count = unpack_firmware(zip_path, firmware, split)
-            except (OSError, zipfile.BadZipFile, zlib.error) as e:
+            except (OSError, zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, EOFError) as e:
                 count = 0
                 print(f"droiddeck-pad-defaults: {name}: firmware not unpacked from {zip_path}: {e}")
             if count:
@@ -2403,7 +2444,7 @@ def switch_files():
 def cemu_keys():
     src = held_file(held_folders(("wiiu", "wii u")), "keys.txt")
     target = os.path.join(HOME, ".local/share/Cemu/keys.txt")
-    if src and os.path.isdir(os.path.dirname(target)) and put_file(src, target):
+    if os.path.isdir(os.path.dirname(target)) and put_files((("keys.txt", src, target),), "Cemu"):
         print(f"droiddeck-pad-defaults: Cemu: keys.txt from the BIOS folder ({target})")
 
 
@@ -2430,13 +2471,28 @@ def md5_of(path):
     return h.hexdigest()
 
 
+sums_seen = {}
+
+
+# The desktop's repeating run reads a file again only when it changed.
+def sum_of(path):
+    st = os.stat(path)
+    stamp = (st.st_size, st.st_mtime_ns)
+    if sums_seen.get(path, (None, None))[0] != stamp:
+        sums_seen[path] = (stamp, md5_of(path))
+    return sums_seen[path][1]
+
+
 def held_by_sum(held):
     sums = {}
     for d in held:
         for name in sorted(os.listdir(d)):
             p = os.path.join(d, name)
-            if os.path.isfile(p) and os.path.getsize(p) <= 4 << 20:
-                sums.setdefault(md5_of(p), p)
+            try:
+                if os.path.isfile(p) and os.path.getsize(p) <= 4 << 20:
+                    sums.setdefault(sum_of(p), p)
+            except OSError as e:
+                print(f"droiddeck-pad-defaults: RetroArch: {p} not read: {e}")
     return sums
 
 
@@ -2446,23 +2502,20 @@ def retroarch_bios():
         return
     for folders, names in RETROARCH_BIOS.items():
         held = held_folders(folders)
-        done = [n for n in names if held_file(held, n) and put_file(held_file(held, n), os.path.join(system, n))]
+        done = put_files(((n, held_file(held, n), os.path.join(system, n)) for n in names), "RetroArch")
         if done:
             print(f"droiddeck-pad-defaults: RetroArch: {', '.join(done)} from the BIOS folder ({system})")
     for folders, wanted in RETROARCH_BIOS_SUMS.items():
         held = held_folders(folders)
         sums = held_by_sum(held) if held else {}
-        done = []
-        for target, accepted in wanted:
-            src = next((sums[s] for s in accepted if s in sums), None) or held_file(held, target)
-            if src and put_file(src, os.path.join(system, target)):
-                done.append(target)
+        done = put_files(((target, next((sums[s] for s in accepted if s in sums), None) or held_file(held, target),
+                           os.path.join(system, target)) for target, accepted in wanted), "RetroArch")
         if done:
             print(f"droiddeck-pad-defaults: RetroArch: {', '.join(done)} from the BIOS folder ({system})")
 
 
 def xemu_files():
-    tomls = config_files(os.path.join(HOME, ".local/share/xemu/xemu/xemu.toml"), "app.xemu.xemu", "xemu/xemu/xemu.toml", data=True)
+    tomls = xemu_tomls()
     files = xemu_bios(bios_folder(system_folder(("xbox",), "xbox"))) if tomls else {}
     if not files:
         return
@@ -2470,10 +2523,10 @@ def xemu_files():
         touch(toml)
         done = []
         for key, path in sorted(files.items()):
-            current = (toml_file_get(toml, "sys.files", key) or "").strip().strip("'\"")
+            current = toml_text(toml_file_get(toml, "sys.files", key) or "")
             if current == path or (current and os.path.isfile(current)):
                 continue
-            toml_file_set(toml, "sys.files", key, f'"{path}"')
+            toml_file_set(toml, "sys.files", key, toml_str(path))
             done.append(key)
         if done:
             print(f"droiddeck-pad-defaults: xemu: {', '.join(done)} from the BIOS folder ({toml})")
@@ -2482,6 +2535,22 @@ def xemu_files():
 RPCS3_PROGRAM = "/opt/appimages/rpcs3.AppImage"
 RPCS3_FIRMWARE = "PS3UPDAT.PUP"
 APPIMAGE_EXEC = "/usr/local/bin/droiddeck-appimage-exec"
+RPCS3_FIRMWARE_SECONDS = 600
+
+
+# An AppImage's program is a grandchild: stopping only the launcher would leave it writing while the game starts.
+def run_group(command, seconds):
+    child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+    try:
+        return child.wait(timeout=seconds)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(child.pid, 9)
+        except OSError:
+            child.kill()
+        child.wait()
+        raise
 
 
 def rpcs3_firmware():
@@ -2500,13 +2569,13 @@ def rpcs3_firmware():
             if f.read().strip() == tried:
                 return
     os.makedirs(d, exist_ok=True)
+    # An AppImage does not start by itself in the guest.
+    launcher = [APPIMAGE_EXEC] if os.path.isfile(APPIMAGE_EXEC) else []
     try:
-        # An AppImage does not start by itself in the guest.
-        launcher = [APPIMAGE_EXEC] if os.path.isfile(APPIMAGE_EXEC) else []
-        subprocess.run(launcher + [RPCS3_PROGRAM, "--headless", "--installfw", pup], stdin=subprocess.DEVNULL,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+        run_group(launcher + [RPCS3_PROGRAM, "--headless", "--installfw", pup], RPCS3_FIRMWARE_SECONDS)
     except (OSError, subprocess.TimeoutExpired) as e:
-        print(f"droiddeck-pad-defaults: RPCS3: firmware install: {e}")
+        print(f"droiddeck-pad-defaults: RPCS3: firmware install did not finish, to be tried again: {e}")
+        return
     with open(marker, "w", encoding="utf-8") as f:
         f.write(tried)
     result = "installed" if os.path.isfile(installed) else "not installed, RPCS3 refused it"
@@ -2523,8 +2592,7 @@ FLATPAK_HOLDS = {
 def flatpak_version(app_id):
     folder = os.path.join(HOME, ".local/share/flatpak/app", app_id, "current/active/files/share/metainfo")
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
-        with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as f:
-            found = re.search(r'<release\s[^>]*version="([^"]+)"', f.read())
+        found = re.search(r'<release\s[^>]*version="([^"]+)"', read_text(os.path.join(folder, name)))
         if found:
             return found.group(1)
     return None
@@ -2587,16 +2655,15 @@ def chosen(path, name, current, wanted, default, put, what, programs=()):
 
 
 def cfg_get(path, key):
-    with open(path, encoding="utf-8", errors="replace") as f:
-        for l in f.read().splitlines():
-            if "=" in l and l.split("=", 1)[0].strip() == key:
-                return l.split("=", 1)[1].strip().strip('"')
+    for line in read_lines(path):
+        name, value = cfg_value(line)
+        if name == key and value is not None:
+            return value
     return None
 
 
 def cfg_set(path, key, value):
-    with open(path, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+    lines = read_lines(path)
     wanted = f'{key} = "{value}"'
     for i, l in enumerate(lines):
         if "=" in l and l.split("=", 1)[0].strip() == key:
@@ -2622,17 +2689,13 @@ def game_controls():
 
 
 def toml_file_get(path, table, key):
-    with open(path, encoding="utf-8", errors="replace") as f:
-        return toml_get(f.read().splitlines(), table, key)
+    return toml_get(read_lines(path), table, key)
 
 
 def toml_file_set(path, table, key, value):
-    with open(path, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+    lines = read_lines(path)
     toml_set(lines, table, key, value)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        f.write("\n".join(lines).rstrip("\n") + "\n")
-    os.replace(path + ".tmp", path)
+    save_lines(path, lines)
 
 
 def wanted_env(name, allowed):
@@ -2673,8 +2736,7 @@ def game_screen():
         ):
             chosen(toml, f"screen-{key}", toml_file_get(toml, "Instance0.Window0", key), wanted_env(env, allowed), default,
                    lambda v, k=key: toml_file_set(toml, "Instance0.Window0", k, v), what, ("melonDS",))
-    for qt in (os.path.join(CONFIG, "azahar-emu/qt-config.ini"),
-               os.path.join(HOME, ".var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini")):
+    for qt in azahar_files():
         if not os.path.isfile(qt):
             continue
         layout = wanted_env("DROIDDECK_3DS_LAYOUT", ("0", "1", "2", "3", "5", "6"))

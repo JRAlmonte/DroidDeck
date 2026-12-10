@@ -60,17 +60,21 @@ system's `bios` or `firmware` folder (in any capitals):
 - xemu's flash ROM, MCPX boot ROM and hard disk are not copied: `xemu.toml` is pointed at them in `ROMs/xbox/bios`.
 - `PS3UPDAT.PUP` from `ROMs/ps3/bios` into DroidDeck's RPCS3 while it has no firmware, with RPCS3's own
   `--headless --installfw` (about 15 seconds). A Run launch does this only when RPCS3 is the program being started
-  (`--launch`), so no other game waits for it. A file RPCS3 refused is not tried again until it changes.
+  (`--launch`), so no other game waits for it. A file RPCS3 refused is not tried again until it changes; an install
+  that did not finish (10 minutes, after which RPCS3 and its children are stopped) is tried at the next launch.
 
 A file is copied when the emulator has none, and again when the BIOS folder's file changes. One the emulator already
 had, or one changed in the emulator's folder since, is kept (`put_file`; what was copied is recorded under
-`~/.cache/droiddeck-bios-sources`).
+`~/.cache/droiddeck-bios-sources`). The ROMs folder is shared storage, so a key or BIOS file over 64 MB is not copied
+and a firmware zip is unpacked only up to 1024 files and 2 GB; one file that cannot be read or copied does not stop
+the others. A name xemu's settings cannot hold on one line is passed over, and the rest are written escaped.
 
 An emulator's page lists what it needs (`EmulatorFiles`): in the emulator, found in the BIOS folder, or where to put it.
 DuckStation and ARMSX2 read their BIOS straight from `ROMs/psx/bios` and `ROMs/ps2/bios` and count any file of a BIOS's
 size; FBNeo looks for `neogeo.zip` beside the games. A missing file has **Find on phone**, which copies the picked file
-into that folder, renamed to the first name the emulator reads unless it already has one of them. A file too large for the need, or of the wrong size for a BIOS
-known by its size, is refused. DroidDeck ships none of these files, and
+into that folder, renamed to the first name the emulator reads unless it already has one of them. A file too large for the need, of the wrong size for a BIOS
+known by its size, or of another kind (keys are text, firmware and `neogeo.zip` are zips, a PS3 update starts with
+`SCEUF`, xemu's disk is a qcow2) is refused. One copy runs at a time, and a part file a cut-off copy left goes with the next. DroidDeck ships none of these files, and
 the page says so. A game's page shows only what its own system is missing.
 An RPCS3 from the Linux store installs its firmware from inside RPCS3.
 
@@ -180,6 +184,9 @@ fixed at Shift+F1 and F1, and RetroArch cannot tell the two apart, so the DS pre
 Insert and its load button F1 and End: melonDS acts on the first keys and RetroArch's second DS core on the last.
 
 ## First settings for the chip
+
+The desktop's repeating run leaves an emulator that is open for a later pass (`open_now` reads each process's command
+line): an emulator writes its settings again when it closes, which would undo the change with its marker already set.
 
 Once per settings file (marker `.droiddeck-tuned-<emulator>`), `droiddeck-pad-defaults` sets each emulator's game folder,
 BIOS folder, Vulkan and a resolution for the chip, only where the file has none or the emulator's default. The chip is
