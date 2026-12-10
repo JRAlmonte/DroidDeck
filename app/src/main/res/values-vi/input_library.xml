@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Hướng bên cạnh</string>
     <string name="input_imported_keys_hint">Các phím màn hình cũ được lưu thành hồ sơ đã nhập bên dưới. Chọn một để dùng hoặc chỉnh sửa. Các lựa chọn hồ sơ hiện tại được giữ nguyên.</string>
     <string name="input_import_failed">Không thể nhập tự động các phím màn hình cũ. Cài đặt gốc được giữ nguyên.</string>
+    <string name="input_scope_limit">Tối đa %1$d game và hệ máy có thể có điều khiển riêng. Hãy xóa bớt một mục trước.</string>
+    <string name="input_quick_inherit">Kế thừa (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Các nút trên màn hình của bạn hiển thị mờ phía sau.</string>
+    <string name="rom_buttons_title">Nút trên màn hình</string>
+    <string name="rom_buttons_hint">Di chuyển và đổi kích thước các nút cảm ứng mà những game này hiển thị</string>
+    <string name="rom_mapping_title">Gán nút</string>
+    <string name="rom_mapping_hint">Mỗi nút trên tay cầm làm gì trong những game này</string>
+    <string name="rom_buttons_none">Hồ sơ tay cầm đang dùng không có nút trên màn hình nào chỉnh sửa được. Hãy chọn một hồ sơ có bố cục cảm ứng trước.</string>
+    <string name="input_scope">Áp dụng cho</string>
+    <string name="input_scope_all">Tất cả game</string>
+    <string name="input_scope_system">Tất cả game %1$s</string>
+    <string name="input_scope_game">Game này</string>
 </resources>

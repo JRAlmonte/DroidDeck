@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Sąsiednie kierunki</string>
     <string name="input_imported_keys_hint">Twoje stare klawisze ekranowe są zapisane poniżej jako zaimportowane profile. Wybierz jeden, aby go użyć lub edytować. Bieżące wybory profili zostały zachowane.</string>
     <string name="input_import_failed">Nie udało się automatycznie zaimportować starych klawiszy ekranowych. Oryginalne ustawienia zostały zachowane.</string>
+    <string name="input_scope_limit">Własne sterowanie może mieć najwyżej %1$d gier i systemów. Najpierw usuń jedno.</string>
+    <string name="input_quick_inherit">Dziedzicz (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Twoje przyciski ekranowe są widoczne przygaszone w tle.</string>
+    <string name="rom_buttons_title">Przyciski ekranowe</string>
+    <string name="rom_buttons_hint">Przesuwaj i zmieniaj rozmiar przycisków dotykowych w tych grach</string>
+    <string name="rom_mapping_title">Mapowanie przycisków</string>
+    <string name="rom_mapping_hint">Co robi każdy przycisk kontrolera w tych grach</string>
+    <string name="rom_buttons_none">Używany profil kontrolera nie ma przycisków ekranowych, które można edytować. Najpierw wybierz profil z układem dotykowym.</string>
+    <string name="input_scope">Dotyczy</string>
+    <string name="input_scope_all">Wszystkie gry</string>
+    <string name="input_scope_system">Wszystkie gry %1$s</string>
+    <string name="input_scope_game">Ta gra</string>
 </resources>

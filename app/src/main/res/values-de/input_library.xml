@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Benachbarte Richtungen</string>
     <string name="input_imported_keys_hint">Ihre alten Bildschirmtasten sind unten als importierte Profile gespeichert. Wählen Sie eines zum Verwenden oder Bearbeiten. Ihre aktuellen Profilauswahlen bleiben erhalten.</string>
     <string name="input_import_failed">Die alten Bildschirmtasten konnten nicht automatisch importiert werden. Die ursprünglichen Einstellungen wurden beibehalten.</string>
+    <string name="input_scope_limit">Höchstens %1$d Spiele und Systeme können eigene Steuerungen haben. Entferne zuerst eine.</string>
+    <string name="input_quick_inherit">Geerbt (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Deine Bildschirmtasten werden dahinter blass angezeigt.</string>
+    <string name="rom_buttons_title">Bildschirmtasten</string>
+    <string name="rom_buttons_hint">Touch-Tasten dieser Spiele verschieben und in der Größe ändern</string>
+    <string name="rom_mapping_title">Tastenbelegung</string>
+    <string name="rom_mapping_hint">Was jede Controller-Taste in diesen Spielen tut</string>
+    <string name="rom_buttons_none">Das verwendete Controller-Profil hat keine bearbeitbaren Bildschirmtasten. Wähle zuerst ein Profil mit Touch-Layout.</string>
+    <string name="input_scope">Gilt für</string>
+    <string name="input_scope_all">Alle Spiele</string>
+    <string name="input_scope_system">Alle %1$s-Spiele</string>
+    <string name="input_scope_game">Dieses Spiel</string>
 </resources>

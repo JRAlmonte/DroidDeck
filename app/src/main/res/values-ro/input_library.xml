@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Direcții vecine</string>
     <string name="input_imported_keys_hint">Vechile tale taste de pe ecran sunt salvate mai jos ca profiluri importate. Selectează unul pentru a-l folosi sau edita. Selecțiile actuale de profil au fost păstrate.</string>
     <string name="input_import_failed">Vechile taste de pe ecran nu au putut fi importate automat. Setările originale au fost păstrate.</string>
+    <string name="input_scope_limit">Cel mult %1$d jocuri și sisteme pot avea comenzi proprii. Elimină mai întâi unul.</string>
+    <string name="input_quick_inherit">Moștenește (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Butoanele tale de pe ecran apar estompate în fundal.</string>
+    <string name="rom_buttons_title">Butoane pe ecran</string>
+    <string name="rom_buttons_hint">Mută și redimensionează butoanele tactile afișate de aceste jocuri</string>
+    <string name="rom_mapping_title">Maparea butoanelor</string>
+    <string name="rom_mapping_hint">Ce face fiecare buton al controllerului în aceste jocuri</string>
+    <string name="rom_buttons_none">Profilul de controller folosit nu are butoane pe ecran care pot fi editate. Alege mai întâi un profil cu aspect tactil.</string>
+    <string name="input_scope">Se aplică la</string>
+    <string name="input_scope_all">Toate jocurile</string>
+    <string name="input_scope_system">Toate jocurile %1$s</string>
+    <string name="input_scope_game">Acest joc</string>
 </resources>

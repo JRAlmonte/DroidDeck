@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Szomszédos irányok</string>
     <string name="input_imported_keys_hint">A régi képernyőgombok lent importált profilként vannak mentve. Válasszon egyet használathoz vagy szerkesztéshez. A jelenlegi profilválasztások megmaradtak.</string>
     <string name="input_import_failed">A régi képernyőgombokat nem sikerült automatikusan importálni. Az eredeti beállítások megmaradtak.</string>
+    <string name="input_scope_limit">Legfeljebb %1$d játéknak és rendszernek lehet saját vezérlése. Előbb távolítson el egyet.</string>
+    <string name="input_quick_inherit">Öröklés (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">A képernyőgombjai halványan látszanak a háttérben.</string>
+    <string name="rom_buttons_title">Képernyőgombok</string>
+    <string name="rom_buttons_hint">A játékok érintőgombjainak áthelyezése és átméretezése</string>
+    <string name="rom_mapping_title">Gombkiosztás</string>
+    <string name="rom_mapping_hint">Mit csinálnak a kontroller gombjai ezekben a játékokban</string>
+    <string name="rom_buttons_none">A használt kontrollerprofilban nincs szerkeszthető képernyőgomb. Előbb válasszon érintéskiosztással rendelkező profilt.</string>
+    <string name="input_scope">Érvényes</string>
+    <string name="input_scope_all">Minden játék</string>
+    <string name="input_scope_system">Minden %1$s játék</string>
+    <string name="input_scope_game">Ez a játék</string>
 </resources>

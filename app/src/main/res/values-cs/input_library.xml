@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Sousední směry</string>
     <string name="input_imported_keys_hint">Vaše staré klávesy na obrazovce jsou uloženy níže jako importované profily. Vyberte jeden k použití nebo úpravě. Vaše aktuální volby profilu byly zachovány.</string>
     <string name="input_import_failed">Staré klávesy na obrazovce se nepodařilo importovat automaticky. Původní nastavení bylo zachováno.</string>
+    <string name="input_scope_limit">Vlastní ovládání může mít nejvýše %1$d her a systémů. Nejprve jedno odeberte.</string>
+    <string name="input_quick_inherit">Zdědit (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Vaše tlačítka na obrazovce jsou zobrazena vybledle v pozadí.</string>
+    <string name="rom_buttons_title">Tlačítka na obrazovce</string>
+    <string name="rom_buttons_hint">Přesuňte a změňte velikost dotykových tlačítek těchto her</string>
+    <string name="rom_mapping_title">Mapování tlačítek</string>
+    <string name="rom_mapping_hint">Co dělá každé tlačítko ovladače v těchto hrách</string>
+    <string name="rom_buttons_none">Používaný profil ovladače nemá žádná upravitelná tlačítka na obrazovce. Nejprve vyberte profil s dotykovým rozložením.</string>
+    <string name="input_scope">Platí pro</string>
+    <string name="input_scope_all">Všechny hry</string>
+    <string name="input_scope_system">Všechny hry %1$s</string>
+    <string name="input_scope_game">Tato hra</string>
 </resources>

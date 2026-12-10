@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">隣接する方向</string>
     <string name="input_imported_keys_hint">以前の画面キーは下のインポート済みプロファイルとして保存されています。1 つ選んで使用または編集します。現在のプロファイル選択は保持されています。</string>
     <string name="input_import_failed">以前の画面キーは自動でインポートできませんでした。元の設定は保持されています。</string>
+    <string name="input_scope_limit">独自の操作設定を持てるゲームとシステムは%1$d個までです。先に1つ削除してください。</string>
+    <string name="input_quick_inherit">継承（%1$s）</string>
+    <string name="rom_screen_arrange_buttons">画面上のボタンが背後に薄く表示されます。</string>
+    <string name="rom_buttons_title">画面上のボタン</string>
+    <string name="rom_buttons_hint">これらのゲームで表示するタッチボタンを移動・サイズ変更</string>
+    <string name="rom_mapping_title">キーマッピング</string>
+    <string name="rom_mapping_hint">これらのゲームでコントローラーの各ボタンが行う操作</string>
+    <string name="rom_buttons_none">使用中のコントローラープロファイルには編集できる画面上のボタンがありません。先にタッチレイアウトのあるプロファイルを選択してください。</string>
+    <string name="input_scope">適用先</string>
+    <string name="input_scope_all">すべてのゲーム</string>
+    <string name="input_scope_system">すべての%1$sゲーム</string>
+    <string name="input_scope_game">このゲーム</string>
 </resources>

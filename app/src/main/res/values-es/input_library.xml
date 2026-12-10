@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Direcciones vecinas</string>
     <string name="input_imported_keys_hint">Tus antiguas teclas en pantalla se guardaron como perfiles importados abajo. Selecciona uno para usarlo o editarlo. Se mantuvieron tus selecciones de perfil actuales.</string>
     <string name="input_import_failed">Las antiguas teclas en pantalla no se pudieron importar automáticamente. Se conservó la configuración original.</string>
+    <string name="input_scope_limit">No más de %1$d juegos y sistemas pueden tener sus propios controles. Quita uno primero.</string>
+    <string name="input_quick_inherit">Heredar (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Tus botones en pantalla se muestran atenuados detrás.</string>
+    <string name="rom_buttons_title">Botones en pantalla</string>
+    <string name="rom_buttons_hint">Mueve y cambia el tamaño de los botones táctiles de estos juegos</string>
+    <string name="rom_mapping_title">Asignación de botones</string>
+    <string name="rom_mapping_hint">Qué hace cada botón del mando en estos juegos</string>
+    <string name="rom_buttons_none">El perfil de mando en uso no tiene botones en pantalla editables. Elige primero un perfil con diseño táctil.</string>
+    <string name="input_scope">Se aplica a</string>
+    <string name="input_scope_all">Todos los juegos</string>
+    <string name="input_scope_system">Todos los juegos de %1$s</string>
+    <string name="input_scope_game">Este juego</string>
 </resources>

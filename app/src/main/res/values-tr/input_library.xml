@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Komşu yönler</string>
     <string name="input_imported_keys_hint">Eski ekran tuşlarınız aşağıda içe aktarılmış profiller olarak kaydedildi. Kullanmak veya düzenlemek için birini seçin. Geçerli profil seçimleriniz korundu.</string>
     <string name="input_import_failed">Eski ekran tuşları otomatik olarak içe aktarılamadı. Özgün ayarlar korundu.</string>
+    <string name="input_scope_limit">En fazla %1$d oyun ve sistemin kendi kontrolleri olabilir. Önce birini kaldırın.</string>
+    <string name="input_quick_inherit">Devral (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Ekran üstü düğmeleriniz arkada soluk gösterilir.</string>
+    <string name="rom_buttons_title">Ekran üstü düğmeler</string>
+    <string name="rom_buttons_hint">Bu oyunların gösterdiği dokunmatik düğmeleri taşıyın ve boyutlandırın</string>
+    <string name="rom_mapping_title">Düğme eşleme</string>
+    <string name="rom_mapping_hint">Her denetleyici düğmesinin bu oyunlarda ne yaptığı</string>
+    <string name="rom_buttons_none">Kullanılan denetleyici profilinde düzenlenebilecek ekran üstü düğme yok. Önce dokunmatik düzeni olan bir profil seçin.</string>
+    <string name="input_scope">Şunlar için geçerli</string>
+    <string name="input_scope_all">Tüm oyunlar</string>
+    <string name="input_scope_system">Tüm %1$s oyunları</string>
+    <string name="input_scope_game">Bu oyun</string>
 </resources>

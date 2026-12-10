@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Direzioni vicine</string>
     <string name="input_imported_keys_hint">I tuoi vecchi tasti a schermo sono salvati come profili importati qui sotto. Selezionane uno per usarlo o modificarlo. Le selezioni di profilo attuali sono state mantenute.</string>
     <string name="input_import_failed">I vecchi tasti a schermo non sono stati importati automaticamente. Le impostazioni originali sono state conservate.</string>
+    <string name="input_scope_limit">Non più di %1$d giochi e sistemi possono avere controlli propri. Rimuovine prima uno.</string>
+    <string name="input_quick_inherit">Eredita (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">I tuoi tasti su schermo sono mostrati attenuati sullo sfondo.</string>
+    <string name="rom_buttons_title">Tasti su schermo</string>
+    <string name="rom_buttons_hint">Sposta e ridimensiona i tasti touch mostrati da questi giochi</string>
+    <string name="rom_mapping_title">Mappatura dei tasti</string>
+    <string name="rom_mapping_hint">Cosa fa ogni tasto del controller in questi giochi</string>
+    <string name="rom_buttons_none">Il profilo controller in uso non ha tasti su schermo modificabili. Scegli prima un profilo con un layout touch.</string>
+    <string name="input_scope">Si applica a</string>
+    <string name="input_scope_all">Tutti i giochi</string>
+    <string name="input_scope_system">Tutti i giochi %1$s</string>
+    <string name="input_scope_game">Questo gioco</string>
 </resources>

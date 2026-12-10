@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">الاتجاهات المجاورة</string>
     <string name="input_imported_keys_hint">تم حفظ مفاتيح الشاشة القديمة كملفات تعريف مستوردة أدناه. اختر واحدًا لاستخدامه أو تحريره. تم الاحتفاظ بتحديدات ملف التعريف الحالية.</string>
     <string name="input_import_failed">لم نتمكن من استيراد مفاتيح الشاشة القديمة تلقائيًا. تم الاحتفاظ بالإعدادات الأصلية.</string>
+    <string name="input_scope_limit">لا يمكن أن يكون لأكثر من %1$d من الألعاب والأنظمة عناصر تحكم خاصة. أزِل واحدًا أولًا.</string>
+    <string name="input_quick_inherit">وراثة (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">تظهر أزرارك على الشاشة باهتة في الخلفية.</string>
+    <string name="rom_buttons_title">الأزرار على الشاشة</string>
+    <string name="rom_buttons_hint">انقل أزرار اللمس التي تعرضها هذه الألعاب وغيّر حجمها</string>
+    <string name="rom_mapping_title">تعيين الأزرار</string>
+    <string name="rom_mapping_hint">ما يفعله كل زر في وحدة التحكم في هذه الألعاب</string>
+    <string name="rom_buttons_none">ملف تعريف وحدة التحكم المستخدم لا يحتوي على أزرار على الشاشة قابلة للتحرير. اختر أولًا ملف تعريف بتخطيط لمس.</string>
+    <string name="input_scope">ينطبق على</string>
+    <string name="input_scope_all">كل الألعاب</string>
+    <string name="input_scope_system">كل ألعاب %1$s</string>
+    <string name="input_scope_game">هذه اللعبة</string>
 </resources>

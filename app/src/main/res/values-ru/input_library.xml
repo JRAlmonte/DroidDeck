@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Соседние направления</string>
     <string name="input_imported_keys_hint">Ваши старые экранные клавиши сохранены ниже как импортированные профили. Выберите один, чтобы использовать или изменить. Текущие выбранные профили сохранены.</string>
     <string name="input_import_failed">Старые экранные клавиши не удалось импортировать автоматически. Исходные настройки сохранены.</string>
+    <string name="input_scope_limit">Свои настройки управления могут быть не более чем у %1$d игр и систем. Сначала удалите одну.</string>
+    <string name="input_quick_inherit">Наследовать (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Ваши экранные кнопки показаны приглушённо на фоне.</string>
+    <string name="rom_buttons_title">Экранные кнопки</string>
+    <string name="rom_buttons_hint">Перемещайте и меняйте размер сенсорных кнопок в этих играх</string>
+    <string name="rom_mapping_title">Назначение кнопок</string>
+    <string name="rom_mapping_hint">Что делает каждая кнопка контроллера в этих играх</string>
+    <string name="rom_buttons_none">В используемом профиле контроллера нет экранных кнопок, которые можно изменить. Сначала выберите профиль с сенсорной раскладкой.</string>
+    <string name="input_scope">Применяется к</string>
+    <string name="input_scope_all">Все игры</string>
+    <string name="input_scope_system">Все игры %1$s</string>
+    <string name="input_scope_game">Эта игра</string>
 </resources>

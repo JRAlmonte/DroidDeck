@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Arah tetangga</string>
     <string name="input_imported_keys_hint">Tombol layar lama Anda disimpan sebagai profil impor di bawah. Pilih satu untuk dipakai atau diedit. Pilihan profil Anda saat ini dipertahankan.</string>
     <string name="input_import_failed">Tombol layar lama tidak dapat diimpor otomatis. Setelan asli dipertahankan.</string>
+    <string name="input_scope_limit">Paling banyak %1$d gim dan sistem yang dapat memiliki kontrol sendiri. Hapus satu terlebih dahulu.</string>
+    <string name="input_quick_inherit">Warisi (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Tombol di layar Anda ditampilkan samar di belakang.</string>
+    <string name="rom_buttons_title">Tombol di layar</string>
+    <string name="rom_buttons_hint">Pindahkan dan ubah ukuran tombol sentuh yang ditampilkan gim ini</string>
+    <string name="rom_mapping_title">Pemetaan tombol</string>
+    <string name="rom_mapping_hint">Fungsi setiap tombol pengontrol di gim ini</string>
+    <string name="rom_buttons_none">Profil pengontrol yang digunakan tidak memiliki tombol di layar yang dapat diedit. Pilih profil dengan tata letak sentuh terlebih dahulu.</string>
+    <string name="input_scope">Berlaku untuk</string>
+    <string name="input_scope_all">Semua gim</string>
+    <string name="input_scope_system">Semua gim %1$s</string>
+    <string name="input_scope_game">Gim ini</string>
 </resources>

@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Angränsande riktningar</string>
     <string name="input_imported_keys_hint">Dina gamla skärmtangenter är sparade som importerade profiler nedan. Välj en för att använda eller redigera den. Dina nuvarande profilval har behållits.</string>
     <string name="input_import_failed">De gamla skärmtangenterna kunde inte importeras automatiskt. De ursprungliga inställningarna har behållits.</string>
+    <string name="input_scope_limit">Högst %1$d spel och system kan ha egen styrning. Ta bort ett först.</string>
+    <string name="input_quick_inherit">Ärv (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Dina skärmknappar visas nedtonade bakom.</string>
+    <string name="rom_buttons_title">Skärmknappar</string>
+    <string name="rom_buttons_hint">Flytta och ändra storlek på pekknapparna som de här spelen visar</string>
+    <string name="rom_mapping_title">Knappmappning</string>
+    <string name="rom_mapping_hint">Vad varje knapp på handkontrollen gör i de här spelen</string>
+    <string name="rom_buttons_none">Handkontrollsprofilen som används har inga skärmknappar som kan redigeras. Välj först en profil med en peklayout.</string>
+    <string name="input_scope">Gäller för</string>
+    <string name="input_scope_all">Alla spel</string>
+    <string name="input_scope_system">Alla %1$s-spel</string>
+    <string name="input_scope_game">Det här spelet</string>
 </resources>

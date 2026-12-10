@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">पड़ोसी दिशाएँ</string>
     <string name="input_imported_keys_hint">आपकी पुरानी स्क्रीन कुंजियाँ नीचे आयातित प्रोफ़ाइल के रूप में सहेजी गई हैं। उपयोग या संपादन के लिए एक चुनें। आपके वर्तमान प्रोफ़ाइल चयन रखे गए हैं।</string>
     <string name="input_import_failed">पुरानी स्क्रीन कुंजियाँ स्वचालित रूप से आयात नहीं हो सकीं। मूल सेटिंग्स रखी गई हैं।</string>
+    <string name="input_scope_limit">%1$d से ज़्यादा गेम और सिस्टम के अपने कंट्रोल नहीं हो सकते। पहले एक हटाएं।</string>
+    <string name="input_quick_inherit">इनहेरिट करें (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">आपके ऑन-स्क्रीन बटन पीछे धुंधले दिखते हैं।</string>
+    <string name="rom_buttons_title">ऑन-स्क्रीन बटन</string>
+    <string name="rom_buttons_hint">इन गेम के टच बटन खिसकाएं और उनका आकार बदलें</string>
+    <string name="rom_mapping_title">बटन मैपिंग</string>
+    <string name="rom_mapping_hint">इन गेम में कंट्रोलर का हर बटन क्या करता है</string>
+    <string name="rom_buttons_none">इस्तेमाल हो रही कंट्रोलर प्रोफ़ाइल में बदलने लायक ऑन-स्क्रीन बटन नहीं हैं। पहले टच लेआउट वाली प्रोफ़ाइल चुनें।</string>
+    <string name="input_scope">इन पर लागू</string>
+    <string name="input_scope_all">सभी गेम</string>
+    <string name="input_scope_system">सभी %1$s गेम</string>
+    <string name="input_scope_game">यह गेम</string>
 </resources>

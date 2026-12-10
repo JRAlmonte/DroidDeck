@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Naboretninger</string>
     <string name="input_imported_keys_hint">Dine gamle skærmtaster er gemt som importerede profiler nedenfor. Vælg en for at bruge eller redigere den. Dine nuværende profilvalg er bevaret.</string>
     <string name="input_import_failed">De gamle skærmtaster kunne ikke importeres automatisk. De oprindelige indstillinger er bevaret.</string>
+    <string name="input_scope_limit">Højst %1$d spil og systemer kan have deres egne styringer. Fjern en først.</string>
+    <string name="input_quick_inherit">Nedarv (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Dine skærmknapper vises nedtonet bagved.</string>
+    <string name="rom_buttons_title">Skærmknapper</string>
+    <string name="rom_buttons_hint">Flyt og tilpas størrelsen på de berøringsknapper, disse spil viser</string>
+    <string name="rom_mapping_title">Knaptildeling</string>
+    <string name="rom_mapping_hint">Hvad hver controllerknap gør i disse spil</string>
+    <string name="rom_buttons_none">Den anvendte controllerprofil har ingen skærmknapper, der kan redigeres. Vælg først en profil med et berøringslayout.</string>
+    <string name="input_scope">Gælder for</string>
+    <string name="input_scope_all">Alle spil</string>
+    <string name="input_scope_system">Alle %1$s-spil</string>
+    <string name="input_scope_game">Dette spil</string>
 </resources>

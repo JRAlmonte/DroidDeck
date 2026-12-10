@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Naboretninger</string>
     <string name="input_imported_keys_hint">De gamle skjermtastene dine er lagret som importerte profiler nedenfor. Velg en for å bruke eller redigere den. Dine nåværende profilvalg er beholdt.</string>
     <string name="input_import_failed">De gamle skjermtastene kunne ikke importeres automatisk. De opprinnelige innstillingene er beholdt.</string>
+    <string name="input_scope_limit">Høyst %1$d spill og systemer kan ha egne kontroller. Fjern ett først.</string>
+    <string name="input_quick_inherit">Arv (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Skjermknappene dine vises nedtonet i bakgrunnen.</string>
+    <string name="rom_buttons_title">Skjermknapper</string>
+    <string name="rom_buttons_hint">Flytt og endre størrelse på berøringsknappene disse spillene viser</string>
+    <string name="rom_mapping_title">Knappetilordning</string>
+    <string name="rom_mapping_hint">Hva hver kontrollerknapp gjør i disse spillene</string>
+    <string name="rom_buttons_none">Kontrollerprofilen som er i bruk, har ingen skjermknapper som kan redigeres. Velg først en profil med berøringsoppsett.</string>
+    <string name="input_scope">Gjelder for</string>
+    <string name="input_scope_all">Alle spill</string>
+    <string name="input_scope_system">Alle %1$s-spill</string>
+    <string name="input_scope_game">Dette spillet</string>
 </resources>

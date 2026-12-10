@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Aangrenzende richtingen</string>
     <string name="input_imported_keys_hint">Je oude schermtoetsen zijn hieronder opgeslagen als geïmporteerde profielen. Selecteer er een om te gebruiken of te bewerken. Je huidige profielkeuzes zijn behouden.</string>
     <string name="input_import_failed">De oude schermtoetsen konden niet automatisch worden geïmporteerd. De oorspronkelijke instellingen zijn behouden.</string>
+    <string name="input_scope_limit">Maximaal %1$d games en systemen kunnen een eigen bediening hebben. Verwijder er eerst een.</string>
+    <string name="input_quick_inherit">Overnemen (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Je schermknoppen staan vervaagd op de achtergrond.</string>
+    <string name="rom_buttons_title">Schermknoppen</string>
+    <string name="rom_buttons_hint">Verplaats en schaal de aanraakknoppen die deze games tonen</string>
+    <string name="rom_mapping_title">Knoppenindeling</string>
+    <string name="rom_mapping_hint">Wat elke controllerknop doet in deze games</string>
+    <string name="rom_buttons_none">Het gebruikte controllerprofiel heeft geen schermknoppen die je kunt bewerken. Kies eerst een profiel met een aanraakindeling.</string>
+    <string name="input_scope">Geldt voor</string>
+    <string name="input_scope_all">Alle games</string>
+    <string name="input_scope_system">Alle %1$s-games</string>
+    <string name="input_scope_game">Deze game</string>
 </resources>

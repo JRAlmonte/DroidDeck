@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">相鄰方向</string>
     <string name="input_imported_keys_hint">舊的螢幕按鍵已存為下方的匯入設定檔。選一個使用或編輯。目前選取的設定檔保持不變。</string>
     <string name="input_import_failed">無法自動匯入舊的螢幕按鍵。原設定已保留。</string>
+    <string name="input_scope_limit">最多只可有 %1$d 個遊戲和系統使用各自的控制設定。請先移除一個。</string>
+    <string name="input_quick_inherit">繼承（%1$s）</string>
+    <string name="rom_screen_arrange_buttons">螢幕按鍵會以半透明顯示在後方。</string>
+    <string name="rom_buttons_title">螢幕按鍵</string>
+    <string name="rom_buttons_hint">移動並調整這些遊戲顯示的觸控按鍵大小</string>
+    <string name="rom_mapping_title">按鍵對應</string>
+    <string name="rom_mapping_hint">控制器各按鍵在這些遊戲中的功能</string>
+    <string name="rom_buttons_none">目前使用的控制器設定檔沒有可編輯的螢幕按鍵。請先選擇有觸控版面的設定檔。</string>
+    <string name="input_scope">適用於</string>
+    <string name="input_scope_all">所有遊戲</string>
+    <string name="input_scope_system">所有 %1$s 遊戲</string>
+    <string name="input_scope_game">此遊戲</string>
 </resources>

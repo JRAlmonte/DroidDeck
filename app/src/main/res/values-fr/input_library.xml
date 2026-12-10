@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Directions voisines</string>
     <string name="input_imported_keys_hint">Vos anciennes touches à l\'écran sont enregistrées comme profils importés ci-dessous. Sélectionnez-en un pour l\'utiliser ou le modifier. Vos sélections de profil actuelles ont été conservées.</string>
     <string name="input_import_failed">Les anciennes touches à l\'écran n\'ont pas pu être importées automatiquement. Les réglages d\'origine ont été conservés.</string>
+    <string name="input_scope_limit">Pas plus de %1$d jeux et systèmes peuvent avoir leurs propres commandes. Supprimez-en un d\'abord.</string>
+    <string name="input_quick_inherit">Hériter (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Vos boutons à l\'écran apparaissent estompés à l\'arrière-plan.</string>
+    <string name="rom_buttons_title">Boutons à l\'écran</string>
+    <string name="rom_buttons_hint">Déplacer et redimensionner les boutons tactiles de ces jeux</string>
+    <string name="rom_mapping_title">Mappage des boutons</string>
+    <string name="rom_mapping_hint">Rôle de chaque bouton de la manette dans ces jeux</string>
+    <string name="rom_buttons_none">Le profil de manette utilisé n\'a aucun bouton à l\'écran modifiable. Choisissez d\'abord un profil avec une disposition tactile.</string>
+    <string name="input_scope">S\'applique à</string>
+    <string name="input_scope_all">Tous les jeux</string>
+    <string name="input_scope_system">Tous les jeux %1$s</string>
+    <string name="input_scope_game">Ce jeu</string>
 </resources>

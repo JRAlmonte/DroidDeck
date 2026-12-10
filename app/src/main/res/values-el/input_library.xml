@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Γειτονικές κατευθύνσεις</string>
     <string name="input_imported_keys_hint">Τα παλιά πλήκτρα οθόνης αποθηκεύτηκαν ως εισαγόμενα προφίλ παρακάτω. Επιλέξτε ένα για χρήση ή επεξεργασία. Οι τρέχουσες επιλογές προφίλ διατηρήθηκαν.</string>
     <string name="input_import_failed">Τα παλιά πλήκτρα οθόνης δεν μπόρεσαν να εισαχθούν αυτόματα. Οι αρχικές ρυθμίσεις διατηρήθηκαν.</string>
+    <string name="input_scope_limit">Έως %1$d παιχνίδια και συστήματα μπορούν να έχουν δικά τους χειριστήρια. Αφαιρέστε πρώτα ένα.</string>
+    <string name="input_quick_inherit">Κληρονόμηση (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Τα κουμπιά οθόνης σας εμφανίζονται αχνά από πίσω.</string>
+    <string name="rom_buttons_title">Κουμπιά οθόνης</string>
+    <string name="rom_buttons_hint">Μετακίνηση και αλλαγή μεγέθους των κουμπιών αφής αυτών των παιχνιδιών</string>
+    <string name="rom_mapping_title">Αντιστοίχιση κουμπιών</string>
+    <string name="rom_mapping_hint">Τι κάνει κάθε κουμπί του χειριστηρίου σε αυτά τα παιχνίδια</string>
+    <string name="rom_buttons_none">Το προφίλ χειριστηρίου που χρησιμοποιείται δεν έχει κουμπιά οθόνης για επεξεργασία. Επιλέξτε πρώτα ένα προφίλ με διάταξη αφής.</string>
+    <string name="input_scope">Ισχύει για</string>
+    <string name="input_scope_all">Όλα τα παιχνίδια</string>
+    <string name="input_scope_system">Όλα τα παιχνίδια %1$s</string>
+    <string name="input_scope_game">Αυτό το παιχνίδι</string>
 </resources>

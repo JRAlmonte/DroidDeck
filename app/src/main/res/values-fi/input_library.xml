@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Viereiset suunnat</string>
     <string name="input_imported_keys_hint">Vanhat näyttönäppäimesi on tallennettu alle tuotuina profiileina. Valitse yksi käyttääksesi tai muokataksesi sitä. Nykyiset profiilivalintasi on säilytetty.</string>
     <string name="input_import_failed">Vanhoja näyttönäppäimiä ei voitu tuoda automaattisesti. Alkuperäiset asetukset on säilytetty.</string>
+    <string name="input_scope_limit">Enintään %1$d pelillä ja järjestelmällä voi olla omat ohjaimet. Poista ensin yksi.</string>
+    <string name="input_quick_inherit">Peri (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Näytön painikkeesi näkyvät himmeinä taustalla.</string>
+    <string name="rom_buttons_title">Näytön painikkeet</string>
+    <string name="rom_buttons_hint">Siirrä näiden pelien kosketuspainikkeita ja muuta niiden kokoa</string>
+    <string name="rom_mapping_title">Painikkeiden kartoitus</string>
+    <string name="rom_mapping_hint">Mitä kukin ohjaimen painike tekee näissä peleissä</string>
+    <string name="rom_buttons_none">Käytössä olevassa ohjainprofiilissa ei ole muokattavia näytön painikkeita. Valitse ensin profiili, jossa on kosketusasettelu.</string>
+    <string name="input_scope">Koskee</string>
+    <string name="input_scope_all">Kaikki pelit</string>
+    <string name="input_scope_system">Kaikki %1$s-pelit</string>
+    <string name="input_scope_game">Tämä peli</string>
 </resources>

@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">ทิศข้างเคียง</string>
     <string name="input_imported_keys_hint">ปุ่มหน้าจอเดิมของคุณถูกบันทึกเป็นโปรไฟล์ที่นำเข้าไว้ด้านล่าง เลือกหนึ่งรายการเพื่อใช้หรือแก้ไข ตัวเลือกโปรไฟล์ปัจจุบันยังคงอยู่</string>
     <string name="input_import_failed">ไม่สามารถนำเข้าปุ่มหน้าจอเดิมโดยอัตโนมัติได้ การตั้งค่าเดิมยังคงอยู่</string>
+    <string name="input_scope_limit">มีเกมและระบบที่ตั้งการควบคุมเองได้ไม่เกิน %1$d รายการ ลบออกหนึ่งรายการก่อน</string>
+    <string name="input_quick_inherit">สืบทอด (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">ปุ่มบนหน้าจอของคุณแสดงแบบจางอยู่ด้านหลัง</string>
+    <string name="rom_buttons_title">ปุ่มบนหน้าจอ</string>
+    <string name="rom_buttons_hint">ย้ายและปรับขนาดปุ่มสัมผัสที่เกมเหล่านี้แสดง</string>
+    <string name="rom_mapping_title">การกำหนดปุ่ม</string>
+    <string name="rom_mapping_hint">แต่ละปุ่มบนคอนโทรลเลอร์ทำอะไรในเกมเหล่านี้</string>
+    <string name="rom_buttons_none">โปรไฟล์คอนโทรลเลอร์ที่ใช้อยู่ไม่มีปุ่มบนหน้าจอที่แก้ไขได้ เลือกโปรไฟล์ที่มีเลย์เอาต์สัมผัสก่อน</string>
+    <string name="input_scope">ใช้กับ</string>
+    <string name="input_scope_all">ทุกเกม</string>
+    <string name="input_scope_system">เกม %1$s ทั้งหมด</string>
+    <string name="input_scope_game">เกมนี้</string>
 </resources>

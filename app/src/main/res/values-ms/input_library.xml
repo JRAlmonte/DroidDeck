@@ -126,4 +126,16 @@
     <string name="input_diagonal_neighbors">Arah jiran</string>
     <string name="input_imported_keys_hint">Kekunci skrin lama anda disimpan sebagai profil diimport di bawah. Pilih satu untuk digunakan atau disunting. Pilihan profil semasa anda dikekalkan.</string>
     <string name="input_import_failed">Kekunci skrin lama tidak dapat diimport secara automatik. Tetapan asal dikekalkan.</string>
+    <string name="input_scope_limit">Tidak lebih daripada %1$d permainan dan sistem boleh mempunyai kawalan sendiri. Buang satu dahulu.</string>
+    <string name="input_quick_inherit">Warisi (%1$s)</string>
+    <string name="rom_screen_arrange_buttons">Butang pada skrin anda ditunjukkan pudar di belakang.</string>
+    <string name="rom_buttons_title">Butang pada skrin</string>
+    <string name="rom_buttons_hint">Alih dan ubah saiz butang sentuh yang ditunjukkan permainan ini</string>
+    <string name="rom_mapping_title">Pemetaan butang</string>
+    <string name="rom_mapping_hint">Fungsi setiap butang pengawal dalam permainan ini</string>
+    <string name="rom_buttons_none">Profil pengawal yang digunakan tiada butang pada skrin yang boleh disunting. Pilih profil dengan susun atur sentuh dahulu.</string>
+    <string name="input_scope">Digunakan untuk</string>
+    <string name="input_scope_all">Semua permainan</string>
+    <string name="input_scope_system">Semua permainan %1$s</string>
+    <string name="input_scope_game">Permainan ini</string>
 </resources>
