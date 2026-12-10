@@ -3580,7 +3580,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         val program = intent.getStringExtra(SessionService.EXTRA_PROGRAM)
         val run = intent.getStringExtra(SessionService.EXTRA_MODE) == SessionService.MODE_RUN
         val scope = romScope()
-        val game = com.droiddeck.launcher.session.SessionDisplay.gameSize(scope, dsPair(scope))
+        val game = com.droiddeck.launcher.session.SessionDisplay.gameSize(scope, dsPair(scope),
+            com.droiddeck.launcher.frontend.RomPrefs.ps1Wide(this, scope, romProgram()))
         return if (run && game != null && !SessionPrefs.resolutionChosen(this, mode, portrait)) "${game.first}x${game.second}"
         else if (run && Library.drawsAtPanel(program) && !SessionPrefs.resolutionChosen(this, mode, portrait))
             com.droiddeck.launcher.session.SessionDisplay.MATCH_SCREEN

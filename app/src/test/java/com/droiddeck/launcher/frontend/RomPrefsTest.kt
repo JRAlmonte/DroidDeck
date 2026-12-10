@@ -70,6 +70,17 @@ class RomPrefsTest {
         assertFalse(RomPrefs.Setting.N3DS_SCREENS.hasChooser)
     }
 
+    @Test fun aWidePs1PictureGetsAWideOutputFromDuckStationOnly() {
+        val display = com.droiddeck.launcher.session.SessionDisplay
+        assertEquals(1440 to 1080, display.gameSize(keys, null, RomPrefs.ps1Wide(app, keys, "/opt/appimages/duckstation.AppImage")))
+        RomPrefs.set(app, RomPrefs.Setting.PS1_ASPECT, "system:ps1", "16:9")
+        assertEquals(1920 to 1080, display.gameSize(keys, null, RomPrefs.ps1Wide(app, keys, "/opt/appimages/duckstation.AppImage")))
+        assertEquals(1440 to 1080, display.gameSize(keys, null, RomPrefs.ps1Wide(app, keys, "/usr/bin/retroarch")))
+        assertEquals(1440 to 1080, display.gameSize(listOf("system:n64"), null, true))
+        RomPrefs.set(app, RomPrefs.Setting.PS1_ASPECT, "rom:psx/Doom.chd", "4:3")
+        assertEquals(1440 to 1080, display.gameSize(keys, null, RomPrefs.ps1Wide(app, keys, "/opt/appimages/duckstation.AppImage")))
+    }
+
     @Test fun twoDsScreensAreEvenUnlessSizesAreChosen() {
         val keys = listOf("rom:nds/Mario.nds", "system:ds")
         assertEquals(listOf("DROIDDECK_DS_LAYOUT=1", "DROIDDECK_DS_SIZING=0"), RomPrefs.env(mapOf("dsLayout.system:ds" to "1")::get, keys))

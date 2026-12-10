@@ -12,13 +12,20 @@ if [ -n "${DD_INSIDE:-}" ] || [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
   export XDG_SESSION_TYPE=x11
   socket=(--nosocket=wayland --socket=x11)
 fi
-for arg in "$@"; do
-  case $arg in /root/ROMs/*) socket+=(--filesystem=/root/ROMs); break ;; esac
-done
 app=
 for arg in "$@"; do
   case $arg in -*) ;; *) app=$arg; break ;; esac
 done
+# droiddeck-pad-defaults points these emulators' BIOS and game folders at the ROMs folder, so they read it without a game too.
+roms=
+case $app in
+  io.github.ryubing.Ryujinx|dev.eden_emu.eden|org.azahar_emu.Azahar|org.flycast.Flycast|com.github.Rosalie241.RMG) roms=1 ;;
+  io.github.simple64.simple64|net.rpcs3.RPCS3|org.ppsspp.PPSSPP|app.xemu.xemu) roms=1 ;;
+esac
+for arg in "$@"; do
+  case $arg in /root/ROMs/*) roms=1; break ;; esac
+done
+[ -n "$roms" ] && socket+=(--filesystem=/root/ROMs)
 gpu=("${BASH_SOURCE[0]%/*}/droiddeck-game-gpu")
 location=
 [ -n "$app" ] && location=$(flatpak info --show-location "$app" 2>/dev/null)

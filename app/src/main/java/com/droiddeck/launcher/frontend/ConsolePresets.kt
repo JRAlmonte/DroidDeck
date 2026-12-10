@@ -41,16 +41,26 @@ object ConsolePresets {
     private val installing = Any()
     private val flags = Any()
 
+    private val pending = mutableListOf<Pair<Set<String>, () -> Unit>>()
+
     fun ensureThen(context: Context, systems: Collection<String>, installed: () -> Unit) {
+        val wanted = systems.toSet()
         synchronized(flags) {
-            if (ready(systems) || waiting) return
+            if (ready(wanted)) return
+            pending += wanted to installed
+            if (waiting) return
             waiting = true
         }
         val app = context.applicationContext
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
         Thread({
-            ensure(app, systems)
-            synchronized(flags) { waiting = false }
-            if (ready(systems)) android.os.Handler(android.os.Looper.getMainLooper()).post(installed)
+            while (true) {
+                val next = synchronized(flags) { pending.firstOrNull()?.first.also { if (it == null) waiting = false } } ?: break
+                // ensure settles a set after MAX_ATTEMPTS failures, so this ends.
+                while (!ready(next)) ensure(app, next)
+                val done = synchronized(flags) { pending.filter { ready(it.first) }.also { pending.removeAll(it) } }
+                done.forEach { main.post(it.second) }
+            }
         }, "console-presets").start()
     }
 

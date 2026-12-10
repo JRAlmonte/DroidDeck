@@ -28,6 +28,7 @@ object RomPrefs {
     private const val DS_BESIDE = "2"
     private const val DS_EVEN = "0"
     const val DS_SYSTEM = "system:ds"
+    private const val PS1_WIDE = "16:9"
 
     fun picturePosition(context: Context, keys: List<String>, shapeOf: List<String> = keys): String =
         resolve(context, PICTURE, keys) { it in SessionPrefs.picturePositions }
@@ -53,6 +54,10 @@ object RomPrefs {
     // RetroArch's DS core arranges its screens by its own options, so only a standalone emulator gets an output shaped for a pair.
     fun dsPair(context: Context, keys: List<String>, program: String?): SessionDisplay.DsPair? =
         if (Library.isRetroArch(program)) null else dsPair(context, keys)
+
+    // Only DuckStation takes the aspect setting; RetroArch's PS1 core keeps its own.
+    fun ps1Wide(context: Context, keys: List<String>, program: String?): Boolean =
+        !Library.isRetroArch(program) && resolve(context, Setting.PS1_ASPECT, keys) == PS1_WIDE
 
     private var started: Pair<List<String>, SessionDisplay.DsPair?>? = null
 

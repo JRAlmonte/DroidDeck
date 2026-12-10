@@ -27,7 +27,8 @@ data class RomScope(val game: String?, val system: String?) {
             val inside = guestPath.startsWith(ROMS)
             val path = if (inside) guestPath.removePrefix(ROMS) else guestPath
             val folder = if (inside && '/' in path) path.substringBefore('/') else null
-            return RomScope(key(ROM, path), key(SYSTEM, folder?.let(Library::systemKey) ?: emulatorSystem.orEmpty()))
+            val system = folder?.takeIf { emulatorSystem == null || Library.systemFor(it) != null }?.let(Library::systemKey) ?: emulatorSystem.orEmpty()
+            return RomScope(key(ROM, path), key(SYSTEM, system))
         }
 
         fun system(folder: String): String? = key(SYSTEM, Library.systemKey(folder))

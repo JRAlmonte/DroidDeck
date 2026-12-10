@@ -2557,7 +2557,8 @@ def run_group(command, seconds):
 def rpcs3_firmware():
     d = os.path.join(CONFIG, "rpcs3")
     installed = os.path.join(d, "dev_flash/vsh/etc/version.txt")
-    if not launching("rpcs3"):
+    # The Flatpak keeps its firmware in its own folder and installs it from its menu.
+    if not launching(os.path.basename(RPCS3_PROGRAM)):
         return
     pup = held_file(held_folders(("ps3",)), RPCS3_FIRMWARE)
     if not pup or os.path.isfile(installed) or not os.path.isfile(RPCS3_PROGRAM) or running("rpcs3"):
@@ -2565,17 +2566,27 @@ def rpcs3_firmware():
     st = os.stat(pup)
     tried = f"{st.st_size}:{int(st.st_mtime)}"
     marker = os.path.join(d, ".droiddeck-firmware")
+    unfinished = tried + " unfinished"
+    last = ""
     if os.path.isfile(marker):
         with open(marker, encoding="utf-8") as f:
-            if f.read().strip() == tried:
-                return
+            last = f.read().strip()
+    if last == tried:
+        return
     os.makedirs(d, exist_ok=True)
     # An AppImage does not start by itself in the guest.
     launcher = [APPIMAGE_EXEC] if os.path.isfile(APPIMAGE_EXEC) else []
     try:
         run_group(launcher + [RPCS3_PROGRAM, "--headless", "--installfw", pup], RPCS3_FIRMWARE_SECONDS)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        print(f"droiddeck-pad-defaults: RPCS3: firmware install did not finish, to be tried again: {e}")
+    except OSError as e:
+        print(f"droiddeck-pad-defaults: RPCS3: firmware install did not start, to be tried again: {e}")
+        return
+    except subprocess.TimeoutExpired as e:
+        # The game waits for this, so a file that runs out the time twice is left alone until it changes.
+        again = last != unfinished
+        with open(marker, "w", encoding="utf-8") as f:
+            f.write(unfinished if again else tried)
+        print(f"droiddeck-pad-defaults: RPCS3: firmware install did not finish, {'to be tried once more' if again else 'not tried again'}: {e}")
         return
     with open(marker, "w", encoding="utf-8") as f:
         f.write(tried)

@@ -72,6 +72,12 @@ object RetroArchCores {
             .any { runCatching { com.droiddeck.launcher.core.Hashes.md5(it) }.getOrNull() in sums }
     }
 
+    fun namedBySum(file: java.io.File, names: List<String>): String? {
+        if (file.length() !in 1..(4L shl 20)) return null
+        val sum = runCatching { com.droiddeck.launcher.core.Hashes.md5(file) }.getOrNull() ?: return null
+        return names.firstOrNull { sum in firmwareSums[it].orEmpty() }
+    }
+
     fun firmware(system: System): List<String>? = coreFirmware[system.core] ?: firmware[system.name]
 
     fun forFolder(folder: String): System? = folder.lowercase().let { name -> systems.firstOrNull { name in it.folders } }

@@ -116,10 +116,9 @@ object EmulatorFiles {
     // One copy at a time: two of the same file would write the same part file and each remove the other's.
     @Synchronized fun place(romsRoot: File, st: Status, picked: File): File {
         val dir = File(romsRoot, st.folder).apply { mkdirs() }
-        val name = st.need.files.firstOrNull { it.equals(picked.name, ignoreCase = true) }
-            ?: st.need.files.firstOrNull()?.takeIf { !st.need.firmware } ?: picked.name
         if (picked.length() > limit(st.need)) throw Unfit(tooLarge = true)
         if (!fits(st.need, picked)) throw Unfit(tooLarge = false)
+        val name = named(st.need, picked) ?: throw Unfit(tooLarge = false)
         val out = File(dir, name)
         val part = File(dir, ".$name.part")
         (st.need.files + name).forEach { File(dir, ".$it.part").delete() }
@@ -133,6 +132,16 @@ object EmulatorFiles {
     }
 
     class Unfit(val tooLarge: Boolean) : IllegalArgumentException()
+
+    private val copyMark = Regex(" ?\\(\\d+\\)(?=\\.[^.]*$)")
+
+    // A BIOS with several names has one per region: a file under another name is saved only as the region its MD5 proves.
+    private fun named(need: Need, picked: File): String? {
+        val own = setOf(picked.name, picked.name.replace(copyMark, ""))
+        need.files.firstOrNull { listed -> own.any { it.equals(listed, ignoreCase = true) } }?.let { return it }
+        if (need.bios && need.files.size > 1) return RetroArchCores.namedBySum(picked, need.files)
+        return need.files.firstOrNull()?.takeIf { !need.firmware } ?: picked.name
+    }
 
     private fun fits(need: Need, picked: File): Boolean = when {
         need.match != null -> need.match.invoke(picked)

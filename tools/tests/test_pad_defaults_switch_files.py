@@ -283,14 +283,25 @@ class SwitchFilesTest(unittest.TestCase):
         self.assertTrue(launching("eden", "/usr/local/bin/droiddeck-appimage-run", "/root/Applications/Eden.AppImage", "-f", "-g", "/root/ROMs/switch/a.nsp"))
         self.assertFalse(launching("rpcs3", "/usr/bin/retroarch", "-f", "/root/ROMs/psx/RPCS3 demo.chd"))
 
-    def test_a_firmware_install_that_did_not_finish_is_tried_again(self):
-        self.rpcs3("sleep 30\n")
+    def test_a_firmware_install_that_ran_out_of_time_is_tried_once_more_and_then_left_until_the_file_changes(self):
+        pup = self.rpcs3("sleep 30\n")
         self.ns["RPCS3_FIRMWARE_SECONDS"] = 0.3
         with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
             self.ns["rpcs3_firmware"]()
-            self.assertFalse((self.home / ".config/rpcs3/.droiddeck-firmware").exists())
             self.ns["rpcs3_firmware"]()
-        self.assertEqual(2, len((self.home / "ran").read_text().splitlines()))
+            self.assertEqual(2, len((self.home / "ran").read_text().splitlines()))
+            self.ns["rpcs3_firmware"]()
+            self.assertEqual(2, len((self.home / "ran").read_text().splitlines()))
+            pup.write_bytes(b"SCEUF again")
+            self.ns["rpcs3_firmware"]()
+        self.assertEqual(3, len((self.home / "ran").read_text().splitlines()))
+
+    def test_the_flatpak_rpcs3_does_not_wait_for_the_appimages_firmware(self):
+        self.rpcs3("")
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            self.ns["LAUNCH"] = ["/usr/local/bin/droiddeck-flatpak-run", "net.rpcs3.RPCS3", "--no-gui"]
+            self.ns["rpcs3_firmware"]()
+        self.assertFalse((self.home / "ran").exists())
 
     def test_an_xbox_file_name_with_a_quote_is_written_so_xemu_reads_it_back(self):
         xbox = self.roms / "xbox/bios"

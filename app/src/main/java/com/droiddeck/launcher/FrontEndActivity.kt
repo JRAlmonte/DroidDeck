@@ -2995,8 +2995,14 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         val repairs = getSharedPreferences(EMULATOR_REPAIRS, MODE_PRIVATE)
         if (System.currentTimeMillis() - repairs.getLong(REPAIR_FAILED_AT, 0L) in 0 until REPAIR_RETRY_MS) return
         Thread({
-            if (!DesktopCatalog.emulatorsIncomplete(this)) return@Thread
-            ui.post { pkgId = DesktopCatalog.EMULATORS_ID; pkgStage = getString(R.string.store_starting); pkgPercent = -1 }
+            if (DesktopCatalog.emulatorsIncomplete(this)) ui.post { repairEmulators(repairs) }
+        }, "check-emulators").start()
+    }
+
+    private fun repairEmulators(repairs: android.content.SharedPreferences) {
+        if (busy || LinuxRuntimeInstaller.isBusy() || pkgStage != null || SessionState.running) { emulatorsChecked = false; return }
+        pkgId = DesktopCatalog.EMULATORS_ID; pkgStage = getString(R.string.store_starting); pkgPercent = -1
+        Thread({
             val problem = runCatching {
                 DesktopCatalog.completeEmulators(this) { stage, percent -> ui.post { pkgStage = stage; pkgPercent = percent } }
             }.getOrElse { it.message ?: it.toString() }

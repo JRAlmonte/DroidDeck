@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -30,8 +31,24 @@ class FlatpakRunRomsTest(unittest.TestCase):
         args = self.run_script("org.azahar_emu.Azahar", "/root/ROMs/3ds/Game.cci")
         self.assertEqual(["run", "--filesystem=/root/ROMs", "org.azahar_emu.Azahar", "/root/ROMs/3ds/Game.cci"], args)
 
-    def test_an_app_started_without_a_game_gets_no_extra_folder(self):
-        self.assertEqual(["run", "org.azahar_emu.Azahar"], self.run_script("org.azahar_emu.Azahar"))
+    def test_an_emulator_started_without_a_game_reads_the_folder_its_settings_point_at(self):
+        self.assertEqual(["run", "--filesystem=/root/ROMs", "app.xemu.xemu"], self.run_script("app.xemu.xemu"))
+        self.assertEqual(["run", "--filesystem=/root/ROMs", "--command=env", "io.github.ryubing.Ryujinx", "A=b"],
+                         self.run_script("--command=env", "io.github.ryubing.Ryujinx", "A=b"))
+
+    def test_another_app_started_without_a_game_gets_no_extra_folder(self):
+        self.assertEqual(["run", "org.mozilla.firefox"], self.run_script("org.mozilla.firefox"))
+
+    def test_every_flatpak_emulator_the_app_knows_is_given_the_folder(self):
+        sources = Path(__file__).resolve().parents[2] / "app/src/main/java/com/droiddeck/launcher/frontend"
+        catalog = re.findall(r'Entry\("[^"]+", "[^"]+", "[^"]+", listOf\([^)]*\),\s*(?:setOf\([^)]*\)|[A-Z]+), "([^"]+)"',
+                             (sources / "EmulatorCatalog.kt").read_text())
+        bundled = re.findall(r'flatpak = "([^"]+)"', (sources / "Library.kt").read_text())
+        self.assertEqual(9, len(catalog))
+        self.assertTrue(bundled)
+        for app in catalog + bundled:
+            with self.subTest(app):
+                self.assertEqual(["run", "--filesystem=/root/ROMs", app], self.run_script(app))
 
 
 if __name__ == "__main__":

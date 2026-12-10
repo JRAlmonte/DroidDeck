@@ -14,7 +14,7 @@ PROBE = r"""
 #include <string.h>
 
 int main(int argc, char **argv) {
-  void *libc = dlopen(argv[1], RTLD_NOW);
+  void *libc = dlopen(argv[1], argc > 3 ? RTLD_LAZY | RTLD_NOLOAD : RTLD_NOW);
   int (*make)(char *) = libc ? (int (*)(char *))dlsym(libc, "mkstemp") : NULL;
   char name[64];
   snprintf(name, sizeof name, "/dev/shm/ddmk-%s-XXXXXX", argv[2]);
@@ -45,7 +45,7 @@ class NativeHookDlopenLibcTest(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def make_through(self, library):
+    def make_through(self, library, *more):
         hook_env = {"DDNATV_ROOT": str(self.shm.parent.parent), "LD_PRELOAD": str(self.hook)}
         env = {k: v for k, v in os.environ.items() if k != "LD_PRELOAD"}
         if self.prefix:
@@ -53,7 +53,7 @@ class NativeHookDlopenLibcTest(unittest.TestCase):
         else:
             cmd = []
             env.update(hook_env)
-        out = subprocess.run(cmd + [str(self.probe), library, str(os.getpid())], env=env,
+        out = subprocess.run(cmd + [str(self.probe), library, str(os.getpid()), *more], env=env,
                              capture_output=True, text=True, timeout=120)
         self.assertEqual(out.returncode, 0, out.stderr)
         made, name = out.stdout.strip().split("\t")
@@ -69,6 +69,11 @@ class NativeHookDlopenLibcTest(unittest.TestCase):
                 inside, outside = self.make_through(library)
                 self.assertTrue(inside.exists())
                 self.assertFalse(outside.exists())
+
+    def test_the_libc_already_loaded_is_given_to_code_that_asks_past_the_preloads(self):
+        inside, outside = self.make_through("libc.so.6", "noload")
+        self.assertTrue(outside.exists())
+        self.assertFalse(inside.exists())
 
 
 if __name__ == "__main__":

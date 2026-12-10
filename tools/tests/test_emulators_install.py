@@ -98,32 +98,31 @@ class EmulatorsInstallTest(unittest.TestCase):
             line = next(l for l in calls.splitlines() if l.startswith("apt /usr/bin/install") and f"/{core}_libretro.so " in l)
             self.assertTrue(line.endswith(f" /usr/lib/aarch64-linux-gnu/libretro/{core}_libretro.so"), line)
 
-    def test_a_core_larger_than_the_limit_fails_the_install(self):
+    def assert_installed_without(self, bad, result, calls):
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertNotIn("== FAIL", result.stdout)
+        self.assertIn(f"== MISSING {bad}", result.stdout)
+        self.assertNotIn(f"/{bad}_libretro.so ", calls)
+        for core in BUILDBOT_CORES:
+            if core != bad:
+                self.assertIn(f"/{core}_libretro.so ", calls)
+
+    def test_a_core_larger_than_the_limit_is_left_out_of_an_install_that_still_finishes(self):
         cores = {**{c: elf(183) for c in BUILDBOT_CORES}, "stella": elf(183) + bytes(4096)}
         result, calls, _, _ = self.run_install(cores=cores, limit="2048")
-        self.assertNotEqual(0, result.returncode)
-        self.assertIn("== FAIL stella", result.stdout)
-        self.assertIn("/fbneo_libretro.so ", calls)
-        self.assertNotIn("/stella_libretro.so ", calls)
+        self.assert_installed_without("stella", result, calls)
 
-    def test_a_core_that_is_not_the_checked_file_fails_the_install(self):
+    def test_a_core_that_is_not_the_checked_file_is_left_out_of_an_install_that_still_finishes(self):
         result, calls, _, _ = self.run_install(changed=("stella",))
-        self.assertNotEqual(0, result.returncode)
         self.assertIn("stella_libretro.so is not the file that was checked", result.stderr)
-        self.assertIn("== FAIL stella", result.stdout)
-        self.assertIn("/fbneo_libretro.so ", calls)
-        self.assertNotIn("/stella_libretro.so ", calls)
+        self.assert_installed_without("stella", result, calls)
 
-    def test_a_core_that_is_missing_or_not_for_arm64_fails_the_install(self):
+    def test_a_core_that_is_missing_or_not_for_arm64_is_left_out_of_an_install_that_still_finishes(self):
         for name, cores in (("missing", {c: elf(183) for c in BUILDBOT_CORES[1:]}),
                             ("x86-64", {**{c: elf(183) for c in BUILDBOT_CORES}, "stella": elf(62)})):
             with self.subTest(name):
                 result, calls, _, _ = self.run_install(cores=cores)
-                self.assertNotEqual(0, result.returncode)
-                bad = "fbneo" if name == "missing" else "stella"
-                self.assertIn(f"== FAIL {bad}", result.stdout)
-                self.assertNotIn(f"/{bad}_libretro.so ", calls)
-                self.assertNotIn("/mednafen_saturn_libretro.so ", calls)
+                self.assert_installed_without("fbneo" if name == "missing" else "stella", result, calls)
 
     def test_helper_failure_does_not_publish_a_launcher(self):
         result, calls, launcher, _ = self.run_install("helper")

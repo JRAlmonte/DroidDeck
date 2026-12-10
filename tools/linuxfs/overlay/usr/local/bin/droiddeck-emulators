@@ -56,10 +56,11 @@ install)
   echo "== STEP RetroArch cores"
   work=$(mktemp -d) || { echo "== FAIL mktemp"; exit 1; }
   trap 'rm -rf "$work"' EXIT
+  # A core that did not come leaves RetroArch and the other cores installed; the app fetches it again later.
   for pin in $pinned_cores; do
     core=${pin%%=*}
     /usr/bin/python3 -I -c "$fetch_core" "$cores_url/${core}_libretro.so.zip" "$work/${core}_libretro.so" "${pin#*=}" &&
-      droiddeck-root /usr/bin/install -m 644 "$work/${core}_libretro.so" "$cores_dir/${core}_libretro.so" || { echo "== FAIL $core"; exit 1; }
+      droiddeck-root /usr/bin/install -m 644 "$work/${core}_libretro.so" "$cores_dir/${core}_libretro.so" || echo "== MISSING $core"
   done
   ;;
 *)

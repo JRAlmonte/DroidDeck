@@ -22,6 +22,12 @@ class RomScopeTest {
         assertEquals("system:gc", RomScope.forGame("/root/ROMs/ngc/Game.rvz").system)
     }
 
+    @Test fun aGameInAFolderThatNamesNoSystemTakesItsEmulatorsSystem() {
+        assertEquals("system:ds", RomScope.forGame("/root/ROMs/MyGames/Mario.nds", "ds").system)
+        assertEquals("system:ds", RomScope.forGame("/root/ROMs/Mario.nds", "ds").system)
+        assertEquals("system:ps1", RomScope.forGame("/root/ROMs/psx/Doom.chd", "ds").system)
+    }
+
     @Test fun aGameOutsideTheRomFoldersTakesItsEmulatorsSystem() {
         val eboot = "/root/.config/rpcs3/dev_hdd0/game/NPUB30001/USRDIR/EBOOT.BIN"
         val scope = RomScope.of("/opt/appimages/rpcs3.AppImage", listOf("--no-gui", eboot))

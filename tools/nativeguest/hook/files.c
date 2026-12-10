@@ -74,8 +74,8 @@ void *dlopen(const char *filename, int flags) {
     if (!orig_dlopen) return NULL;
     // .NET binds [DllImport("libc")] to dlopen("libc.so.6") and looks its functions up in that handle,
     // which skips the hook. The program's own handle looks symbols up in the global scope, where the
-    // hook comes first.
-    if (names_libc(filename)) return orig_dlopen(NULL, flags);
+    // hook comes first. RTLD_NOLOAD asks for the libc already loaded, to reach its functions past the preloads.
+    if (names_libc(filename) && !(flags & RTLD_NOLOAD)) return orig_dlopen(NULL, flags);
 
     char buf[PATH_MAX];
     const char *target = rewrite_path_follow(filename, buf, sizeof(buf));

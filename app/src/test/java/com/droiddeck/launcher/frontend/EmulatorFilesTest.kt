@@ -4,6 +4,7 @@ import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -138,6 +139,25 @@ class EmulatorFilesTest {
         val large = runCatching { EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, cemu).single(), huge) }.exceptionOrNull()
         assertEquals(true, (large as? EmulatorFiles.Unfit)?.tooLarge)
         assertTrue(File(roms, "psx/bios").list().isNullOrEmpty() && File(roms, "wiiu/bios").list().isNullOrEmpty())
+    }
+
+    @Test fun aBiosWithANamePerRegionIsNotSavedUnderARegionItMayNotBe() {
+        val play = Library.SystemPlay("segacd", "Sega CD", listOf(Library.Runner("retroarch:genesis_plus_gx", "retroarch", setOf("cue"), "genesis_plus_gx")), "retroarch:genesis_plus_gx")
+        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(play))
+        val downloads = Files.createTempDirectory("dl").toFile()
+        fun status() = EmulatorFiles.status(rootfs, roms, e).single()
+        val other = File(downloads, "eu_mcd1_9210.bin").apply { writeBytes(ByteArray(64)) }
+        assertEquals(false, (runCatching { EmulatorFiles.place(roms, status(), other) }.exceptionOrNull() as? EmulatorFiles.Unfit)?.tooLarge)
+        assertTrue(File(roms, "segacd/bios").list().isNullOrEmpty())
+        val copy = File(downloads, "BIOS_CD_E (1).bin").apply { writeBytes(ByteArray(64)) }
+        assertEquals(File(roms, "segacd/bios/bios_CD_E.bin"), EmulatorFiles.place(roms, status(), copy))
+    }
+
+    @Test fun aDumpWhoseChecksumIsNotKnownIsGivenNoRegionsName() {
+        val downloads = Files.createTempDirectory("dl").toFile()
+        val dump = File(downloads, "Sega Saturn BIOS (USA).bin").apply { writeBytes(ByteArray(16)) }
+        assertNull(RetroArchCores.namedBySum(dump, listOf("mpr-17933.bin", "sega_101.bin")))
+        assertNull(RetroArchCores.namedBySum(File(downloads, "none.bin"), listOf("mpr-17933.bin")))
     }
 
     @Test fun aPickedFileOfAnotherKindIsRefusedForKeysFirmwareAndDisks() {
