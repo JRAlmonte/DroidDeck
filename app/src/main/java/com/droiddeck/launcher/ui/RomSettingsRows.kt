@@ -37,8 +37,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.droiddeck.launcher.R
 import com.droiddeck.launcher.frontend.Library
-import com.droiddeck.launcher.frontend.adoptScope
-import com.droiddeck.launcher.frontend.dropUnchangedAdoption
+import com.droiddeck.launcher.frontend.adoptForEdit
+import com.droiddeck.launcher.frontend.closeScopeEdit
 import com.droiddeck.launcher.frontend.governing
 import com.droiddeck.launcher.frontend.inputScopeKey
 import com.droiddeck.launcher.frontend.inputScopeName
@@ -89,7 +89,7 @@ internal fun RomSettingsGroup(e: Library.Emulator, g: Library.Rom, a: FrontEndAc
 private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String>, a: FrontEndActions) {
     val context = LocalContext.current
     var presets by remember { mutableIntStateOf(0) }
-    val systems = chain.filter { it.startsWith("system:") }
+    val systems = chain.filter(RomScope::isSystem)
     androidx.compose.runtime.LaunchedEffect(systems) {
         if (!com.droiddeck.launcher.frontend.ConsolePresets.ready(systems)) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.droiddeck.launcher.frontend.ConsolePresets.ensure(context, systems) }
@@ -198,26 +198,16 @@ private class ScopeEdit(val scope: String, val target: InputEditorTarget, val ad
 private fun openScopeEdit(context: Context, chain: List<String>, role: InputRole): Result<ScopeEdit?> = runCatching {
     val scope = chain.first()
     val key = inputScopeKey(scope)
-    val before = InputLibraries.read(context)
-    val library = if (key in before.games || before.governing(chain.drop(1)) == null) before
-        else InputLibraries.update(context) { it.adoptScope(scope, chain.drop(1)) }
+    val (library, adopted) = adoptForEdit(context, chain)
     val part = library.activePart(false, role, key)
     val name = inputScopeName(scope)
     val edit = ScopeEdit(scope, InputEditorTarget(role, library.activeId(false, key), part.bindings, part.layout, name,
-        GameInputEdit(false, key, name, role), wasInherited = library.games[key]?.parts?.containsKey(role) != true), library.takeIf { it !== before })
+        GameInputEdit(false, key, name, role), wasInherited = library.games[key]?.parts?.containsKey(role) != true), adopted)
     if (role == InputRole.PHYSICAL || library.layouts.firstOrNull { it.id == part.layout }?.editable == true) edit else null.also { edit.close(context) }
 }
 
 private fun ScopeEdit.close(context: Context) {
-    val key = inputScopeKey(scope)
-    val role = target.role
-    runCatching {
-        InputLibraries.update(context) { saved ->
-            val kept = if (target.wasInherited && saved.games[key]?.parts?.containsKey(role) == true && saved.gameChanges(false, key, role) == 0)
-                saved.resetGame(key, role) else saved
-            adopted?.let { kept.dropUnchangedAdoption(scope, it) } ?: kept
-        }
-    }
+    runCatching { closeScopeEdit(context, scope, target.role, target.wasInherited, adopted) }
 }
 
 @Composable

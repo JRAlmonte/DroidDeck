@@ -46,7 +46,8 @@ class ScreenRectsTest {
     @Test fun whatIsSavedReadsBackAndAnythingElseDoesNot() {
         val rects = ScreenRects.preset(2400, 1080, ScreenRects.Preset.LARGE_TOP)
         assertEquals(rects, ScreenRects.parse(rects.format()))
-        for (bad in listOf(null, "", "1,2,3", "2400,1080,0,0,0,0,1,1,1,1", "0,1080,0,0,10,10,1,1,1,1", "a,b,c,d,e,f,g,h,i,j", "-1,1,1,1,1,1,1,1,1,1"))
+        for (bad in listOf(null, "", "1,2,3", "2400,1080,0,0,0,0,1,1,1,1", "0,1080,0,0,10,10,1,1,1,1", "a,b,c,d,e,f,g,h,i,j", "-1,1,1,1,1,1,1,1,1,1",
+            "100,100,0,0,200,100,0,0,50,50", "100,100,0,0,50,50,0,0,50,101"))
             assertNull(bad, ScreenRects.parse(bad))
     }
 }

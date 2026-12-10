@@ -5,7 +5,11 @@ data class RomScope(val game: String?, val system: String?) {
 
     companion object {
         const val ROMS = "/root/ROMs/"
+        const val ROM = "rom:"
+        const val SYSTEM = "system:"
         private val KEY = Regex("(rom|system):.{1,512}")
+
+        fun isSystem(key: String) = key.startsWith(SYSTEM)
         fun valid(key: String) = KEY.matches(key)
 
         fun of(program: String?, args: List<String>): RomScope? {
@@ -23,10 +27,10 @@ data class RomScope(val game: String?, val system: String?) {
             val inside = guestPath.startsWith(ROMS)
             val path = if (inside) guestPath.removePrefix(ROMS) else guestPath
             val folder = if (inside && '/' in path) path.substringBefore('/') else null
-            return RomScope(key("rom:", path), key("system:", folder?.let(Library::systemKey) ?: emulatorSystem.orEmpty()))
+            return RomScope(key(ROM, path), key(SYSTEM, folder?.let(Library::systemKey) ?: emulatorSystem.orEmpty()))
         }
 
-        fun system(folder: String): String? = key("system:", Library.systemKey(folder))
+        fun system(folder: String): String? = key(SYSTEM, Library.systemKey(folder))
 
         private fun key(prefix: String, name: String) = (prefix + name).takeIf(::valid)
     }

@@ -46,6 +46,16 @@ class InputScopesTest {
         assertEquals("game", library.withScopeProfile(doom, null).withScopeProfile(psx, null).profileFor(listOf(doom, psx)))
     }
 
+    @Test fun anEditorOpenedAndClosedWithNothingChangedLeavesTheGameInheritingFromItsSystem() {
+        val before = InputLibraries.update(context) { it.duplicateProfile("game", "PlayStation", "ps").withScopeProfile(psx, "ps") }
+        val (opened, adopted) = adoptForEdit(context, listOf(doom, psx))
+        assertEquals(doom, opened.governing(listOf(doom, psx)))
+        assertSame(opened, adopted)
+        assertEquals(before, closeScopeEdit(context, doom, InputRole.PRIMARY, wasInherited = true, adopted = adopted))
+        assertEquals(before, InputLibraries.read(context))
+        assertNull(adoptForEdit(context, listOf("rom:snes/Zelda.sfc", "system:snes")).second)
+    }
+
     @Test fun aPartChosenForOneGameIsItsOwnCopyAndStartsFromWhatTheGameInherited() {
         val library = InputLibraries.read(context).duplicateProfile("game", "PlayStation", "ps").withScopeProfile(psx, "ps")
         val mixed = library.withScopePart(doom, listOf(psx), InputRole.SECONDARY, InputStockLayouts.TRACKPAD).validate()

@@ -100,7 +100,7 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
                 if (game == null) all
                 else {
                     val folder = romsRoot?.let { game.hostPath.relativeToOrNull(it)?.invariantSeparatorsPath?.substringBefore('/')?.lowercase() }
-                    all.filter { folder in it.need.folders && !it.installed && !it.need.inApp && !it.found }
+                    all.filter { folder in it.need.folders && it.missing }
                 }
             }
         }
@@ -108,6 +108,7 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
     val romsRoot = scan?.first
     val statuses = scan?.second
     var finding by remember { mutableStateOf<EmulatorFiles.Status?>(null) }
+    var copying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val st = finding
@@ -115,12 +116,14 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
         finding = null
         if (r.resultCode != android.app.Activity.RESULT_OK || st == null || picked == null || romsRoot == null) return@rememberLauncherForActivityResult
         scope.launch {
+            copying = true
             val failed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { EmulatorFiles.place(romsRoot, st, picked) }.exceptionOrNull() }
             if (failed != null) android.widget.Toast.makeText(ctx, ctx.getString(when ((failed as? EmulatorFiles.Unfit)?.tooLarge) {
                 true -> R.string.emu_files_too_large
                 false -> R.string.emu_files_wrong_file
                 null -> R.string.emu_files_copy_failed
             }), android.widget.Toast.LENGTH_LONG).show()
+            copying = false
             tick++
         }
     }
@@ -131,7 +134,6 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
             list.forEach { st ->
                 val folder = "ROMs/${st.folder}"
                 val file = st.need.files.firstOrNull()
-                val missing = !st.installed && !st.need.inApp && !st.found
                 SettingsRow(
                     when (st.need.xemuKey) {
                         "flashrom_path" -> stringResource(R.string.emu_files_xbox_bios)
@@ -149,7 +151,8 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
                         else -> stringResource(R.string.emu_files_missing, file, folder)
                     },
                 ) {
-                    if (missing && romsRoot != null) SecondaryButton(stringResource(R.string.emu_files_find), compact = true, enabled = !s.sessionRunning) {
+                    if (st.missing && copying) ActionChip(stringResource(R.string.fm_op_copying), ok = true)
+                    else if (st.missing && romsRoot != null) SecondaryButton(stringResource(R.string.emu_files_find), compact = true, enabled = !s.sessionRunning) {
                         finding = st
                         pick.launch(InAppFilePicker.buildIntent(ctx, title = pickTitle, initialDir = android.os.Environment.getExternalStorageDirectory().path))
                     }
@@ -160,7 +163,7 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
                 }
             }
         }
-        if (list.any { !it.installed && !it.need.inApp && !it.found }) Box(Modifier.padding(top = 8.dp)) {
+        if (list.any { it.missing }) Box(Modifier.padding(top = 8.dp)) {
             Note(stringResource(if (romsRoot == null) R.string.content_choose_roms else R.string.emu_files_not_included))
         }
     }

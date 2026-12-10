@@ -35,7 +35,7 @@ internal fun ScopeRow(host: MenuHost, tag: String, scopes: List<String>, target:
 
 @Composable
 internal fun scopeLabel(key: String): String =
-    if (key.startsWith("system:")) key.removePrefix("system:").let { folder ->
+    if (com.droiddeck.launcher.frontend.RomScope.isSystem(key)) key.removePrefix(com.droiddeck.launcher.frontend.RomScope.SYSTEM).let { folder ->
         stringResource(R.string.input_scope_system, com.droiddeck.launcher.frontend.Library.systemName(folder) ?: folder.uppercase())
     } else stringResource(R.string.input_scope_game)
 
@@ -138,12 +138,12 @@ internal fun RomControlsGroup(host: MenuHost, a: DrawerActions, scope: List<Stri
     }
 }
 
-internal fun InputLibrary.gamesWithOverrides() = games.filterKeys { !it.startsWith("system:") }
+internal fun InputLibrary.gamesWithOverrides() = games.filterKeys { !com.droiddeck.launcher.frontend.RomScope.isSystem(it) }
 
 @Composable
 internal fun InputSystemsGroup(host: MenuHost, library: InputLibrary, update: ((InputLibrary) -> InputLibrary) -> Boolean) {
     val context = LocalContext.current
-    val systems = library.games.filterKeys { it.startsWith("system:") }.toSortedMap()
+    val systems = library.games.filterKeys(com.droiddeck.launcher.frontend.RomScope::isSystem).toSortedMap()
     if (systems.isEmpty()) return
     val mixedId = quickMixedChoiceId(library)
     SettingsGroup(stringResource(R.string.input_default_profiles)) {

@@ -386,44 +386,9 @@ object Library {
         val plays = HashMap<String, MutableList<SystemPlay>>()
         if (romsRoot != null) {
             for (top in romsRoot.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name.lowercase() }) {
-                val system = systemFor(top.name) ?: continue
-                val key = system.folders.first()
-                val runners = runners(top.name, linked, ready).ifEmpty { listOfNotNull(fallbackRunner(top.name)) }
-                val choice = RomPrefs.get(context, EMULATOR_CHOICE, "system:$key")
-                val exts = runners.flatMap { it.exts }.toSet()
-                val hidden = RetroArchCores.forFolder(top.name)?.hidden.orEmpty()
-                val titles = if (RetroArchCores.forFolder(top.name)?.arcadeNames == true) CoverArt.knownArcadeTitles(context) else emptyMap()
-                val found = below(top).flatMap { dir ->
-                    if (key == "ps3" && File(dir, "PS3_GAME").isDirectory) sequenceOf(dir) else gameFiles(dir, exts).asSequence()
-                }.filter { it.nameWithoutExtension.lowercase() !in hidden }.toList()
-                for ((emulatorId, own) in runners.groupBy { it.emulatorId }) {
-                    val runner = own.firstOrNull { it.key == choice } ?: own.first()
-                    plays.getOrPut(emulatorId) { ArrayList() }.let { list ->
-                        val scope = systemKey(top.name)
-                        val at = list.indexOfFirst { it.key == key }
-                        if (at < 0) list.add(SystemPlay(key, system.name, own, runner.key, listOf(scope)))
-                        else if (scope !in list[at].scopes) list[at] = list[at].let { SystemPlay(it.key, it.name, it.runners, it.chosen, it.scopes + scope) }
-                    }
-                    val games = listed.getValue(emulatorId)
-                    for (f in found) {
-                        val guest = ROMS + f.relativeTo(romsRoot).path
-                        if (f.isDirectory) games.add(Rom(displayTitle(f.name), f, guest, emulatorId, art = File(f, "PS3_GAME/ICON0.PNG").takeIf { it.isFile }))
-                        else if (f.extension.lowercase() in runner.exts) {
-                            val title = titles[f.nameWithoutExtension.lowercase()]?.let(::displayTitle) ?: gameTitle(f)
-                            games.add(Rom(title, f, guest, emulatorId, core = runner.core))
-                        }
-                    }
-                }
+                listSystemFolder(context, romsRoot, top, listed, plays) { runners(top.name, linked, ready).ifEmpty { listOfNotNull(fallbackRunner(top.name)) } }
             }
-            val loose = listOf(romsRoot) + romsRoot.listFiles { f -> f.isDirectory && f.name.lowercase() !in systemFolders }.orEmpty()
-            for (spec in specs.filter { it.exts.isNotEmpty() }) for (dir in loose) {
-                if (spec.id == "rpcs3" && dir != romsRoot && File(dir, "PS3_GAME").isDirectory) {
-                    listed.getValue(spec.id).add(Rom(displayTitle(dir.name), dir, ROMS + dir.relativeTo(romsRoot).path, spec.id,
-                        art = File(dir, "PS3_GAME/ICON0.PNG").takeIf { it.isFile }))
-                    continue
-                }
-                gameFiles(dir, spec.exts).forEach { f -> listed.getValue(spec.id).add(Rom(gameTitle(f), f, ROMS + f.relativeTo(romsRoot).path, spec.id)) }
-            }
+            listLooseGames(romsRoot, listed)
         }
         listed.getValue("rpcs3").addAll(rpcs3Installed(context))
         fun withArt(games: List<Rom>) = games.map { g -> if (g.art != null) g else CoverArt.cached(context, g)?.let { Rom(g.name, g.hostPath, g.guestPath, g.emulatorId, it, g.core) } ?: g }
@@ -434,6 +399,52 @@ object Library {
             Emulator(id, l.app.name, l.system.name, l.app.program, true, withArt(listed.getValue(id)), l.app.args, l.romArgs, l.app.icon, l.app.key,
                 plays = plays[id].orEmpty(), catalog = l.catalogId)
         } + flathubOffers(linked)
+    }
+
+    private fun ps3Folder(dir: File, romsRoot: File, emulatorId: String) =
+        Rom(displayTitle(dir.name), dir, ROMS + dir.relativeTo(romsRoot).path, emulatorId, art = File(dir, "PS3_GAME/ICON0.PNG").takeIf { it.isFile })
+
+    private fun listSystemFolder(
+        context: Context, romsRoot: File, top: File, listed: Map<String, MutableList<Rom>>,
+        plays: MutableMap<String, MutableList<SystemPlay>>, runnersOf: () -> List<Runner>,
+    ) {
+        val system = systemFor(top.name) ?: return
+        val key = system.folders.first()
+        val runners = runnersOf()
+        val choice = RomPrefs.get(context, EMULATOR_CHOICE, RomScope.SYSTEM + key)
+        val exts = runners.flatMap { it.exts }.toSet()
+        val cores = RetroArchCores.forFolder(top.name)
+        val hidden = cores?.hidden.orEmpty()
+        val titles = if (cores?.arcadeNames == true) CoverArt.knownArcadeTitles(context) else emptyMap()
+        val found = below(top).flatMap { dir ->
+            if (key == "ps3" && File(dir, "PS3_GAME").isDirectory) sequenceOf(dir) else gameFiles(dir, exts).asSequence()
+        }.filter { it.nameWithoutExtension.lowercase() !in hidden }.toList()
+        val scope = systemKey(top.name)
+        for ((emulatorId, own) in runners.groupBy { it.emulatorId }) {
+            val runner = own.firstOrNull { it.key == choice } ?: own.first()
+            plays.getOrPut(emulatorId) { ArrayList() }.let { list ->
+                val at = list.indexOfFirst { it.key == key }
+                if (at < 0) list.add(SystemPlay(key, system.name, own, runner.key, listOf(scope)))
+                else if (scope !in list[at].scopes) list[at] = list[at].let { SystemPlay(it.key, it.name, it.runners, it.chosen, it.scopes + scope) }
+            }
+            val games = listed.getValue(emulatorId)
+            for (f in found) {
+                if (f.isDirectory) games.add(ps3Folder(f, romsRoot, emulatorId))
+                else if (f.extension.lowercase() in runner.exts) {
+                    val title = titles[f.nameWithoutExtension.lowercase()]?.let(::displayTitle) ?: gameTitle(f)
+                    games.add(Rom(title, f, ROMS + f.relativeTo(romsRoot).path, emulatorId, core = runner.core))
+                }
+            }
+        }
+    }
+
+    private fun listLooseGames(romsRoot: File, listed: Map<String, MutableList<Rom>>) {
+        val loose = listOf(romsRoot) + romsRoot.listFiles { f -> f.isDirectory && f.name.lowercase() !in systemFolders }.orEmpty()
+        for (spec in specs.filter { it.exts.isNotEmpty() }) for (dir in loose) {
+            val games = listed.getValue(spec.id)
+            if (spec.id == "rpcs3" && dir != romsRoot && File(dir, "PS3_GAME").isDirectory) games.add(ps3Folder(dir, romsRoot, spec.id))
+            else gameFiles(dir, spec.exts).forEach { f -> games.add(Rom(gameTitle(f), f, ROMS + f.relativeTo(romsRoot).path, spec.id)) }
+        }
     }
 
     class Runner(val key: String, val emulatorId: String, val exts: Set<String>, val core: String? = null)

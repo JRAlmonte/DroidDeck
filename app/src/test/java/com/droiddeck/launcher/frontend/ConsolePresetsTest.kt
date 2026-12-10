@@ -465,6 +465,16 @@ class ConsolePresetsTest {
         assertFalse("system:snes" in library.games)
     }
 
+    @Test fun aConsolesChoiceThatFoundNoRoomComesOnceThereIsRoom() {
+        val games = (0 until 512).associate { "game:$it" to com.droiddeck.launcher.input.GameInput("Game $it") }
+        val first = ConsolePresets.merge(InputLibraries.read(app).copy(games = games), shipped, emptySet(), setOf("system:nes"))
+        assertFalse(first.complete)
+        assertFalse("system:nes" in first.offered)
+        val later = ConsolePresets.merge(first.library.copy(games = games - "game:0"), shipped, first.offered, setOf("system:nes"))
+        assertTrue(later.complete)
+        assertEquals("console.nes", later.library.games.getValue("system:nes").profile)
+    }
+
     @Test fun aLibraryTheAppCannotReadIsNotReplacedByThePresets() {
         ConsolePresets.ensure(app)
         val unreadable = """{"version":14,"profiles":"mine"}"""

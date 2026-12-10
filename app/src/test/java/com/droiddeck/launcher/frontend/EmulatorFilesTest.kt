@@ -140,6 +140,32 @@ class EmulatorFilesTest {
         assertTrue(File(roms, "psx/bios").list().isNullOrEmpty() && File(roms, "wiiu/bios").list().isNullOrEmpty())
     }
 
+    @Test fun aPickedFileOfAnotherKindIsRefusedForKeysFirmwareAndDisks() {
+        val downloads = Files.createTempDirectory("dl").toFile()
+        fun refused(e: Library.Emulator, pick: (List<EmulatorFiles.Status>) -> EmulatorFiles.Status, file: File) =
+            (runCatching { EmulatorFiles.place(roms, pick(EmulatorFiles.status(rootfs, roms, e)), file) }.exceptionOrNull() as? EmulatorFiles.Unfit)?.tooLarge
+        val photo = File(downloads, "photo.bin").apply { writeBytes(ByteArray(64)) }
+        assertEquals(false, refused(ryujinx(true), { it.first() }, photo))
+        assertEquals(false, refused(ryujinx(true), { it.first { st -> st.need.firmware } }, photo))
+        val xemu = Library.Emulator("app-x", "xemu", "Xbox", "", true, emptyList(), appKey = "flatpak:app.xemu.xemu", catalog = "xemu")
+        assertEquals(false, refused(xemu, { it.first { st -> st.need.xemuKey == "hdd_path" } }, photo))
+        val rpcs3 = Library.Emulator("rpcs3", "RPCS3", "PS3", "", true, emptyList())
+        assertEquals(false, refused(rpcs3, { it.single() }, photo))
+        val firmware = File(downloads, "Firmware 19.zip").apply { writeBytes(byteArrayOf(0x50, 0x4b, 0x03, 0x04, 0, 0)) }
+        assertEquals(File(roms, "switch/bios/Firmware 19.zip"), EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, ryujinx(true)).first { it.need.firmware }, firmware))
+        val pup = File(downloads, "ps3.pup").apply { writeBytes("SCEUF\u0000\u0000".toByteArray()) }
+        assertEquals(File(roms, "ps3/bios/PS3UPDAT.PUP"), EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, rpcs3).single(), pup))
+    }
+
+    @Test fun aPartFileLeftByACopyThatWasCutOffGoesWithTheNextCopy() {
+        val cemu = Library.Emulator("cemu", "Cemu", "Wii U", "", true, emptyList())
+        val stale = put(roms, "wiiu/bios/.keys.txt.part")
+        val picked = File(Files.createTempDirectory("dl").toFile(), "other name.txt").apply { writeText("k") }
+        EmulatorFiles.place(roms, EmulatorFiles.status(rootfs, roms, cemu).single(), picked)
+        assertFalse(stale.exists())
+        assertEquals(listOf("keys.txt"), File(roms, "wiiu/bios").list()!!.toList())
+    }
+
     @Test fun xemuIsSetToAPathItWroteInSingleQuotes() {
         val xemu = Library.Emulator("app-x", "xemu", "Xbox", "", true, emptyList(), appKey = "flatpak:app.xemu.xemu", catalog = "xemu")
         put(rootfs, "root/bios/mcpx.bin")

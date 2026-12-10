@@ -9,7 +9,9 @@ object EmulatorFiles {
         val match: ((File) -> Boolean)? = null, val inGames: Boolean = false,
     )
 
-    class Status(val need: Need, val found: Boolean, val installed: Boolean, val folder: String)
+    class Status(val need: Need, val found: Boolean, val installed: Boolean, val folder: String) {
+        val missing: Boolean get() = !installed && !need.inApp && !found
+    }
 
     private val biosNames = setOf("bios", "firmware")
     private val forks = Regex(EmulatorCatalog.EDEN_FORKS)
@@ -109,14 +111,16 @@ object EmulatorFiles {
     // A BIOS is any one of its names; other needs list the file itself first and then what may come with it (title.keys).
     private fun required(need: Need) = if (need.bios) need.files else need.files.take(1)
 
-    fun place(romsRoot: File, st: Status, picked: File): File {
+    // One copy at a time: two of the same file would write the same part file and each remove the other's.
+    @Synchronized fun place(romsRoot: File, st: Status, picked: File): File {
         val dir = File(romsRoot, st.folder).apply { mkdirs() }
         val name = st.need.files.firstOrNull { it.equals(picked.name, ignoreCase = true) }
             ?: st.need.files.firstOrNull()?.takeIf { !st.need.firmware } ?: picked.name
         if (picked.length() > limit(st.need)) throw Unfit(tooLarge = true)
-        if (st.need.match?.invoke(picked) == false || st.need.xemuKey == FLASH && picked.length() !in FLASH_SIZES) throw Unfit(tooLarge = false)
+        if (!fits(st.need, picked)) throw Unfit(tooLarge = false)
         val out = File(dir, name)
         val part = File(dir, ".$name.part")
+        (st.need.files + name).forEach { File(dir, ".$it.part").delete() }
         try {
             picked.inputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
             if (!part.renameTo(out)) { out.delete(); check(part.renameTo(out)) { "could not move $part" } }
@@ -128,6 +132,24 @@ object EmulatorFiles {
 
     class Unfit(val tooLarge: Boolean) : IllegalArgumentException()
 
+    private fun fits(need: Need, picked: File): Boolean = when {
+        need.match != null -> need.match.invoke(picked)
+        need.xemuKey == FLASH -> picked.length() in FLASH_SIZES
+        need.xemuKey == "hdd_path" -> starts(picked, QCOW2)
+        need.xemuKey != null -> picked.length() > 0
+        need.firmware || need.files.any { it.endsWith(".zip", ignoreCase = true) } -> starts(picked, ZIP)
+        need.installedAs != null -> starts(picked, PUP)
+        !need.bios -> text(picked)
+        else -> picked.length() > 0
+    }
+
+    private fun head(file: File, size: Int): ByteArray = file.inputStream().use { input -> ByteArray(size).let { it.copyOf(maxOf(0, input.read(it))) } }
+
+    private fun starts(file: File, magic: ByteArray) = head(file, magic.size).contentEquals(magic)
+
+    // Key files are lines of text.
+    private fun text(file: File) = head(file, 4096).let { it.isNotEmpty() && it.none { b -> b == 0.toByte() } }
+
     private fun limit(need: Need): Long = when {
         need.xemuKey == "hdd_path" -> 16L shl 30
         need.firmware || need.installedAs != null -> 2L shl 30
@@ -138,4 +160,7 @@ object EmulatorFiles {
     private val FLASH_SIZES = setOf(262144L, 1048576L)
 
     private const val NEOGEO = "neogeo.zip"
+    private val ZIP = byteArrayOf(0x50, 0x4b, 0x03, 0x04)
+    private val PUP = "SCEUF".toByteArray()
+    private val QCOW2 = byteArrayOf(0x51, 0x46, 0x49, 0xfb.toByte())
 }

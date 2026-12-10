@@ -5054,7 +5054,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         val key = romScope().takeIf { it.isNotEmpty() }?.let { com.droiddeck.launcher.frontend.InputScopes.sessionKey(this, it) } ?: return null
         val scope = romScope().firstOrNull { com.droiddeck.launcher.frontend.inputScopeKey(it) == key } ?: return null
         val name = com.droiddeck.launcher.frontend.inputScopeName(scope)
-        return if (scope.startsWith("system:")) getString(R.string.input_scope_system, name) else name
+        return if (com.droiddeck.launcher.frontend.RomScope.isSystem(scope)) getString(R.string.input_scope_system, name) else name
     }
 
     private fun settleDualScreenControls() {
@@ -5420,7 +5420,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     private fun refreshInputProfile() {
         val scope = romScope()
-        val systems = scope.filter { it.startsWith("system:") }
+        val systems = scope.filter(com.droiddeck.launcher.frontend.RomScope::isSystem)
         if (systems.isNotEmpty() && !com.droiddeck.launcher.frontend.ConsolePresets.ready(systems)) {
             com.droiddeck.launcher.frontend.ConsolePresets.ensureThen(this, systems) { if (!isFinishing && !isDestroyed) refreshInputProfile() }
         }

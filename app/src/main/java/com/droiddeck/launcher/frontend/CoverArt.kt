@@ -166,7 +166,17 @@ object CoverArt {
     @Volatile private var arcadeTitleCache: Map<String, String>? = null
     @Volatile private var arcadeTitlesMissedAt = 0L
     private const val ARCADE_RETRY_MS = 10 * 60 * 1000L
+    private const val DAT_LIMIT = 96L shl 20
     private val DAT_GAME = Regex("<game name=\"([^\"]+)\"")
+
+    private class Capped(input: java.io.InputStream, private var left: Long) : java.io.FilterInputStream(input) {
+        override fun read(): Int = if (left <= 0) -1 else super.read().also { if (it >= 0) left-- }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (left <= 0) return -1
+            return super.read(b, off, minOf(len.toLong(), left).toInt()).also { if (it > 0) left -= it }
+        }
+    }
     private val DAT_DESCRIPTION = Regex("<description>([^<]*)</description>")
 
     private fun arcadeTitles(context: Context): Map<String, String> {
@@ -177,7 +187,7 @@ object CoverArt {
         val titles = (if (fresh) null else through(FBNEO_DAT) { source, _ ->
             try {
                 val c = open(source)
-                if (c.responseCode == 200) c.inputStream.bufferedReader().useLines(::arcadeTitles).takeIf { it.isNotEmpty() }
+                if (c.responseCode == 200) Capped(c.inputStream, DAT_LIMIT).bufferedReader().useLines(::arcadeTitles).takeIf { it.isNotEmpty() }
                 else { c.disconnect(); null }
             } catch (e: Exception) { Log.w(TAG, "$source: $e"); null }
         })?.also { map ->

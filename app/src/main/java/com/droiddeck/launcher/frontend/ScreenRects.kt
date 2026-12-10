@@ -44,7 +44,7 @@ data class ScreenRects(val width: Int, val height: Int, val top: Box, val bottom
             if (value == null || !PATTERN.matches(value)) return null
             val v = value.split(',').map { it.toInt() }
             val rects = ScreenRects(v[0], v[1], Box(v[2], v[3], v[4], v[5]), Box(v[6], v[7], v[8], v[9]))
-            return rects.takeIf { r -> r.width > 0 && r.height > 0 && listOf(r.top, r.bottom).all { it.w > 0 && it.h > 0 } }
+            return rects.takeIf { r -> r.width > 0 && r.height > 0 && listOf(r.top, r.bottom).all { it.w in 1..r.width && it.h in 1..r.height } }
         }
 
         fun preset(width: Int, height: Int, preset: Preset): ScreenRects {

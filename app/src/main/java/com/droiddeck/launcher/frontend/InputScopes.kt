@@ -30,7 +30,7 @@ internal fun inputScopeKey(scope: String): String {
 }
 
 internal fun inputScopeName(scope: String): String {
-    val name = if (scope.startsWith("system:")) scope.removePrefix("system:").let { Library.systemName(it) ?: it.uppercase() }
+    val name = if (RomScope.isSystem(scope)) scope.removePrefix(RomScope.SYSTEM).let { Library.systemName(it) ?: it.uppercase() }
         else scope.substringAfterLast('/').substringBeforeLast('.')
     return name.trim().take(80).ifEmpty { scope.take(80) }
 }
@@ -90,6 +90,25 @@ internal fun InputLibrary.saveScopeCombination(scope: String, inherited: List<St
     return result.resetGame(key).withGameProfile(key, inputScopeName(scope), id)
 }
 
+// The per-game editor copies a part from what the game's own entry uses, so a scope still inheriting from its system is
+// given that first. The second value is the library as adopted, or null when nothing had to be.
+internal fun adoptForEdit(context: Context, chain: List<String>): Pair<InputLibrary, InputLibrary?> {
+    val scope = chain.first()
+    val before = InputLibraries.read(context)
+    if (inputScopeKey(scope) in before.games || before.governing(chain.drop(1)) == null) return before to null
+    return InputLibraries.update(context) { it.adoptScope(scope, chain.drop(1)) }.let { it to it }
+}
+
+// An editor closed with nothing changed leaves the scope inheriting as it did before it opened.
+internal fun closeScopeEdit(context: Context, scope: String, role: InputRole, wasInherited: Boolean, adopted: InputLibrary?): InputLibrary {
+    val key = inputScopeKey(scope)
+    return InputLibraries.update(context) { saved ->
+        val kept = if (wasInherited && saved.games[key]?.parts?.containsKey(role) == true && saved.gameChanges(false, key, role) == 0)
+            saved.resetGame(key, role) else saved
+        adopted?.let { kept.dropUnchangedAdoption(scope, it) } ?: kept
+    }
+}
+
 internal fun InputLibrary.dropUnchangedAdoption(scope: String, adopted: InputLibrary): InputLibrary {
     val key = inputScopeKey(scope)
     val entry = games[key] ?: return this
@@ -128,7 +147,7 @@ internal object LegacyInputScopes {
             if (!prefs.contains(BACKUP)) prefs.edit().putString(BACKUP, doc.toString()).apply()
         }
         var result = library
-        val scopes = saved.keys().asSequence().filter(RomScope::valid).sorted().sortedByDescending { it.startsWith("system:") }
+        val scopes = saved.keys().asSequence().filter(RomScope::valid).sorted().sortedByDescending(RomScope::isSystem)
         for (scope in scopes) {
             val key = inputScopeKey(scope)
             if (key in result.games || result.games.size >= MAX_INPUT_SCOPES) continue
@@ -149,8 +168,8 @@ internal object LegacyInputScopes {
     }
 
     private fun systemOf(scope: String): String? {
-        val path = scope.removePrefix("rom:")
-        return if (!scope.startsWith("rom:") || path.startsWith("/")) null else RomScope.forGame(RomScope.ROMS + path).system
+        val path = scope.removePrefix(RomScope.ROM)
+        return if (!scope.startsWith(RomScope.ROM) || path.startsWith("/")) null else RomScope.forGame(RomScope.ROMS + path).system
     }
 
     private fun InputLibrary.pickedCopy(scope: String, role: InputRole, bindingsId: String): Pair<InputLibrary, InputPart>? {
