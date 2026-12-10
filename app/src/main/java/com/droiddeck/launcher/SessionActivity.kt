@@ -601,6 +601,20 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             }
             if (!value && drawerDocked) closeDockedMenu()
         }
+    private val agentDrawerHost = object : com.droiddeck.launcher.agent.AgentDrawer.Host {
+        override fun drawer(open: Boolean?, page: String?): org.json.JSONObject {
+            val offered = com.droiddeck.launcher.ui.offeredDrawerPages(achievementsInFront != null)
+            if (page != null) drawerPage = com.droiddeck.launcher.agent.AgentDrawer.pageNamed(page, offered)
+            when (open) {
+                true -> if (!drawerOpen) { releasePads(); drawerOpen = true }
+                false -> drawerOpen = false
+                null -> {}
+            }
+            return org.json.JSONObject().put("open", drawerOpen).put("docked", drawerDocked)
+                .put("page", drawerPage.name.lowercase())
+                .put("pages", org.json.JSONArray(offered.map { it.name.lowercase() }))
+        }
+    }
     private val dockedMenuIdle: Boolean get() = com.droiddeck.launcher.input.DualScreen.menuIdleOnBottom(drawerOpen, drawerDocked, drawerPinned, dockedMenuController)
     private val dockedTouchOnly: Boolean get() = drawerOpen && drawerDocked && !dockedMenuController
     private val menuOwnsController: Boolean get() = com.droiddeck.launcher.input.DualScreen.menuOwnsController(drawerOpen, drawerDocked, dockedMenuController)
@@ -954,6 +968,16 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             SessionState.fpsLimit = SessionPrefs.savedFpsLimit(this, fpsLimitKey())
         }
         fpsLimit = SessionState.fpsLimit
+        com.droiddeck.launcher.power.PowerManager.setTargetListener { fps ->
+            runOnUiThread {
+                val value = if (fps > 0) fps else SessionPrefs.savedFpsLimit(this, fpsLimitKey())
+                if (SessionState.fpsLimit != value) {
+                    SessionState.fpsLimit = value
+                    fpsLimit = value
+                    applyOutputPacing()
+                }
+            }
+        }
         cornerTap = SessionPrefs.drawerCornerTap(this)
         applyOutputPacing()
         if (!SessionState.running) {
@@ -1402,6 +1426,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
                         if (target.first != frameGenActiveGameId) {
                             val previousActiveGameId = frameGenActiveGameId
                             frameGenActiveGameId = target.first
+                            com.droiddeck.launcher.power.PowerManager.setSteamGame(target.first?.toString())
                             if ((target.first != null || previousActiveGameId != null) &&
                                 SessionPrefs.activeScreenEffectsProfileId(this@SessionActivity) ==
                                     startingActiveEffectsProfileId
@@ -7000,6 +7025,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     override fun onResume() {
         super.onResume()
+        com.droiddeck.launcher.agent.AgentDrawer.attach(agentDrawerHost)
         SessionState.freezeScreen = { uiHandler.post { freezeSession() } }
         com.droiddeck.launcher.agent.AgentAttachments.picking = false
         drawerGameInventoryRevision++
@@ -7772,6 +7798,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     }
 
     override fun onDestroy() {
+        com.droiddeck.launcher.agent.AgentDrawer.detach(agentDrawerHost)
+        com.droiddeck.launcher.power.PowerManager.setTargetListener {}
         releaseFreezeHold()
         com.droiddeck.launcher.session.xr.XrPanels.clearMenuHost(this)
         if (drawerXr) com.droiddeck.launcher.session.xr.XrPanels.hideMenu()
