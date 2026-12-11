@@ -1,6 +1,5 @@
 package com.droiddeck.launcher.frontend
 
-import com.droiddeck.launcher.input.validScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -21,7 +20,7 @@ class RomScopeTest {
         assertEquals(listOf("rom:psx/Final Fantasy VII (USA).m3u", "system:ps1"), scope.keys)
         assertEquals("system:ps1", RomScope.of("duckstation", "/root/ROMs/PS1/Doom/Doom.chd", systems).system)
         assertEquals("system:megadrive", RomScope.of("retroarch", "/root/ROMs/genesis/Sonic.md", systems).system)
-        assertTrue(scope.keys.all(::validScope))
+        assertTrue(scope.keys.all(RomScope::valid))
     }
 
     @Test fun aGameOutsideTheRomFoldersTakesItsEmulatorsSystem() {

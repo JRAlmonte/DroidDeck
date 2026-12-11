@@ -87,6 +87,17 @@ static const char *rewrite_path(const char *path, char *out, size_t size) {
     return path;
 }
 
+// The pid translation of a session restored from a snapshot (hook/procpids.c) is the native hook's: this
+// shim's programs are not restored, so the pids they see are the real ones.
+static int proc_pids_on(void) { return 0; }
+static int g_pid_real(int pid) { return pid; }
+static int g_pid_virtual(int pid) { return pid; }
+
+// The native hook's SIGCHLD handling (hook/signals.c) is not part of this shim: its programs record their
+// first parent for the session's subreapers, and reap nothing themselves.
+static void ddnatv_manage_sigchld(void) {}
+static void ddh_reap_unclaimed(void) __attribute__((unused));
+
 #include "../nativeguest/hook/kept.c"
 #include "../nativeguest/hook/handoff.c"
 
@@ -315,12 +326,14 @@ pid_t fork(void) {
     }
     ddh_prepare();
     pid_t forker = (pid_t)syscall(SYS_gettid);
+    pid_t forking = (pid_t)syscall(SYS_getpid);
     pid_t pid = orig_fork();
     if (pid == 0) {
         kept_forked();
         kept_close_forked();
         ddh_drop_worker_binder();
         ddh_forked(forker);
+        ddh_record_parent((pid_t)syscall(SYS_getpid), forking);
     } else if (pid > 0) {
         ddh_child_created(pid, 1);
     }

@@ -21,7 +21,6 @@ import com.droiddeck.launcher.R
 import com.droiddeck.launcher.frontend.RomControls
 import com.droiddeck.launcher.frontend.RomScope
 import com.droiddeck.launcher.frontend.ScreenRects
-import com.droiddeck.launcher.input.InputLibraries
 
 @Composable
 internal fun RomControlsTab(emulatorId: String, guestPath: String, s: FrontEndState, a: FrontEndActions) {
@@ -45,11 +44,6 @@ internal fun RomScopeSettings(host: MenuHost, emulatorId: String, keys: List<Str
     val chain = keys.drop(keys.indexOf(target).coerceAtLeast(0))
     if (keys.size > 1) SettingsGroup(stringResource(R.string.input_scope)) {
         ChoiceRow(host, "rom-scope", stringResource(R.string.rom_scope_rows), null, keys.map { it to scopeLabel(it) }, target) { target = it }
-    }
-    SettingsGroup(stringResource(R.string.drawer_page_controller)) {
-        InputQuickSettings(host, desktop = false, onEdit = null, scope = chain, fixedScope = true)
-        RomMappingRow(chain, onMapping)
-        RomButtonsRow(chain)
     }
     RomSettingsGroup(host, emulatorId, chain, RomControls.Group.CONTROLS)
     RomSettingsGroup(host, emulatorId, chain, RomControls.Group.SCREEN)
@@ -83,8 +77,11 @@ internal fun RomSettingsGroup(host: MenuHost, emulatorId: String, chain: List<St
     }
 }
 
-private fun ownsSettings(context: android.content.Context, key: String) =
-    RomControls.hasAny(context, key) || runCatching { key in InputLibraries.read(context).scoped }.getOrDefault(false)
+@Composable
+internal fun scopeLabel(key: String): String =
+    if (key.startsWith("system:")) stringResource(R.string.input_scope_system, key.removePrefix("system:").uppercase()) else stringResource(R.string.input_scope_game)
+
+private fun ownsSettings(context: android.content.Context, key: String) = RomControls.hasAny(context, key)
 
 private fun settingLabel(setting: RomControls.Setting): Int = when (setting) {
     RomControls.Setting.PS1_PAD -> R.string.rom_controls_ps1_pad

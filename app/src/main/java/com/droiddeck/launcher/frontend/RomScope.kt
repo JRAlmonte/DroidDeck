@@ -21,6 +21,8 @@ data class RomScope(val game: String?, val system: String?) {
             return key("system:", known?.folders?.firstOrNull() ?: folder.orEmpty())
         }
 
-        private fun key(prefix: String, name: String) = (prefix + name).takeIf { com.droiddeck.launcher.input.validScope(it) }
+        private val VALID = Regex("(rom|system):.{1,512}")
+        fun valid(key: String) = VALID.matches(key)
+        private fun key(prefix: String, name: String) = (prefix + name).takeIf(::valid)
     }
 }
