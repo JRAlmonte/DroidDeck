@@ -237,21 +237,21 @@ def ini_get(path, section, key):
     return None
 
 
-def ini_set(path, section, key, value):
+def ini_set(path, section, key, value, between=" = "):
     lines = read_lines(path)
     span = ini_section(lines, section)
     if span is None:
-        lines += ["", f"[{section}]", f"{key} = {value}"]
+        lines += ["", f"[{section}]", f"{key}{between}{value}"]
     else:
         for i in range(span[0], span[1]):
             if "=" in lines[i] and lines[i].split("=", 1)[0].strip() == key:
-                lines[i] = f"{key} = {value}"
+                lines[i] = f"{key}{between}{value}"
                 break
         else:
             end = span[1]
             while end > span[0] and not lines[end - 1].strip():
                 end -= 1
-            lines.insert(end, f"{key} = {value}")
+            lines.insert(end, f"{key}{between}{value}")
     write_lines(path, lines)
 
 
@@ -1528,6 +1528,26 @@ RMG_DEVICE_AUTOMATIC = "2"
 
 def rmg_files():
     return config_files(os.path.join(CONFIG, "RMG/mupen64plus.cfg"), "com.github.Rosalie241.RMG", "RMG/mupen64plus.cfg")
+
+
+# Once RMG's video settings window has saved GLideN64.ini, its GLideN64 reads that profile in place of mupen64plus.cfg.
+def gliden_files():
+    return [os.path.join(os.path.dirname(p), "GLideN64.ini") for p in rmg_files()]
+
+
+def gliden_profile(path):
+    return ini_get(path, "General", "profile") or "User"
+
+
+def gliden_key(key):
+    return lambda p: (lambda: ini_get(p, gliden_profile(p), key), lambda v: ini_set(p, gliden_profile(p), key, v, "="))
+
+
+# GLideN64 draws at its window's size and fits the picture to the window's shape, so a wide picture needs a wide window.
+def gliden_width(path, wide):
+    height = ini_get(path, gliden_profile(path), "video\\windowedHeight") or ""
+    lines = int(height) if height.isdigit() else 480
+    return str(lines * 16 // 9 if wide == "true" else lines * 4 // 3)
 
 
 def rmg_player1():
@@ -3049,6 +3069,7 @@ def setting_rows(name):
             *((fork, [qt], qt_key("UI", "UIGameList\\show_perf_overlay", "false"), same if fork == "eden" else lambda v, _: "", "false", (fork,))
               for fork, qt in eden_files()),
             ("rmg", rmg_files(), ini_key("Video-GLideN64", "ShowFPS"), word("True", "False"), "False", ("rmg",)),
+            ("rmg", gliden_files(), gliden_key("onScreenDisplay\\showFPS"), word("1", "0"), "0", ("rmg",)),
             ("retroarch", retroarch, cfg_key("fps_show"), same, "false", ("retroarch",)),
         ]
     # The hack draws more of the game's world; the second key gives it a 16:9 picture to draw into.
@@ -3056,11 +3077,15 @@ def setting_rows(name):
         return [
             ("armsx2", armsx2, ini_key("EmuCore", "EnableWideScreenPatches"), same, "false", ("armsx2", "pcsx2")),
             ("armsx2", armsx2, ini_key("EmuCore/GS", "AspectRatio"), word("16:9", "Auto 4:3/3:2"), "Auto 4:3/3:2", ("armsx2", "pcsx2"), "aspect"),
-            ("flycast", flycast, ini_key("config", "rend.WidescreenGameHacks"), word("yes", "no"), "no", ("flycast",)),
+            # Flycast's cheat stretches its games 4:3 to 16:9 itself, and on top of rend.WideScreen gives 2.4:1, so it stays off.
+            ("flycast", flycast, ini_key("config", "rend.WidescreenGameHacks"), lambda v, _: "no", "no", ("flycast",)),
             ("flycast", flycast, ini_key("config", "rend.WideScreen"), word("yes", "no"), "no", ("flycast",), "aspect"),
             ("dolphin", dolphin, ini_key("Settings", "wideScreenHack"), word("True", "False"), "False", ("dolphin-emu", "dolphin.appimage")),
             ("dolphin", dolphin, ini_key("Settings", "AspectRatio"), word("1", "0"), "0", ("dolphin-emu", "dolphin.appimage"), "aspect"),
             ("rmg", rmg_files(), ini_key("Video-GLideN64", "AspectRatio"), word("4", "1"), "1", ("rmg",)),
+            ("rmg", gliden_files(), gliden_key("frameBufferEmulation\\aspect"), word("4", "1"), "1", ("rmg",)),
+            *(("rmg", [p], gliden_key("video\\windowedWidth"), lambda v, _, p=p: gliden_width(p, v), "640", ("rmg",), "window")
+              for p in gliden_files()),
             ("mednafen_psx", [retroarch_opt("Beetle PSX")], cfg_key("beetle_psx_widescreen_hack"), word("enabled", "disabled"), "disabled", ("retroarch",)),
             ("mednafen_psx", [retroarch_opt("Beetle PSX")], cfg_key("beetle_psx_widescreen_hack_aspect_ratio"), lambda v, _: "16:9", "16:9",
              ("retroarch",), "aspect"),

@@ -93,6 +93,8 @@ SHOW_FPS = [
      "[UI]\nUIGameList\\show_perf_overlay\\default=true\nUIGameList\\show_perf_overlay=false\n", ini("UI", "UIGameList\\show_perf_overlay"), "true"),
     ([FLATPAK_RUN, "com.github.Rosalie241.RMG"], ".var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg",
      "[Video-GLideN64]\nShowFPS = False\n", ini("Video-GLideN64", "ShowFPS"), "True"),
+    ([FLATPAK_RUN, "com.github.Rosalie241.RMG"], ".var/app/com.github.Rosalie241.RMG/config/RMG/GLideN64.ini",
+     "[General]\nprofile=User\n\n[User]\nonScreenDisplay\\showFPS=0\n", ini("User", "onScreenDisplay\\showFPS"), "1"),
     (RETROARCH + ["/usr/lib/libretro/snes9x_libretro.so"], ".config/retroarch/retroarch.cfg", 'fps_show = "false"\n', cfg("fps_show"), "true"),
 ]
 
@@ -101,12 +103,15 @@ SHOW_FPS = [
 WIDESCREEN = [
     (["/opt/appimages/armsx2.AppImage"], ".config/ARMSX2/inis/PCSX2.ini", "[EmuCore]\nEnableWideScreenPatches = false\n\n[EmuCore/GS]\nAspectRatio = Auto 4:3/3:2\n",
      [ini("EmuCore", "EnableWideScreenPatches"), ini("EmuCore/GS", "AspectRatio")], ["true", "16:9"]),
-    ([FLATPAK_RUN, "org.flycast.Flycast"], ".var/app/org.flycast.Flycast/config/flycast/emu.cfg", "[config]\nrend.WideScreen = no\n",
-     [ini("config", "rend.WidescreenGameHacks"), ini("config", "rend.WideScreen")], ["yes", "yes"]),
+    ([FLATPAK_RUN, "org.flycast.Flycast"], ".var/app/org.flycast.Flycast/config/flycast/emu.cfg", "[config]\nrend.WideScreen = no\nrend.WidescreenGameHacks = yes\n",
+     [ini("config", "rend.WidescreenGameHacks"), ini("config", "rend.WideScreen")], ["no", "yes"]),
     (["/opt/appimages/dolphin.AppImage"], ".config/dolphin-emu/GFX.ini", "[Settings]\nAspectRatio = 2\n",
      [ini("Settings", "wideScreenHack"), ini("Settings", "AspectRatio")], ["True", "1"]),
     ([FLATPAK_RUN, "com.github.Rosalie241.RMG"], ".var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg", "[Video-GLideN64]\nAspectRatio = 1\n",
      [ini("Video-GLideN64", "AspectRatio")], ["4"]),
+    ([FLATPAK_RUN, "com.github.Rosalie241.RMG"], ".var/app/com.github.Rosalie241.RMG/config/RMG/GLideN64.ini",
+     "[General]\nprofile=User\n\n[User]\nframeBufferEmulation\\aspect=1\nvideo\\windowedHeight=480\nvideo\\windowedWidth=640\n",
+     [ini("User", "frameBufferEmulation\\aspect"), ini("User", "video\\windowedWidth")], ["4", "853"]),
     (RETROARCH + ["/usr/lib/libretro/mednafen_psx_libretro.so"], ".config/retroarch/config/Beetle PSX/Beetle PSX.opt", 'beetle_psx_widescreen_hack = "disabled"\n',
      [cfg("beetle_psx_widescreen_hack"), cfg("beetle_psx_widescreen_hack_aspect_ratio")], ["enabled", "16:9"]),
 ]

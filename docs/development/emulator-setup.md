@@ -143,7 +143,7 @@ file sets, so they do not offer it. Of the yuzu forks only Eden has the overlay.
 | RPCS3 | `config.yml` `Video: Performance Overlay: Enabled` |
 | Cemu | `settings.xml` `content/Graphic/Overlay/Position` (1, top left) |
 | Eden | `qt-config.ini` `[UI] UIGameList\show_perf_overlay` (a window of its own beside the game's) |
-| RMG | `mupen64plus.cfg` `[Video-GLideN64] ShowFPS` |
+| RMG | `mupen64plus.cfg` `[Video-GLideN64] ShowFPS`; `GLideN64.ini` `onScreenDisplay\showFPS` in its profile once RMG's video settings have saved that file, which GLideN64 then reads instead |
 | RetroArch | `retroarch.cfg` `fps_show` |
 
 **Widescreen** turns on the emulator's widescreen hack together with a 16:9 picture for it to draw into; Off turns the
@@ -154,9 +154,9 @@ PPSSPP, xemu, melonDS, Azahar, Cemu, Beetle Saturn and simple64 (whose paraLLEl 
 |---|---|
 | DuckStation | `settings.ini` `[GPU] WidescreenHack`, `[Display] AspectRatio = 16:9` |
 | ARMSX2 | `PCSX2.ini` `[EmuCore] EnableWideScreenPatches`, `[EmuCore/GS] AspectRatio = 16:9` |
-| Flycast | `emu.cfg` `[config] rend.WidescreenGameHacks`, `rend.WideScreen` |
+| Flycast | `emu.cfg` `[config] rend.WideScreen`, with `rend.WidescreenGameHacks` off: its cheat stretches the picture itself |
 | Dolphin | `GFX.ini` `[Settings] wideScreenHack`, `AspectRatio = 1` |
-| RMG | `mupen64plus.cfg` `[Video-GLideN64] AspectRatio = 4` (adjust to 16:9) |
+| RMG | `mupen64plus.cfg` `[Video-GLideN64] AspectRatio = 4` (adjust to 16:9); in `GLideN64.ini` `frameBufferEmulation\aspect = 4` and a 16:9 `video\windowedWidth`, since GLideN64 fits the picture to its window |
 | RetroArch PS1 | `Beetle PSX.opt` `beetle_psx_widescreen_hack`, `beetle_psx_widescreen_hack_aspect_ratio` |
 
 **Console mode** (In the emulator) plays a Switch game docked or handheld: Ryujinx `Config.json` `docked_mode` (and each
