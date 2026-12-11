@@ -83,7 +83,7 @@ private class GamepadScaler(private val context: android.content.Context, val wi
 }
 
 private class SurfaceDraft(val layout: SavedInputLayout, val preset: SavedInputBindings, val defaults: List<InputSurfaceElement>? = null,
-    private val defaultsFrame: Float = 0f, private var gamepad: GamepadScaler? = null, snap: Boolean = true) {
+    private val defaultsFrame: Float = 0f, private var gamepad: GamepadScaler? = null, snap: Boolean = true, private val shipped: SavedInputLayout? = null) {
     val hasGamepad get() = gamepad != null
     val gamepadFrame get() = gamepad?.let { it.width to it.height }
     var elements by mutableStateOf(layout.elements)
@@ -117,7 +117,11 @@ private class SurfaceDraft(val layout: SavedInputLayout, val preset: SavedInputB
             OnScreenLayout.oriented(layout, canvas.width, canvas.height).scale else layoutScale) * 100).roundToInt()
         else -> 100
     }
-    val positioned get() = (if (rescales) gamepad!!.reset(elements) else defaults?.let { elements.withPositionsOf(refit(it, defaultsFrame)) })
+    val positioned get() = (when {
+        shipped != null -> OnScreenLayout.oriented(shipped, (aspect * 1000).roundToInt(), 1000).let { elements.withPositionsOf(refit(it.elements, it.aspect)) }
+        rescales -> gamepad!!.reset(elements)
+        else -> defaults?.let { elements.withPositionsOf(refit(it, defaultsFrame)) }
+    })
         ?.takeIf { it != elements || rescales && layoutScale != 1f }
 
     private fun refit(placed: List<InputSurfaceElement>, from: Float): List<InputSurfaceElement> {
@@ -289,8 +293,9 @@ internal fun InputSurfaceDialog(profile: String, onDismiss: () -> Unit, onChange
             val (w, h) = OnScreenLayout.generatedSize(context, savedLayout, metrics.widthPixels, metrics.heightPixels) ?: (metrics.widthPixels to metrics.heightPixels)
             GamepadScaler(display, w, h, savedLayout)
         }
-        val defaults = InputLibraries.defaultPositions(context, library, savedLayout)
-        SurfaceDraft(savedLayout, savedBindings, defaults?.first, defaults?.second ?: 0f, gamepad, ControllerPrefs.snap(context))
+        val shipped = com.droiddeck.launcher.frontend.ConsolePresets.shippedLayout(context, savedLayout)
+        val defaults = shipped?.let { it.elements to it.aspect } ?: InputLibraries.defaultPositions(context, library, savedLayout)
+        SurfaceDraft(savedLayout, savedBindings, defaults?.first, defaults?.second ?: 0f, gamepad, ControllerPrefs.snap(context), shipped)
             .also { it.grid = ControllerPrefs.editorGrid(context); it.selected = initialSelection }
     }
     val manager = remember { context.getSystemService(DisplayManager::class.java) }

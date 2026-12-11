@@ -7,6 +7,7 @@ import com.droiddeck.launcher.input.InputLibraries
 import com.droiddeck.launcher.input.InputLibrary
 import com.droiddeck.launcher.input.InputProfile
 import com.droiddeck.launcher.input.InputRole
+import com.droiddeck.launcher.input.SavedInputLayout
 import com.droiddeck.launcher.input.GameInput
 import org.json.JSONObject
 import java.io.File
@@ -108,6 +109,17 @@ object ConsolePresets {
         val layout = shipped.layouts.first { it.id == part.layout }
         return library.layouts.firstOrNull { it.id == layout.id }?.copy(screen = layout.screen) == layout &&
             library.bindings.firstOrNull { it.id == part.bindings } == shipped.preset(part.bindings)
+    }
+
+    @Volatile private var shippedLayouts: List<SavedInputLayout>? = null
+
+    // Copies of a preset carry the gamepad's origin, so a copy is known by the preset's own tint and buttons.
+    fun shippedLayout(context: Context, layout: SavedInputLayout): SavedInputLayout? {
+        val layouts = shippedLayouts ?: runCatching { InputLibraries.decode(asset(context, "presets.json"))?.layouts }.getOrNull()
+            ?.filter { it.id.startsWith(PREFIX) }?.also { shippedLayouts = it } ?: return null
+        val ids = layout.elements.map { it.id }.toSet()
+        return layouts.firstOrNull { it.id == layout.id }
+            ?: layouts.firstOrNull { it.style.tint == layout.style.tint && it.elements.map { e -> e.id }.toSet() == ids }
     }
 
     private fun records(saved: Set<String>) = saved.associate { it.substringBeforeLast('=') to it.substringAfterLast('=') }

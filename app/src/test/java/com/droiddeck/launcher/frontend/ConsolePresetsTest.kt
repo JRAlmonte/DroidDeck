@@ -516,4 +516,14 @@ class ConsolePresetsTest {
         assertTrue(InputLibraries.encode(shipped).length < 400_000)
         assertTrue(app.assets.open("console-presets/revision").bufferedReader().use { it.readText() }.trim().matches(Regex("[0-9a-f]{16}")))
     }
+
+    @Test fun resetPositionsOfAPresetOrItsCopyGoesBackToThePresetNotTheGamepad() {
+        val snes = shipped.layouts.first { it.id == "console.snes.layout" }
+        val dragged = snes.copy(elements = snes.elements.map { it.copy(x = 0f, y = 0f) })
+        assertEquals(snes, ConsolePresets.shippedLayout(app, dragged))
+        val copy = shipped.withLayout(dragged).copyLayout(snes.id, "Mine", "mine").layouts.first { it.id == "mine" }
+        assertEquals(InputLibraries.OVERLAY, copy.origin)
+        assertEquals(snes, ConsolePresets.shippedLayout(app, copy))
+        assertNull(ConsolePresets.shippedLayout(app, shipped.layouts.first { it.id == InputLibraries.OVERLAY }))
+    }
 }
