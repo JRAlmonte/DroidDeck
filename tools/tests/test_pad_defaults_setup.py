@@ -215,7 +215,7 @@ class PadDefaultsSetupTest(unittest.TestCase):
         ns = script(self.home, "--every", "30")
         def emulator_files():
             raise PermissionError(13, "Permission denied", "/root/ROMs/bios/x.bin")
-        names = ("flatpak_holds rpcs3 duckstation pcsx2 armsx2 dolphin cemu melonds ppsspp retroarch retroarch_n64 retroarch_msx "
+        names = ("rpcs3 duckstation pcsx2 armsx2 dolphin cemu melonds ppsspp retroarch retroarch_n64 retroarch_msx "
                  "retroarch_keys ryujinx rmg tuning hotkeys switch_emulators azahar_pad game_controls game_screen game_settings").split()
         ns.update({n: (lambda: None) for n in names}, emulator_files=emulator_files)
         with contextlib.redirect_stdout(io.StringIO()) as out:

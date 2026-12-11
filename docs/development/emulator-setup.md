@@ -299,17 +299,11 @@ answers to any SDL game controller without a GUID (Azahar 2126.2, `input_common/
 are the east, south, north and west buttons, ZL and ZR the triggers, the Circle Pad and C-Stick the two sticks. Azahar
 does not boot a `.cia`: it offers to install it, and the installed game plays from Azahar's own list.
 
-A Flathub release that crashes on start is held back: `FLATPAK_HOLDS` in `droiddeck-pad-defaults` names the bad
-releases and the commit of the last good one, and the start of that app (or the desktop's repeating pass) that finds a
-bad one installed runs `flatpak --user update --commit=<good>`. Azahar 2127.1 segfaults or aborts before its window
-opens, with or without a controller config (azahar-emu/azahar#2929, #2955), so it goes back to 2126.2. The app is not masked: a fixed
-release installs as usual. Take an entry out once Flathub serves a release that starts.
-
 ## Tests
 
 `RomScopeTest`, `RomPrefsTest`, `LibraryRomScanTest`, `LibraryRunnersTest`, `EmulatorCatalogTest`, `UserAppsPlaysTest`,
 `EmulatorFilesTest`, `RetroArchCoresTest`, `CoverArtKeyTest`, `ScreenRectsTest`, `InputLibraryTest`,
 `SessionDisplayTest`, `OrientationTest`, `ConsolePresetsTest`, `PreviewRenderTest`, and
-`tools/tests/test_pad_defaults_{tuning,settings,setup,ryujinx,switch_files,switch_pad,screen,retroarch,rmg,hotkeys,azahar,flatpak_holds}.py`,
+`tools/tests/test_pad_defaults_{tuning,settings,setup,ryujinx,switch_files,switch_pad,screen,retroarch,rmg,hotkeys,azahar}.py`,
 `test_console_presets.py`, `test_emulators_install.py`, `test_flatpak_run_roms.py`, `test_native_hook_dlopen_libc.py`. Launching an app emulator has been checked through its
 arguments and the files written, not on a device.
