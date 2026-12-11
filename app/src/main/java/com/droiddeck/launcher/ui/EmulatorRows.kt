@@ -78,6 +78,19 @@ internal fun FlathubEmulatorGet(e: Library.Emulator, s: FrontEndState) {
     if (UserAppsState.working != null || UserAppsState.lastError != null) Rise(4) { UserAppsProgress() }
 }
 
+object RomPage {
+    var open by mutableIntStateOf(0)
+        private set
+
+    @Composable
+    fun Mark() {
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            open++
+            onDispose { open-- }
+        }
+    }
+}
+
 @Composable
 internal fun EmulatorSystemsGroup(e: Library.Emulator, a: FrontEndActions) {
     val ctx = LocalContext.current

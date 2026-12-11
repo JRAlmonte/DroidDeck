@@ -695,6 +695,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
     @Volatile private var componentSweepDone = false
     @Volatile private var componentSweepSession: String? = null
     private var emulatorList by mutableStateOf<List<Library.Emulator>>(emptyList())
+    private var heldEmulators: List<Library.Emulator>? = null
     private var runningLabel by mutableStateOf<String?>(null)
     private var logsEnabled by mutableStateOf(true)
     private var enhancedDiagnosticsArmed by mutableStateOf(false)
@@ -1428,6 +1429,8 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
             val userApps = com.droiddeck.launcher.store.UserAppsState.items
             val scannedApps = userApps.map { listOf(it.key, it.kind, it.name, it.program, it.args, it.plays, it.icon) }
             androidx.compose.runtime.LaunchedEffect(scannedApps) { if (userApps.isNotEmpty() || emulatorList.any { it.appKey != null }) rescanEmulators() }
+            val romPageOpen = com.droiddeck.launcher.ui.RomPage.open > 0
+            androidx.compose.runtime.LaunchedEffect(romPageOpen) { if (!romPageOpen) heldEmulators?.let { showEmulators(it) } }
             val frostShown = frostShown()
             androidx.compose.runtime.LaunchedEffect(frostShown) { frost.show(frostShown) }
             val frostChoice = if (frostShown) com.droiddeck.launcher.ui.FrostChoice(frostTransparency, frostCards, frostCardTransparency) else null
@@ -2945,11 +2948,18 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
             if (systems.isNotEmpty()) com.droiddeck.launcher.frontend.ConsolePresets.ensure(this, systems)
         }
 
+    // A game page is addressed by its index in its emulator's list, so a new list waits until the page closes.
+    private fun showEmulators(list: List<Library.Emulator>) {
+        if (com.droiddeck.launcher.ui.RomPage.open > 0) { heldEmulators = list; return }
+        heldEmulators = null
+        emulatorList = list
+    }
+
     private fun rescanEmulators() {
         val generation = ++emulatorScanGeneration
         Thread({
             val emus = scanEmulators()
-            ui.post { if (generation == emulatorScanGeneration) emulatorList = emus }
+            ui.post { if (generation == emulatorScanGeneration) showEmulators(emus) }
         }, "emulators").start()
     }
 
@@ -3710,7 +3720,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         }
         Thread({
             val emus = scanEmulators()
-            ui.post { if (scanGeneration == libraryScanGeneration && emulatorGeneration == emulatorScanGeneration) emulatorList = emus }
+            ui.post { if (scanGeneration == libraryScanGeneration && emulatorGeneration == emulatorScanGeneration) showEmulators(emus) }
             if (ready) {
                 if (!SessionState.running) com.droiddeck.launcher.session.ShaderPrecompManager.request(this)
                 val quick = runCatching { Library.steamGames(this) }.getOrNull()
@@ -3782,7 +3792,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
             if (!OfflineMode.enabled(this)) {
                 val showCovers = { last: Boolean ->
                     val refreshed = scanEmulators()
-                    ui.post { if (emulatorGeneration == emulatorScanGeneration) emulatorList = refreshed else if (last) rescanEmulators() }
+                    ui.post { if (emulatorGeneration == emulatorScanGeneration) showEmulators(refreshed) else if (last) rescanEmulators() }
                 }
                 if (CoverArt.fetchMissing(this, emus.flatMap { it.games }) { showCovers(false) }) showCovers(true)
             }
