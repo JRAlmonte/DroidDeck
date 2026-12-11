@@ -3014,6 +3014,12 @@ def setting_rows(name):
             ("mednafen_psx", [retroarch_opt("Beetle PSX")], cfg_key("beetle_psx_widescreen_hack_aspect_ratio"), lambda v, _: "16:9", "16:9",
              ("retroarch",), "aspect"),
         ]
+    if name == "console-mode":
+        docked = lambda yes, no: lambda v, _: yes if v == "docked" else no
+        return [
+            ("ryujinx", ryujinx_configs(), json_key("docked_mode"), docked("true", "false"), "true", ("ryujinx",)),
+            *((fork, [qt], qt_key("System", "use_docked_mode", "1"), docked("1", "0"), "1", (fork,)) for fork, qt in eden_files()),
+        ]
     return []
 
 
@@ -3021,6 +3027,7 @@ GAME_SETTINGS = (
     ("resolution", "DROIDDECK_RESOLUTION", ("1", "2", "3", "4"), "resolution"),
     ("show-fps", "DROIDDECK_SHOW_FPS", ("false", "true"), "frame rate shown"),
     ("widescreen", "DROIDDECK_WIDESCREEN", ("false", "true"), "widescreen"),
+    ("console-mode", "DROIDDECK_CONSOLE_MODE", ("docked", "handheld"), "docked"),
 )
 
 

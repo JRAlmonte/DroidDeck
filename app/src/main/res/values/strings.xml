@@ -4832,6 +4832,9 @@
     <string name="rom_screen_show_fps">Show FPS</string>
     <string name="rom_screen_widescreen">Widescreen</string>
     <string name="rom_screen_wide_hack">16:9 widescreen hack</string>
+    <string name="rom_controls_console_mode">Console mode</string>
+    <string name="rom_controls_docked">Docked</string>
+    <string name="rom_controls_handheld">Handheld</string>
     <string name="rom_screen_natural">Natural</string>
     <string name="rom_screen_stacked">Top above bottom</string>
     <string name="rom_screen_side_by_side">Side by side</string>

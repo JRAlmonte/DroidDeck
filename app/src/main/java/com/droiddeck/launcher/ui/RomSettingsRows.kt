@@ -278,6 +278,7 @@ private fun settingLabel(setting: Setting): Int = when (setting) {
     Setting.RESOLUTION -> R.string.rom_screen_resolution
     Setting.SHOW_FPS -> R.string.rom_screen_show_fps
     Setting.WIDESCREEN -> R.string.rom_screen_widescreen
+    Setting.CONSOLE_MODE -> R.string.rom_controls_console_mode
 }
 
 @Composable
@@ -320,6 +321,7 @@ private fun valueLabel(setting: Setting, value: String): Int = when (setting) {
     Setting.N3DS_SCREENS -> R.string.rom_screen_custom
     Setting.DS_SWAP, Setting.N3DS_SWAP, Setting.RA_INTEGER, Setting.SHOW_FPS, Setting.WIDESCREEN ->
         if (value == "true") R.string.rom_screen_on else R.string.rom_screen_off
+    Setting.CONSOLE_MODE -> if (value == "handheld") R.string.rom_controls_handheld else R.string.rom_controls_docked
     Setting.RESOLUTION -> R.string.rom_screen_resolution
 }
 

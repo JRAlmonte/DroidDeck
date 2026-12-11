@@ -179,6 +179,21 @@ class PadDefaultsSettingsTest(unittest.TestCase):
             self.run_script(home, RETROARCH + ["/usr/lib/libretro/mednafen_psx_libretro.so"], DROIDDECK_PS1_ASPECT="widescreen")
             self.assertEqual(("4:3", None), (ini("Display", "AspectRatio")(file), ini("GPU", "WidescreenHack")(file)))
 
+    def test_a_switch_game_plays_handheld_and_the_emulator_gets_docked_back(self):
+        with tempfile.TemporaryDirectory() as home:
+            main = self.place(home, ".var/app/io.github.ryubing.Ryujinx/config/Ryujinx/Config.json", '{"docked_mode": true, "res_scale": 1}\n')
+            game = self.place(home, ".var/app/io.github.ryubing.Ryujinx/config/Ryujinx/games/0100f2c0115b6000/Config.json", '{"docked_mode": true}\n')
+            eden = self.place(home, ".config/eden/qt-config.ini", "[System]\nuse_docked_mode\\default=true\nuse_docked_mode=1\n")
+            self.run_script(home, [FLATPAK_RUN, "io.github.ryubing.Ryujinx"], DROIDDECK_CONSOLE_MODE="handheld")
+            ryujinx = (json_value("docked_mode")(main), json_value("docked_mode")(game), ini("System", "use_docked_mode")(eden))
+            self.run_script(home, ["/usr/bin/eden"], DROIDDECK_CONSOLE_MODE="handheld")
+            during = (json_value("docked_mode")(main), ini("System", "use_docked_mode")(eden), ini("System", "use_docked_mode\\default")(eden))
+            self.run_script(home)
+            after = (json_value("docked_mode")(main), json_value("docked_mode")(game), ini("System", "use_docked_mode")(eden))
+        self.assertEqual((False, False, "1"), ryujinx)
+        self.assertEqual((True, "0", "false"), during)
+        self.assertEqual((True, True, "1"), after)
+
     def test_hiding_the_frame_rate_keeps_ppsspps_other_counters(self):
         with tempfile.TemporaryDirectory() as home:
             file = self.place(home, ".config/ppsspp/PSP/SYSTEM/ppsspp.ini", "[Graphics]\niShowStatusFlags = 6\n")

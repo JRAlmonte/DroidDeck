@@ -23,7 +23,8 @@ object RomPrefs {
             "flycast", "dolphin", "rpcs3", "rpcs3-flatpak", "xemu", "azahar", "ryujinx", "eden", "rmg", "simple64", RETROARCH), true),
         SHOW_FPS("showFps", "DROIDDECK_SHOW_FPS", listOf("false", "true"), setOf("duckstation", "armsx2", "ppsspp", "ppsspp-flatpak", "flycast",
             "dolphin", "rpcs3", "rpcs3-flatpak", "cemu", "eden", "rmg", RETROARCH), true),
-        WIDESCREEN("widescreen", "DROIDDECK_WIDESCREEN", listOf("false", "true"), setOf("armsx2", "flycast", "dolphin", "rmg", RETROARCH), true);
+        WIDESCREEN("widescreen", "DROIDDECK_WIDESCREEN", listOf("false", "true"), setOf("armsx2", "flycast", "dolphin", "rmg", RETROARCH), true),
+        CONSOLE_MODE("consoleMode", "DROIDDECK_CONSOLE_MODE", listOf("docked", "handheld"), setOf("ryujinx", "eden"));
 
         fun accepts(value: String) = pattern?.matches(value) ?: (value in values)
         val hasChooser get() = pattern == null

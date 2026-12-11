@@ -91,6 +91,16 @@ class RomSettingsRowsTest {
         compose.runOnIdle { assertEquals("widescreen", RomPrefs.get(context, Setting.PS1_ASPECT, "rom:psx/Doom.chd")) }
     }
 
+    @Test fun aSwitchSystemPlaysHandheldFromItsEmulatorPage() {
+        compose.setContent { DroidDeckTheme {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                EmulatorSettingsGroup(Library.Emulator("eden", "Eden", "Switch", "", true, emptyList(), plays = listOf(Library.SystemPlay("switch", "Switch", emptyList(), "eden"))), actions)
+            }
+        } }
+        pick("rom-consoleMode-system:switch", context.getString(R.string.rom_controls_handheld))
+        compose.runOnIdle { assertEquals("handheld", RomPrefs.get(context, Setting.CONSOLE_MODE, "system:switch")) }
+    }
+
     @Test fun aSystemWhoseCoreHasNoResolutionShowsNoRow() {
         gamePage(emulator("retroarch", "/usr/bin/retroarch"), "/root/ROMs/snes/Mario.sfc")
         compose.onAllNodesWithTag("setting-rom-resolution-rom:snes/Mario.sfc").assertCountEquals(0)

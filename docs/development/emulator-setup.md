@@ -153,6 +153,9 @@ PPSSPP, xemu, melonDS, Azahar, Cemu, Beetle Saturn and simple64 (whose paraLLEl 
 | RMG | `mupen64plus.cfg` `[Video-GLideN64] AspectRatio = 4` (adjust to 16:9) |
 | RetroArch PS1 | `Beetle PSX.opt` `beetle_psx_widescreen_hack`, `beetle_psx_widescreen_hack_aspect_ratio` |
 
+**Console mode** (In the emulator) plays a Switch game docked or handheld: Ryujinx `Config.json` `docked_mode` (and each
+`games/<id>/Config.json`), Eden `qt-config.ini` `[System] use_docked_mode` (1 docked, 0 handheld).
+
 **Arrange screens** (Azahar) drags and resizes the two 3DS screens over the faded on-screen buttons and saves
 `ScreenRects` in display pixels; `droiddeck-pad-defaults` fits them into `DD_WIDTH` x `DD_HEIGHT`.
 

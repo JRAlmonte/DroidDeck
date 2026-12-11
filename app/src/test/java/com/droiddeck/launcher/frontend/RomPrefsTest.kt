@@ -69,6 +69,9 @@ class RomPrefsTest {
         assertTrue(RomPrefs.Setting.WIDESCREEN !in RomPrefs.settings("retroarch", listOf("system:snes")))
         assertTrue(RomPrefs.Setting.WIDESCREEN in RomPrefs.settings("retroarch", listOf("system:ps1")))
         assertTrue(RomPrefs.Setting.WIDESCREEN !in RomPrefs.settings("duckstation"))
+        assertEquals(listOf(RomPrefs.Setting.RESOLUTION, RomPrefs.Setting.CONSOLE_MODE), RomPrefs.settings("ryujinx"))
+        assertEquals(listOf(RomPrefs.Setting.RESOLUTION, RomPrefs.Setting.SHOW_FPS, RomPrefs.Setting.CONSOLE_MODE), RomPrefs.settings("eden"))
+        assertFalse(RomPrefs.Setting.CONSOLE_MODE.screen)
     }
 
     @Test fun retroArchOffersAResolutionOnlyForTheCoresThatHaveOneInTheirOwnSteps() {
