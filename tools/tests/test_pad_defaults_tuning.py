@@ -143,6 +143,18 @@ class PadDefaultsTuningTest(unittest.TestCase):
         self.assertEqual(("true", "false"), (renderer["use_asynchronous_shaders"], renderer["use_asynchronous_shaders\\default"]))
         self.assertEqual(["SDMC", "UserNAND", "SysNAND", "/root/ROMs/switch"], [ui[f"Paths\\gamedirs\\{i}\\path"] for i in (1, 2, 3, 4)])
 
+    def test_a_yuzu_numbered_fork_is_tuned_in_its_own_numbers(self):
+        with tempfile.TemporaryDirectory() as home:
+            qt = Path(home) / ".config/sudachi/qt-config.ini"
+            qt.parent.mkdir(parents=True)
+            qt.write_text("[Renderer]\nresolution_setup\\default=true\nresolution_setup=2\n")
+            self.run_script(home, ELITE)
+            self.assertEqual("2", self.section(qt, "Renderer")["resolution_setup"])
+            qt.write_text("[Renderer]\nresolution_setup\\default=true\nresolution_setup=2\n")
+            (qt.parent / ".droiddeck-tuned-sudachi").unlink()
+            self.run_script(home, None)
+            self.assertEqual("1", self.section(qt, "Renderer")["resolution_setup"])
+
     def test_a_switch_fork_that_never_ran_gets_nothing(self):
         with tempfile.TemporaryDirectory() as home:
             (Path(home) / ".config/citron").mkdir(parents=True)

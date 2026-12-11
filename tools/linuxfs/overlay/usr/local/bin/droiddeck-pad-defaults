@@ -20,9 +20,20 @@ EVERY = sys.argv[1:2] == ["--every"]
 LAUNCH = sys.argv[2:3] + [w for w in sys.argv[3:] if "/ROMs/" not in w] if sys.argv[1:2] == ["--launch"] else None
 
 
+# The names a program's file goes by beyond its own: PPSSPP's launcher is PPSSPPSDL.
+NAME_ALIASES = {"ppsspp": ("ppssppsdl",)}
+
+
+# A name counts as a whole word of a file's name: "eden" names dev.eden_emu.eden and Eden.AppImage, not Garden.nsp.
+def names_word(name, word):
+    base = os.path.basename(word).lower()
+    return any(re.search(rf"(?<![a-z0-9]){re.escape(n)}(?![a-z0-9])", base)
+               for n in (name.lower(),) + NAME_ALIASES.get(name.lower(), ()))
+
+
 # droiddeck-session names the program it is about to start; work that only one emulator needs waits for that emulator.
 def launching(name):
-    return LAUNCH is None or any(name.lower() in os.path.basename(word).lower() for word in LAUNCH)
+    return LAUNCH is None or any(names_word(name, word) for word in LAUNCH)
 
 
 def write_lines(path, lines):
@@ -31,12 +42,25 @@ def write_lines(path, lines):
     os.replace(path + ".tmp", path)
 
 
+reported, reported_now = set(), set()
+
+
+# The desktop's repeating run says a failure once, not every pass, until it goes away and comes back.
+def report(step, e):
+    where = getattr(e, "filename", None)
+    text = f"{step.__name__}: {type(e).__name__}: {e}" + (f" ({where})" if where and str(where) not in str(e) else "")
+    reported_now.add(text)
+    if text in reported:
+        return
+    print((time.strftime("%Y-%m-%d %H:%M:%S ") if EVERY else "") + f"droiddeck-pad-defaults: {text}", flush=True)
+
+
 def run_steps(*steps):
     for step in steps:
         try:
             step()
         except Exception as e:
-            print(f"droiddeck-pad-defaults: {step.__name__}: {e}")
+            report(step, e)
 
 
 def seed(path, text, what, done="Player 1 on the controller"):
@@ -147,8 +171,7 @@ def ini_section(lines, name):
 def patch_ini_section(path, section, body, what, needle="SDL-", require=None, done="Player 1 on the controller"):
     if not os.path.isfile(path):
         return
-    with open(path, encoding="utf-8", errors="replace") as f:
-        text = f.read()
+    text = read_text(path)
     if require and require not in text:
         return
     lines = text.splitlines()
@@ -165,9 +188,7 @@ def patch_ini_section(path, section, body, what, needle="SDL-", require=None, do
         lines[end:end] = new
     else:
         lines += ["", f"[{section}]"] + new
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
-    os.replace(path + ".tmp", path)
+    write_lines(path, lines)
     print(f"droiddeck-pad-defaults: {what}: {done} ({path})")
 
 
@@ -204,8 +225,7 @@ SmallMotor = SDL-0/SmallMotor
 
 def ini_get(path, section, key):
     try:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(path)
     except OSError:
         return None
     span = ini_section(lines, section)
@@ -218,8 +238,7 @@ def ini_get(path, section, key):
 
 
 def ini_set(path, section, key, value):
-    with open(path, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+    lines = read_lines(path)
     span = ini_section(lines, section)
     if span is None:
         lines += ["", f"[{section}]", f"{key} = {value}"]
@@ -233,19 +252,14 @@ def ini_set(path, section, key, value):
             while end > span[0] and not lines[end - 1].strip():
                 end -= 1
             lines.insert(end, f"{key} = {value}")
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
-    os.replace(path + ".tmp", path)
+    write_lines(path, lines)
 
 
 def drop_line(path, line):
-    with open(path, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
+    lines = read_lines(path)
     kept = [l for l in lines if l.replace(" ", "") != line.replace(" ", "")]
     if len(kept) != len(lines):
-        with open(path + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(kept) + "\n")
-        os.replace(path + ".tmp", path)
+        write_lines(path, kept)
 
 
 def system_folder(names, default):
@@ -289,6 +303,10 @@ def duckstation():
                   "[GPU]\nRenderer = Vulkan\n\n"
                   "[Hotkeys]\nOpenPauseMenu = Keyboard/Escape\nOpenPauseMenu = SDL-0/Guide\n\n"
                   "[Pad1]\n" + DUCKSTATION_PAD1_GUIDE_FREE, "DuckStation", "first-time setup, BIOS from " + bios)
+        mark(os.path.join(os.path.dirname(ini), ".droiddeck-setup"))
+        return
+    marker = first_time(ini, "duckstation", "setup")
+    if not marker:
         return
     patch_ini_section(ini, "Pad1", DUCKSTATION_PAD1_GUIDE_FREE, "DuckStation")
     drop_line(ini, "Analog = SDL-0/Guide")
@@ -302,9 +320,6 @@ def duckstation():
     if (ini_get(ini, "Main", "InhibitScreensaver") or "true") == "true":
         ini_set(ini, "Main", "InhibitScreensaver", "false")
         print("droiddeck-pad-defaults: DuckStation: no screensaver inhibit (no such service here)")
-    marker = os.path.join(os.path.dirname(ini), ".droiddeck-setup")
-    if os.path.exists(marker):
-        return
     current = ini_get(ini, "BIOS", "SearchDirectory") or "bios"
     own = current if os.path.isabs(current) else os.path.join(os.path.dirname(ini), current)
     if not (os.path.isdir(own) and os.listdir(own)):
@@ -443,9 +458,9 @@ def armsx2():
     ini = os.path.join(root, "inis/PCSX2.ini")
     old = os.path.join(CONFIG, "PCSX2")
     if not os.path.isfile(ini) and os.path.isfile(os.path.join(old, "inis/PCSX2.ini")):
-        import shutil
-        for sub in ("inis", "memcards", "bios", "gamesettings", "cheats", "patches", "covers",
-                    "inputprofiles", "textures"):
+        # The settings file goes last: it is what says the copy is done.
+        for sub in ("memcards", "bios", "gamesettings", "cheats", "patches", "covers",
+                    "inputprofiles", "textures", "inis"):
             src = os.path.join(old, sub)
             if os.path.isdir(src):
                 shutil.copytree(src, os.path.join(root, sub), dirs_exist_ok=True)
@@ -458,16 +473,21 @@ def armsx2():
                   "[EmuCore/GS]\nRenderer = 14\n\n"
                   "[Hotkeys]\nOpenPauseMenu = Keyboard/Escape\nOpenPauseMenu = SDL-0/Guide\n\n"
                   "[Pad1]\n" + ARMSX2_PAD1, "ARMSX2", "first-time setup, BIOS from " + bios)
+        mark(os.path.join(os.path.dirname(ini), ".droiddeck-setup"))
         armsx2_bios(ini)
         return
+    if open_now(*programs_of("armsx2")):
+        return
+    marker = first_time(ini, "armsx2", "setup")
+    if marker:
+        armsx2_setup(ini)
+        mark(marker)
+    armsx2_bios(ini)
+
+
+def armsx2_setup(ini):
     patch_ini_section(ini, "Pad1", ARMSX2_PAD1, "ARMSX2", require="SettingsVersion")
-    with open(ini, encoding="utf-8", errors="replace") as f:
-        lines = f.read().splitlines()
-    kept = [l for l in lines if l.replace(" ", "") != "Analog=SDL-0/Guide"]
-    if len(kept) != len(lines):
-        with open(ini + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(kept) + "\n")
-        os.replace(ini + ".tmp", ini)
+    drop_line(ini, "Analog = SDL-0/Guide")
     patch_ini_section(ini, "Hotkeys", "OpenPauseMenu = SDL-0/Guide\n", "ARMSX2", needle="SDL-0/Guide",
                       require="SettingsVersion", done="the guide button opens the pause menu")
     patch_ini_section(ini, "GameList", f"RecursivePaths = {ps2_folder()}\n", "ARMSX2", needle=ROMS,
@@ -475,7 +495,6 @@ def armsx2():
     if ini_get(ini, "UI", "SetupWizardIncomplete") == "true":
         ini_set(ini, "UI", "SetupWizardIncomplete", "false")
         print("droiddeck-pad-defaults: ARMSX2: first-time setup already done here")
-    armsx2_bios(ini)
 
 
 def armsx2_bios(ini):
@@ -553,8 +572,12 @@ DOLPHIN_APPIMAGE = "/opt/appimages/dolphin.AppImage"
 DOLPHIN_DATA = "/usr/share/dolphin-emu"
 
 
+def dolphin_failed():
+    return os.path.join(HOME, ".cache/droiddeck-dolphin-data-failed")
+
+
+# An unpack that failed is tried again when the AppImage changes, or after HOLD_RETRY, not on every pass.
 def dolphin_data():
-    import shutil, subprocess, tempfile
     try:
         st = os.stat(DOLPHIN_APPIMAGE)
     except OSError:
@@ -566,6 +589,22 @@ def dolphin_data():
             return
     except OSError:
         pass
+    failed = dolphin_failed()
+    try:
+        if read_text(failed).strip() == stamp and 0 <= time.time() - os.path.getmtime(failed) < HOLD_RETRY:
+            return
+    except OSError:
+        pass
+    if dolphin_unpack(stamp):
+        if os.path.exists(failed):
+            os.remove(failed)
+    else:
+        os.makedirs(os.path.dirname(failed), exist_ok=True)
+        write_text(failed, stamp + "\n")
+
+
+def dolphin_unpack(stamp):
+    import tempfile
     work = tempfile.mkdtemp(prefix="dolphin-data-", dir="/tmp")
     try:
         # Dolphin's AppImage is not squashfs, so its own --appimage-extract finds nothing; the launcher's unpacker reads it.
@@ -575,7 +614,7 @@ def dolphin_data():
         src = os.path.join(work, "squashfs-root/usr/share/dolphin-emu")
         if not os.path.isfile(os.path.join(src, "Sys/GC/font_western.bin")):
             print("droiddeck-pad-defaults: Dolphin: could not unpack its data from the AppImage")
-            return
+            return False
         new = DOLPHIN_DATA + ".new"
         shutil.rmtree(new, ignore_errors=True)
         shutil.move(src, new)
@@ -584,8 +623,10 @@ def dolphin_data():
         shutil.rmtree(DOLPHIN_DATA, ignore_errors=True)
         os.rename(new, DOLPHIN_DATA)
         print("droiddeck-pad-defaults: Dolphin: its data (fonts, per-game fixes) in " + DOLPHIN_DATA)
+        return True
     except (OSError, subprocess.SubprocessError) as e:
         print("droiddeck-pad-defaults: Dolphin: unpacking its data failed: %s" % e)
+        return False
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -598,29 +639,39 @@ def dolphin():
     seed(os.path.join(d, "GCPadNew.ini"), DOLPHIN_GC, "Dolphin (GameCube)")
     seed(os.path.join(d, "WiimoteNew.ini"), DOLPHIN_WII, "Dolphin (Wii)")
     wii_pad = os.path.join(d, "WiimoteNew.ini")
-    if ini_get(wii_pad, "Wiimote1", "Buttons/Home") == "`Guide`":
-        ini_set(wii_pad, "Wiimote1", "Buttons/Home", "`Shoulder R`")
-        print("droiddeck-pad-defaults: Dolphin (Wii): Home on the right shoulder button (guide = Dolphin's window)")
+    marker = first_time(wii_pad, "dolphin", "setup-wii")
+    if marker:
+        if ini_get(wii_pad, "Wiimote1", "Buttons/Home") == "`Guide`":
+            ini_set(wii_pad, "Wiimote1", "Buttons/Home", "`Shoulder R`")
+            print("droiddeck-pad-defaults: Dolphin (Wii): Home on the right shoulder button (guide = Dolphin's window)")
+        mark(marker)
     hotkeys = os.path.join(d, "Hotkeys.ini")
     if not os.path.isfile(hotkeys):
         seed(hotkeys, DOLPHIN_HOTKEYS, "Dolphin", "the guide button shows Dolphin's window (Toggle Fullscreen)")
+        mark(os.path.join(d, ".droiddeck-setup-hotkeys"))
     else:
-        current = ini_get(hotkeys, "Hotkeys", "General/Toggle Fullscreen")
+        marker = first_time(hotkeys, "dolphin", "setup-hotkeys")
+        current = ini_get(hotkeys, "Hotkeys", "General/Toggle Fullscreen") if marker else None
         if current is not None and DOLPHIN_GUIDE not in current:
             ini_set(hotkeys, "Hotkeys", "General/Toggle Fullscreen",
                     (current + " | " if current else "") + DOLPHIN_GUIDE)
             print("droiddeck-pad-defaults: Dolphin: the guide button shows Dolphin's window (Toggle Fullscreen)")
+        if marker:
+            mark(marker)
     ini = os.path.join(d, "Dolphin.ini")
-    gc = system_folder(("gamecube", "gc", "ngc"), "gamecube")
-    wii = system_folder(("wii",), "wii")
+    games = [f for f in (system_folder(("gamecube", "gc", "ngc"), "gamecube"), system_folder(("wii",), "wii")) if os.path.isdir(f)]
     if not os.path.isfile(ini):
         os.makedirs(d, exist_ok=True)
-        with open(ini, "w", encoding="utf-8") as f:
-            f.write("[Analytics]\nEnabled = False\nPermissionAsked = True\n"
-                    "[Core]\nGFXBackend = Vulkan\n"
-                    "[General]\nISOPaths = 2\nISOPath0 = %s\nISOPath1 = %s\nRecursiveISOPaths = True\n"
-                    "[Interface]\nSkipNKitWarning = True\n" % (gc, wii))
-        print("droiddeck-pad-defaults: Dolphin: first-time setup (Vulkan, games from %s and %s)" % (gc, wii))
+        write_text(ini, "[Analytics]\nEnabled = False\nPermissionAsked = True\n"
+                        "[Core]\nGFXBackend = Vulkan\n"
+                        "[General]\nISOPaths = %d\n" % len(games)
+                        + "".join("ISOPath%d = %s\n" % (i, f) for i, f in enumerate(games))
+                        + "RecursiveISOPaths = True\n[Interface]\nSkipNKitWarning = True\n")
+        mark(os.path.join(d, ".droiddeck-setup"))
+        print("droiddeck-pad-defaults: Dolphin: first-time setup (Vulkan" + "".join(", games from " + f for f in games) + ")")
+        return
+    marker = first_time(ini, "dolphin", "setup")
+    if not marker:
         return
     try:
         count = int(ini_get(ini, "General", "ISOPaths") or "0")
@@ -637,7 +688,7 @@ def dolphin():
         count = len(paths)
         ini_set(ini, "General", "ISOPaths", str(count))
         changed.append("not the whole ROMs folder")
-    for folder in (gc, wii):
+    for folder in games:
         if folder not in paths:
             ini_set(ini, "General", "ISOPath%d" % count, folder)
             count += 1
@@ -650,9 +701,6 @@ def dolphin():
         changed.append("subfolders")
     if changed:
         print("droiddeck-pad-defaults: Dolphin: games from " + ", ".join(changed))
-    marker = os.path.join(d, ".droiddeck-setup")
-    if os.path.exists(marker):
-        return
     if not ini_get(ini, "Core", "GFXBackend"):
         ini_set(ini, "Core", "GFXBackend", "Vulkan")
     ini_set(ini, "Interface", "SkipNKitWarning", "True")
@@ -848,12 +896,13 @@ def melonds():
         seed(path, "[Instance0]\nJoystickID = 0\n\n" + MELONDS_JOY + "\n" + MELONDS_WINDOW +
              f'Geometry = "{melonds_geometry()}"\n', "melonDS",
              "Player 1 on the controller, big top screen")
-        open(marker, "w").close()
-    with open(path, encoding="utf-8", errors="replace") as f:
-        text = f.read()
+        mark(marker)
+    elif open_now(*programs_of("melonds")):
+        return
+    text = read_text(path)
     try:
         import tomllib
-        joy = tomllib.loads(text).get("Instance0", {}).get("Joystick", {})
+        joy = tomllib.loads(text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")).get("Instance0", {}).get("Joystick", {})
     except Exception:
         return
     lines = text.splitlines()
@@ -871,21 +920,21 @@ def melonds():
     elif joy.get("HK_FullscreenToggle", -1) == -1 and MELONDS_GUIDE not in joy.values():
         toml_set(lines, "Instance0.Joystick", "HK_FullscreenToggle", str(MELONDS_GUIDE))
         done.append("guide button toggles full screen")
-    if not os.path.exists(marker):
+    window = not os.path.exists(marker)
+    if window:
         for l in MELONDS_WINDOW.splitlines()[1:]:
             k, v = (x.strip() for x in l.split("=", 1))
             if toml_get(lines, "Instance0.Window0", k) in (None,) + MELONDS_WINDOW_DEFAULTS.get(k, ()):
                 toml_set(lines, "Instance0.Window0", k, v)
         toml_set(lines, "Instance0.Window0", "Geometry", f'"{melonds_geometry()}"')
         done.append("big top screen, 1x window")
-        open(marker, "w").close()
     bios = melonds_bios(lines)
     if bios:
         done.append("BIOS " + ", ".join(bios))
     if done:
-        with open(path + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(lines).rstrip("\n") + "\n")
-        os.replace(path + ".tmp", path)
+        save_lines(path, lines)
+        if window:
+            mark(marker)
         print(f"droiddeck-pad-defaults: melonDS: {'; '.join(done)} ({path})")
 
 
@@ -1283,10 +1332,9 @@ def switch_pads(root):
     for name in sorted(os.listdir(root)) if os.path.isdir(root) else ():
         cfg = os.path.join(root, name, "qt-config.ini")
         marker = os.path.join(root, name, ".droiddeck-pad")
-        if os.path.exists(marker) or not os.path.isfile(cfg):
+        if os.path.exists(marker) or not os.path.isfile(cfg) or open_now(*programs_of(name)):
             continue
-        with open(cfg, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = read_lines(cfg)
         # A fork known by name gets the pad before its first run; any other program's file must show the keyboard default.
         unset = "engine:keyboard" if any(name == fork for fork, _ in SWITCH_FORKS) else ""
         span = ini_section(lines, "Controls")
@@ -1308,10 +1356,8 @@ def switch_pads(root):
         for key, value in wanted.items():
             body += [f"{key}\\default=false", f"{key}={value}"]
         lines[span[0]:span[1]] = body + [""]
-        with open(cfg + ".tmp", "w", encoding="utf-8") as f:
-            f.write("\n".join(lines) + "\n")
-        os.replace(cfg + ".tmp", cfg)
-        open(marker, "w").close()
+        write_lines(cfg, lines)
+        mark(marker)
         print(f"droiddeck-pad-defaults: {name}: Player 1 on the controller ({cfg})")
 
 
@@ -1618,11 +1664,15 @@ def once(path, name, program=None):
     return marker
 
 
-def pad_once(path, program):
-    marker = os.path.join(os.path.dirname(path), ".droiddeck-pad")
+def first_time(path, program, kind):
+    marker = os.path.join(os.path.dirname(path), f".droiddeck-{kind}")
     if os.path.exists(marker) or open_now(*programs_of(program)):
         return None
     return marker
+
+
+def pad_once(path, program):
+    return first_time(path, program, "pad")
 
 
 def unset_or(value, *defaults):
@@ -1805,6 +1855,13 @@ def azahar_screenshots():
 
 
 SWITCH_FORKS = (("eden", "dev.eden_emu.eden"), ("citron", None), ("sudachi", None), ("suyu", None), ("yuzu", None))
+# resolution_setup is an index into each fork's ResolutionSetup (src/common/settings_enums.h). Eden's adds ¼x and 1.25x
+# (3 is 1x); yuzu, suyu, sudachi and citron keep yuzu's (2 is 1x). Keys here are Eden's, values the fork's own.
+YUZU_RESOLUTIONS = {"1": "0", "2": "1", "3": "2", "5": "3", "6": "4", "7": "5", "8": "6"}
+
+
+def fork_resolution(fork, eden):
+    return eden if fork == "eden" else YUZU_RESOLUTIONS[eden]
 
 
 def tuning_switch_forks():
@@ -1820,8 +1877,9 @@ def tuning_switch_forks():
             touch(qt)
             qt_gamedirs(qt, "UI", ["SDMC", "UserNAND", "SysNAND"], games)
             tune_qt(qt, "Renderer", "use_asynchronous_shaders", "true", "false")
-            tune_qt(qt, "Renderer", "resolution_setup", tuned("eden_resolution"), "3")
-            print(f"droiddeck-pad-defaults: {name}: games from {games}, asynchronous shaders, resolution {tuned('eden_resolution')} for {soc_tier()} tier ({qt})")
+            resolution = fork_resolution(name, tuned("eden_resolution"))
+            tune_qt(qt, "Renderer", "resolution_setup", resolution, fork_resolution(name, "3"))
+            print(f"droiddeck-pad-defaults: {name}: games from {games}, asynchronous shaders, resolution {resolution} for {soc_tier()} tier ({qt})")
             mark(marker)
 
 
@@ -1935,8 +1993,7 @@ def tuning_rpcs3_in(d):
     vfs = os.path.join(d, "vfs.yml")
     if not os.path.exists(vfs):
         games = system_folder(("ps3",), "ps3")
-        with open(vfs, "w", encoding="utf-8") as f:
-            f.write(f"/games/: {games}/\n")
+        write_text(vfs, f"/games/: {games}/\n")
         print(f"droiddeck-pad-defaults: RPCS3: games from {games} ({vfs})")
     mark(marker)
 
@@ -2342,8 +2399,9 @@ def put_file(src, target, limit=None):
     if st.st_size > (limit or FILE_LIMIT):
         raise OSError(f"{src} is larger than any file of its kind")
     stamp = f"{st.st_size}:{st.st_mtime_ns}"
-    seen = read_text(marker).strip() if os.path.isfile(marker) else None
-    same = same_file(src, target)
+    seen, seen_target = ((read_text(marker).split() if os.path.isfile(marker) else []) + [None, None])[:2]
+    # Both files as they were when this last found them the same: no need to read them again.
+    same = seen == stamp and seen_target is not None and seen_target == file_stamp(target) or same_file(src, target)
     if not same and os.path.isfile(target) and seen in (None, stamp):
         return False
     os.makedirs(folder, exist_ok=True)
@@ -2351,10 +2409,19 @@ def put_file(src, target, limit=None):
         part = os.path.join(folder, "." + name + ".part")
         shutil.copyfile(src, part)
         os.replace(part, target)
-    if seen != stamp:
+    record = f"{stamp} {file_stamp(target)}"
+    if f"{seen} {seen_target}" != record:
         os.makedirs(os.path.dirname(marker), exist_ok=True)
-        write_text(marker, stamp + "\n")
+        write_text(marker, record + "\n")
     return not same
+
+
+def file_stamp(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return f"{st.st_size}:{st.st_mtime_ns}"
 
 
 NCA = re.compile(r"(?i)^[0-9a-f]{32}(\.cnmt)?\.nca$")
@@ -2686,21 +2753,37 @@ def emulator_files():
 DUCKSTATION_PROGRAMS = ("duckstation-qt", "DuckStation")
 
 
-# A Flatpak's or an AppImage's program can run under another name than the one asked for; its command line still starts with it.
+# This run and the session that started it name the program about to start; neither is that program.
+def ancestors():
+    found, pid = set(), str(os.getpid())
+    while pid not in found and pid not in ("0", "1"):
+        found.add(pid)
+        try:
+            with open(os.path.join(PROC, pid, "stat"), encoding="ascii", errors="replace") as f:
+                pid = f.read().rsplit(")", 1)[1].split()[1]
+        except (OSError, IndexError):
+            break
+    return found | {str(os.getpid())}
+
+
+# A Flatpak's or an AppImage's program can run under another name than the one asked for; its command line still starts
+# with it. While it starts, flatpak, bwrap or droiddeck-fex comes first and names it in a later word.
 def emulator_up(programs):
     if any(running(p) for p in programs):
         return True
     needles = tuple(p.lower() for p in programs)
-    me = str(os.getpid())
+    skip = ancestors() if needles and os.path.isdir(PROC) else ()
     for pid in os.listdir(PROC) if needles and os.path.isdir(PROC) else ():
-        if not pid.isdigit() or pid == me:
+        if not pid.isdigit() or pid in skip:
             continue
         try:
             with open(os.path.join(PROC, pid, "cmdline"), "rb") as f:
-                program = f.read(4096).split(b"\0", 1)[0].decode("utf-8", "replace")
+                words = f.read(4096).decode("utf-8", "replace").split("\0")
         except OSError:
             continue
-        if os.path.basename(program).lower().startswith(needles):
+        if os.path.basename(words[0]).lower().startswith(needles):
+            return True
+        if any(names_word(n, w) for w in words[1:] if w and "/ROMs/" not in w for n in needles):
             return True
     return False
 
@@ -2710,15 +2793,13 @@ def chosen(path, name, current, wanted, default, put, what, programs=()):
     if not wanted:
         if not os.path.exists(marker) or emulator_up(programs):
             return
-        with open(marker, encoding="utf-8") as f:
-            before = f.read().strip() or default
-        os.remove(marker)
+        before = read_text(marker).strip() or default
         put(before)
+        os.remove(marker)
         print(f"droiddeck-pad-defaults: {what}: back to {before} ({path})")
         return
     if not os.path.exists(marker):
-        with open(marker, "w", encoding="utf-8") as f:
-            f.write(current or "")
+        write_text(marker, current or "")
     if current != wanted:
         put(wanted)
         print(f"droiddeck-pad-defaults: {what}: {wanted} for this game ({path})")
@@ -2796,6 +2877,17 @@ def azahar_custom_layout():
     return {key: str(v) for (key, _), v in zip(AZAHAR_CUSTOM_DEFAULTS, values)}
 
 
+ROW_ERRORS = (OSError, ValueError, TypeError, KeyError, ET.ParseError)
+
+
+# One file that cannot be read or written leaves the rows after it, and their restores, to run.
+def row(what, path, step):
+    try:
+        step()
+    except ROW_ERRORS as e:
+        print(f"droiddeck-pad-defaults: {what}: {path} left alone: {type(e).__name__}: {e}")
+
+
 def game_screen():
     toml = os.path.join(CONFIG, "melonDS/melonDS.toml")
     if os.path.isfile(toml):
@@ -2804,8 +2896,8 @@ def game_screen():
             ("DROIDDECK_DS_SIZING", "ScreenSizing", ("0", "1", "2", "4", "5"), "0", "melonDS screen sizing"),
             ("DROIDDECK_DS_SWAP", "ScreenSwap", ("false", "true"), "false", "melonDS swapped screens"),
         ):
-            chosen(toml, f"screen-{key}", toml_file_get(toml, "Instance0.Window0", key), wanted_env(env, allowed), default,
-                   lambda v, k=key: toml_file_set(toml, "Instance0.Window0", k, v), what, ("melonDS",))
+            row(what, toml, lambda: chosen(toml, f"screen-{key}", toml_file_get(toml, "Instance0.Window0", key), wanted_env(env, allowed), default,
+                                           lambda v, k=key: toml_file_set(toml, "Instance0.Window0", k, v), what, ("melonDS",)))
     for qt in azahar_files():
         if not os.path.isfile(qt):
             continue
@@ -2817,22 +2909,25 @@ def game_screen():
             ("layout_option", layout, "0", "Azahar screen layout"),
             ("swap_screen", wanted_env("DROIDDECK_3DS_SWAP", ("false", "true")), "false", "Azahar swapped screens"),
         ) + tuple((key, custom.get(key, ""), default, f"Azahar {key.replace('_', ' ')}") for key, default in AZAHAR_CUSTOM_DEFAULTS):
-            chosen(qt, f"screen-{key}", ini_get(qt, "Layout", key), wanted, default,
-                   lambda v, k=key, d=default, p=qt: qt_set(p, "Layout", k, v, d), what, ("azahar",))
-        chosen(qt, "screen-fullscreen", ini_get(qt, "UI", "fullscreen"), "true" if custom else "", "false",
-               lambda v, p=qt: qt_set(p, "UI", "fullscreen", v, "false"), "Azahar full screen", ("azahar",))
+            row(what, qt, lambda: chosen(qt, f"screen-{key}", ini_get(qt, "Layout", key), wanted, default,
+                                         lambda v, k=key, d=default, p=qt: qt_set(p, "Layout", k, v, d), what, ("azahar",)))
+        row("Azahar full screen", qt, lambda: chosen(qt, "screen-fullscreen", ini_get(qt, "UI", "fullscreen"), "true" if custom else "", "false",
+                                                     lambda v, p=qt: qt_set(p, "UI", "fullscreen", v, "false"), "Azahar full screen", ("azahar",)))
     ini = duckstation_ini()
     if os.path.isfile(ini):
         # The widescreen hack takes its shape from the aspect ratio.
         aspect = wanted_env("DROIDDECK_PS1_ASPECT", ("4:3", "16:9", "widescreen")) if launching("duckstation") else ""
-        chosen(ini, "aspect", ini_get(ini, "Display", "AspectRatio"), "16:9" if aspect == "widescreen" else aspect, "Auto (Game Native)",
-               lambda v: ini_set(ini, "Display", "AspectRatio", v), "DuckStation aspect ratio", DUCKSTATION_PROGRAMS)
-        chosen(ini, "widescreen", ini_get(ini, "GPU", "WidescreenHack"), aspect and str(aspect == "widescreen").lower(), "false",
-               lambda v: ini_set(ini, "GPU", "WidescreenHack", v), "DuckStation widescreen hack", DUCKSTATION_PROGRAMS)
+        row("DuckStation aspect ratio", ini, lambda: chosen(
+            ini, "aspect", ini_get(ini, "Display", "AspectRatio"), "16:9" if aspect == "widescreen" else aspect, "Auto (Game Native)",
+            lambda v: ini_set(ini, "Display", "AspectRatio", v), "DuckStation aspect ratio", DUCKSTATION_PROGRAMS))
+        row("DuckStation widescreen hack", ini, lambda: chosen(
+            ini, "widescreen", ini_get(ini, "GPU", "WidescreenHack"), aspect and str(aspect == "widescreen").lower(), "false",
+            lambda v: ini_set(ini, "GPU", "WidescreenHack", v), "DuckStation widescreen hack", DUCKSTATION_PROGRAMS))
     cfg = os.path.join(CONFIG, "retroarch/retroarch.cfg")
     if os.path.isfile(cfg):
-        chosen(cfg, "integer-scale", cfg_get(cfg, "video_scale_integer"), wanted_env("DROIDDECK_RA_INTEGER", ("false", "true")), "false",
-               lambda v: cfg_set(cfg, "video_scale_integer", v), "RetroArch integer scaling", ("retroarch",))
+        row("RetroArch integer scaling", cfg, lambda: chosen(
+            cfg, "integer-scale", cfg_get(cfg, "video_scale_integer"), wanted_env("DROIDDECK_RA_INTEGER", ("false", "true")), "false",
+            lambda v: cfg_set(cfg, "video_scale_integer", v), "RetroArch integer scaling", ("retroarch",)))
 
 
 def ini_key(section, key):
@@ -2926,6 +3021,16 @@ def eden_files():
             for qt in config_files(os.path.join(CONFIG, name, "qt-config.ini"), app_id, f"{name}/qt-config.ini")]
 
 
+# A game's custom/<title id>.ini overrides a key that carries `<key>\use_global=false`; such a file gets the value too,
+# and one holding a value of ours gets it back.
+def eden_games(qt, setting, section, key):
+    found = [qt]
+    for p in sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(qt)), "custom", "*.ini"))):
+        if os.path.exists(f"{p}.droiddeck-{setting}") or ini_get(p, section, key + "\\use_global") == "false":
+            found.append(p)
+    return found
+
+
 def xml_get(path, tags):
     node = ET.parse(path).getroot()
     for tag in tags:
@@ -2960,6 +3065,7 @@ def setting_rows(name):
     same = lambda v, _: v
     doubled = {"1": "1", "2": "2", "3": "2", "4": "4"}
     eden_steps = {"1": "3", "2": "6", "3": "7", "4": "8"}
+    fork_steps = lambda fork: lambda v, _: fork_resolution(fork, eden_steps[v])
     word = lambda yes, no: lambda v, _: yes if v == "true" else no
     ppsspp = config_files(os.path.join(CONFIG, "ppsspp/PSP/SYSTEM/ppsspp.ini"), PPSSPP_FLATPAK, "ppsspp/PSP/SYSTEM/ppsspp.ini")
     flycast = config_files(os.path.join(CONFIG, "flycast/emu.cfg"), FLYCAST_FLATPAK, "flycast/emu.cfg")
@@ -2978,8 +3084,10 @@ def setting_rows(name):
             ("xemu", xemu_tomls(), toml_key("display.quality", "surface_scale"), same, "1", ("xemu",)),
             ("azahar", azahar_files(), qt_key("Renderer", "resolution_factor", "1"), same, "1", ("azahar",)),
             ("ryujinx", ryujinx_configs(), json_key("res_scale"), same, "1", ("ryujinx",)),
-            *((fork, [qt], qt_key("Renderer", "resolution_setup", "3"), lambda v, _: eden_steps[v], "3", (fork,)) for fork, qt in eden_files()),
-            ("rmg", rmg_files(), ini_key("Video-GLideN64", "UseNativeResolutionFactor"), same, "0", ("rmg",)),
+            *((fork, eden_games(qt, name, "Renderer", "resolution_setup"), qt_key("Renderer", "resolution_setup", fork_resolution(fork, "3")),
+               fork_steps(fork), fork_resolution(fork, "3"), (fork,)) for fork, qt in eden_files()),
+            # GLideN64's factor 0 is the window's size, which steps 1-4 never beat: RMG only gets back a value set before.
+            ("rmg", rmg_files(), ini_key("Video-GLideN64", "UseNativeResolutionFactor"), lambda v, _: "", "0", ("rmg",)),
             ("simple64", config_files("", SIMPLE64_FLATPAK, "mupen64plus/mupen64plus.cfg"), ini_key("Video-Parallel", "Upscaling"),
              lambda v, _: doubled[v], "1", ("simple64",)),
             ("mednafen_psx", [retroarch_opt("Beetle PSX")], cfg_key("beetle_psx_internal_resolution"),
@@ -2996,7 +3104,9 @@ def setting_rows(name):
             ("dolphin", dolphin, ini_key("Settings", "ShowFPS"), word("True", "False"), "False", ("dolphin-emu", "dolphin.appimage")),
             ("rpcs3", rpcs3, yaml_key("Video", "Performance Overlay", "Enabled"), same, "false", ("rpcs3",)),
             ("cemu", [os.path.join(CONFIG, "Cemu/settings.xml")], xml_key("Graphic", "Overlay", "Position"), word("1", "0"), "0", ("cemu",)),
-            *((fork, [qt], qt_key("UI", "UIGameList\\show_perf_overlay", "false"), same, "false", (fork,)) for fork, qt in eden_files()),
+            # Only Eden has the overlay (uisettings.h); another fork only gets back a value set before.
+            *((fork, [qt], qt_key("UI", "UIGameList\\show_perf_overlay", "false"), same if fork == "eden" else lambda v, _: "", "false", (fork,))
+              for fork, qt in eden_files()),
             ("rmg", rmg_files(), ini_key("Video-GLideN64", "ShowFPS"), word("True", "False"), "False", ("rmg",)),
             ("retroarch", retroarch, cfg_key("fps_show"), same, "false", ("retroarch",)),
         ]
@@ -3018,7 +3128,8 @@ def setting_rows(name):
         docked = lambda yes, no: lambda v, _: yes if v == "docked" else no
         return [
             ("ryujinx", ryujinx_configs(), json_key("docked_mode"), docked("true", "false"), "true", ("ryujinx",)),
-            *((fork, [qt], qt_key("System", "use_docked_mode", "1"), docked("1", "0"), "1", (fork,)) for fork, qt in eden_files()),
+            *((fork, eden_games(qt, name, "System", "use_docked_mode"), qt_key("System", "use_docked_mode", "1"), docked("1", "0"), "1", (fork,))
+              for fork, qt in eden_files()),
         ]
     return []
 
@@ -3038,34 +3149,63 @@ def game_settings():
         for launch, files, key, value, default, programs, *part in setting_rows(name):
             mine = wanted and launching(launch)
             for path in files:
-                if mine and path.endswith(".opt") and os.path.isdir(os.path.dirname(path)):
-                    touch(path)
-                if not os.path.isfile(path):
-                    continue
-                get, put = key(path)
-                try:
-                    current = get()
-                except (OSError, ValueError, ET.ParseError) as e:
-                    print(f"droiddeck-pad-defaults: {launch} {what}: {path} left alone: {e}")
-                    continue
-                chosen(path, "-".join([name] + part), current, value(wanted, current) if mine else "", default, put, f"{launch} {what}", programs)
+                row(f"{launch} {what}", path, lambda: game_setting(name, mine, wanted, path, key, value, default, programs, part, f"{launch} {what}"))
+
+
+def game_setting(name, mine, wanted, path, key, value, default, programs, part, what):
+    if mine and path.endswith(".opt") and os.path.isdir(os.path.dirname(path)):
+        touch(path)
+    if not os.path.isfile(path):
+        return
+    get, put = key(path)
+    current = get()
+    chosen(path, "-".join([name] + part), current, value(wanted, current) if mine else "", default, put, what, programs)
 
 
 def run_all():
-    for step in (flatpak_holds, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_msx,
-                 retroarch_keys, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen,
-                 game_settings):
-        try:
-            step()
-        except Exception as e:
-            print(f"droiddeck-pad-defaults: {step.__name__}: {e}", flush=True)
+    global reported, reported_now
+    reported_now = set()
+    run_steps(flatpak_holds, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_msx,
+              retroarch_keys, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen,
+              game_settings)
+    reported = reported_now
+
+
+LOCK_WAIT = 60
+
+
+# The desktop's repeating run and a session's launch run write the same files. The repeating run skips a pass the other
+# holds; a launch waits for the pass to end, but no longer than LOCK_WAIT, so a slow pass does not hold up the game.
+def locked_run():
+    import fcntl
+    path = os.path.join(HOME, ".cache/droiddeck-pad-defaults.lock")
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        lock = open(path, "a")
+    except OSError:
+        run_all()
+        return
+    with lock:
+        deadline = time.monotonic() + (0 if EVERY else LOCK_WAIT)
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    if EVERY:
+                        return
+                    print(f"droiddeck-pad-defaults: another run still holds {path} after {LOCK_WAIT} s; going on")
+                    break
+                time.sleep(0.5)
+        run_all()
 
 
 # --every SECONDS: again at that interval, for emulators set up while the desktop runs. One process
 # for the whole desktop session rather than a shell loop starting a new one each time.
 sys.stdout.reconfigure(line_buffering=True, errors="backslashreplace")
-run_all()
+locked_run()
 if len(sys.argv) == 3 and sys.argv[1] == "--every":
     while True:
         time.sleep(float(sys.argv[2]))
-        run_all()
+        locked_run()

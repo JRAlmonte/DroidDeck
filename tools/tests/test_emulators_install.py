@@ -19,7 +19,7 @@ def elf(machine):
 
 
 class EmulatorsInstallTest(unittest.TestCase):
-    def run_install(self, failure="", cores=None, limit=None, changed=()):
+    def run_install(self, failure="", cores=None, limit=None, changed=(), present=None):
         with tempfile.TemporaryDirectory(prefix="emulator install 'quoted' ") as directory:
             root = Path(directory)
             bin_dir = root / "bin"
@@ -35,6 +35,11 @@ class EmulatorsInstallTest(unittest.TestCase):
                 if core in changed:
                     with zipfile.ZipFile(packed, "a") as z:
                         z.writestr("added", b"")
+            cores_dir = root / "cores"
+            cores_dir.mkdir()
+            for core, sha in (present or {}).items():
+                (cores_dir / f"{core}_libretro.so").write_bytes(elf(183))
+                (cores_dir / f".{core}_libretro.so.sha256").write_text((pins[core] if sha is None else sha) + "\n")
             calls = root / "calls"
             launcher = root / "PPSSPPSDL"
             helper = root / "droiddeck-flatpak"
@@ -69,7 +74,8 @@ class EmulatorsInstallTest(unittest.TestCase):
                               .replace("/usr/local/bin/droiddeck-flatpak install", shlex.quote(str(helper)) + " install")
                               .replace("/usr/local/bin/PPSSPPSDL", shlex.quote(str(launcher)))
                               .replace("https://github.com/JRAlmonte/DroidDeck/releases/download/retroarch-cores-2026-12-10", shlex.quote(buildbot.as_uri()))
-                              .replace("512 << 20", limit or "512 << 20"))
+                              .replace("512 << 20", limit or "512 << 20")
+                              .replace("cores_dir=/usr/lib/aarch64-linux-gnu/libretro", "cores_dir=" + shlex.quote(str(cores_dir)) if present is not None else "cores_dir=/usr/lib/aarch64-linux-gnu/libretro"))
             env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ["PATH"],
                        CALLS=str(calls), FAILURE=failure)
             result = subprocess.run(["bash", str(script), "install"], env=env,
@@ -96,8 +102,19 @@ class EmulatorsInstallTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn("== STEP RetroArch cores", result.stdout)
         for core in BUILDBOT_CORES:
-            line = next(l for l in calls.splitlines() if l.startswith("apt /usr/bin/install") and f"/{core}_libretro.so " in l)
-            self.assertTrue(line.endswith(f" /usr/lib/aarch64-linux-gnu/libretro/{core}_libretro.so"), line)
+            lines = calls.splitlines()
+            put = next(i for i, l in enumerate(lines) if l.startswith("apt /usr/bin/install") and f"/{core}_libretro.so " in l)
+            self.assertTrue(lines[put].endswith(f" /usr/lib/aarch64-linux-gnu/libretro/.{core}_libretro.so.new"), lines[put])
+            self.assertEqual(f"apt /usr/bin/mv -f /usr/lib/aarch64-linux-gnu/libretro/.{core}_libretro.so.new "
+                             f"/usr/lib/aarch64-linux-gnu/libretro/{core}_libretro.so", lines[put + 1])
+            self.assertTrue(lines[put + 2].endswith(f" /usr/lib/aarch64-linux-gnu/libretro/.{core}_libretro.so.sha256"), lines[put + 2])
+
+    def test_a_core_whose_recorded_pin_matches_is_not_fetched_again(self):
+        result, calls, _, _ = self.run_install(present={"stella": None, "fbneo": "1" * 64})
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertNotIn("/stella_libretro.so ", calls)
+        self.assertIn("/fbneo_libretro.so ", calls)
+        self.assertIn("/prosystem_libretro.so ", calls)
 
     def assert_installed_without(self, bad, result, calls):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)

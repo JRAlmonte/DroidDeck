@@ -37,7 +37,7 @@ Stella, ProSystem, atari800, Virtual Jaguar, Beetle Saturn, Mupen64Plus-Next, me
 The libretro buildbot publishes aarch64 cores only as a rolling nightly (`nightly/linux/aarch64/latest/`), with no dated
 or released copy, so the script takes fixed copies of one nightly from a GitHub release (`cores_url`) and holds each to
 the SHA-256 in `pinned_cores`. It also checks that each is an aarch64 ELF library, installs it into `CORES_DIR` and fails
-the install if one is missing or differs. To move to newer cores, upload the new files as a new release and change the
+the install if one is missing or differs. Each core goes in under a temporary name and is then renamed, so a cut-short install leaves the old file or none, and `.<core>_libretro.so.sha256` beside it records the pin it came from: a core whose recorded pin matches is not fetched again. To move to newer cores, upload the new files as a new release and change the
 address and every sum together. An install from before a core was added runs the script again the next time the app
 starts (`DesktopCatalog.completeEmulators`). `alternatives` adds `sameboy` (Game Boy, Game Boy
 Color), `melondsds` (DS), and `mednafen_psx` (PS1); RetroArch lists those systems' games too, and where it has two cores

@@ -105,7 +105,10 @@ all settings" clears with the game profiles.
 when that emulator is the one starting; a game's value goes before the tier tuning and the tuned value comes back after.
 simple64 and the RetroArch cores step 1x, 2x, 4x (a 3x becomes 2x). RetroArch offers it for PS1 and N64 only. A RetroArch
 core's own `.opt` is written, because a game's `.opt` would replace every option of the core's; Ryujinx's
-`games/<id>/Config.json` files are written beside `Config.json`, because a game with one plays with it in its place.
+`games/<id>/Config.json` files are written beside `Config.json`, because a game with one plays with it in its place. An
+Eden-family `custom/<title id>.ini` is written beside `qt-config.ini` where it carries `<key>\use_global=false`, because
+that key overrides the main file's. A file that cannot be read or written is named in the log, and the rows after it
+still run.
 
 | Emulator | Resolution key |
 |---|---|
@@ -119,13 +122,16 @@ core's own `.opt` is written, because a game's `.opt` would replace every option
 | Azahar | `qt-config.ini` `[Renderer] resolution_factor` |
 | Ryujinx | `Config.json` `res_scale` |
 | Eden | `qt-config.ini` `[Renderer] resolution_setup` (3, 6, 7, 8 for 1x to 4x) |
-| RMG | `mupen64plus.cfg` `[Video-GLideN64] UseNativeResolutionFactor` |
+| yuzu, Suyu, Sudachi, Citron | `qt-config.ini` `[Renderer] resolution_setup` (2, 4, 5, 6: yuzu's `ResolutionSetup`) |
 | simple64 | `mupen64plus.cfg` `[Video-Parallel] Upscaling` |
 | RetroArch PS1 | `Beetle PSX.opt` `beetle_psx_internal_resolution` |
 | RetroArch N64 | `Mupen64Plus-Next.opt` `mupen64plus-parallel-rdp-upscaling` |
 
+RMG has no resolution row: GLideN64's `UseNativeResolutionFactor` 0 draws at the window's size, which steps 1x to 4x of
+320 lines never beat. A value written for a game before is still put back.
+
 **Show FPS** turns on each emulator's own frame counter. xemu, melonDS, Azahar, Ryujinx and simple64 have none that a
-file sets, so they do not offer it.
+file sets, so they do not offer it. Of the yuzu forks only Eden has the overlay.
 
 | Emulator | Show FPS key |
 |---|---|
@@ -244,6 +250,15 @@ Insert and its load button F1 and End: melonDS acts on the first keys and RetroA
 
 The desktop's repeating run leaves an emulator that is open for a later pass (`open_now` reads each process's command
 line): an emulator writes its settings again when it closes, which would undo the change with its marker already set.
+The repeating run and a session's launch run take `~/.cache/droiddeck-pad-defaults.lock`: the repeating run skips a pass
+the other holds, and a launch waits for it up to 60 s. A failing step is logged with its exception type and path, once
+while it keeps failing.
+
+DuckStation, ARMSX2 and Dolphin get their pads, guide-button hotkeys, game folders and first-time settings once per
+settings file (marker `.droiddeck-setup`, and `.droiddeck-setup-wii` and `.droiddeck-setup-hotkeys` for Dolphin's
+`WiimoteNew.ini` and `Hotkeys.ini`), so a change the user makes later stays. Dolphin lists only the GameCube and Wii
+folders that exist. When Dolphin's data cannot be unpacked from its AppImage, the unpack is tried again when the
+AppImage changes or after 30 minutes.
 
 Once per settings file (marker `.droiddeck-tuned-<emulator>`), `droiddeck-pad-defaults` sets each emulator's game folder,
 BIOS folder, Vulkan and a resolution for the chip, only where the file has none or the emulator's default. The chip is
@@ -256,7 +271,7 @@ BIOS folder, Vulkan and a resolution for the chip, only where the file has none 
 | Dolphin | 2x / 1x / 1x, asynchronous shaders | `GFX.ini InternalResolution`, `ShaderCompilationMode` |
 | PPSSPP | Vulkan, 4x / 3x / 2x | `[Graphics] GraphicsBackend`, `InternalResolution` |
 | Azahar | Vulkan, 3x / 2x / 1x | `[Renderer] graphics_api`, `resolution_factor` |
-| Eden family | 1x / 1x / 0.75x | `[Renderer] resolution_setup` |
+| Eden family | 1x / 1x / 0.75x (in each fork's own numbers) | `[Renderer] resolution_setup` |
 | Flycast | Vulkan, 1440 / 960 / 720 lines | `pvr.rend`, `rend.Resolution` |
 | xemu | Vulkan, 2x / 1x / 1x | `[display.quality] surface_scale` |
 | RPCS3 | 150% / 100% / 100% | `config.yml Resolution Scale` |
@@ -295,6 +310,6 @@ release installs as usual. Take an entry out once Flathub serves a release that 
 `RomScopeTest`, `RomPrefsTest`, `LibraryRomScanTest`, `LibraryRunnersTest`, `EmulatorCatalogTest`, `UserAppsPlaysTest`,
 `EmulatorFilesTest`, `RetroArchCoresTest`, `CoverArtKeyTest`, `ScreenRectsTest`, `InputLibraryTest`,
 `SessionDisplayTest`, `OrientationTest`, `ConsolePresetsTest`, `PreviewRenderTest`, and
-`tools/tests/test_pad_defaults_{tuning,ryujinx,switch_files,switch_pad,screen,retroarch,rmg,hotkeys,azahar,flatpak_holds}.py`,
+`tools/tests/test_pad_defaults_{tuning,settings,setup,ryujinx,switch_files,switch_pad,screen,retroarch,rmg,hotkeys,azahar,flatpak_holds}.py`,
 `test_console_presets.py`, `test_emulators_install.py`, `test_flatpak_run_roms.py`, `test_native_hook_dlopen_libc.py`. Launching an app emulator has been checked through its
 arguments and the files written, not on a device.

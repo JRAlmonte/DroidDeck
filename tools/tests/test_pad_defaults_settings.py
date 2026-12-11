@@ -63,8 +63,6 @@ RESOLUTION = [
      json_value("res_scale"), 4),
     ([FLATPAK_RUN, "dev.eden_emu.eden"], ".var/app/dev.eden_emu.eden/config/eden/qt-config.ini",
      "[Renderer]\nresolution_setup\\default=false\nresolution_setup=6\n", ini("Renderer", "resolution_setup"), "8"),
-    ([FLATPAK_RUN, "com.github.Rosalie241.RMG"], ".var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg",
-     "[Video-GLideN64]\nUseNativeResolutionFactor = 2\n", ini("Video-GLideN64", "UseNativeResolutionFactor"), "4"),
     ([FLATPAK_RUN, "io.github.simple64.simple64"], ".var/app/io.github.simple64.simple64/config/mupen64plus/mupen64plus.cfg",
      "[CoreEvents]\nVersion = 1\n\n[Video-Parallel]\nUpscaling = 2\n", ini("Video-Parallel", "Upscaling"), "4"),
     (RETROARCH + ["/usr/lib/libretro/mednafen_psx_libretro.so"], ".config/retroarch/config/Beetle PSX/Beetle PSX.opt",
@@ -284,6 +282,69 @@ class PadDefaultsSettingsTest(unittest.TestCase):
             (proc / "cmdline").write_bytes(b"/usr/bin/bash\0")
             self.run_script(home, DROIDDECK_PROC=str(Path(home) / "proc"))
             self.assertEqual(("1920", "960"), (held, ini("config", "rend.Resolution")(file)))
+
+    def test_rmg_keeps_its_resolution_and_gets_back_one_set_before(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/RMG/mupen64plus.cfg", "[Video-GLideN64]\nUseNativeResolutionFactor = 4\n")
+            Path(str(file) + ".droiddeck-resolution").write_text("0")
+            self.run_script(home, ["/usr/bin/RMG"], DROIDDECK_RESOLUTION="2")
+            self.assertEqual("0", ini("Video-GLideN64", "UseNativeResolutionFactor")(file))
+            self.assertFalse(Path(str(file) + ".droiddeck-resolution").exists())
+            self.run_script(home, ["/usr/bin/RMG"], DROIDDECK_RESOLUTION="3")
+            self.assertEqual("0", ini("Video-GLideN64", "UseNativeResolutionFactor")(file))
+
+    def test_a_yuzu_numbered_fork_gets_its_own_resolution_steps_and_no_overlay(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/yuzu/qt-config.ini", "[Renderer]\nresolution_setup\\default=true\nresolution_setup=2\n\n[UI]\n")
+            self.place(home, ".config/yuzu/.droiddeck-tuned-yuzu", "")
+            self.run_script(home, ["/usr/bin/yuzu"], DROIDDECK_RESOLUTION="2", DROIDDECK_SHOW_FPS="true")
+            during = (ini("Renderer", "resolution_setup")(file), ini("UI", "UIGameList\\show_perf_overlay")(file))
+            self.run_script(home)
+            self.assertEqual(("4", None), during)
+            self.assertEqual(("2", "true"), (ini("Renderer", "resolution_setup")(file), ini("Renderer", "resolution_setup\\default")(file)))
+
+    def test_an_overlay_set_on_another_fork_before_is_taken_back(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/citron/qt-config.ini", "[UI]\nUIGameList\\show_perf_overlay\\default=false\nUIGameList\\show_perf_overlay=true\n")
+            Path(str(file) + ".droiddeck-show-fps").write_text("false")
+            self.run_script(home)
+            self.assertEqual("false", ini("UI", "UIGameList\\show_perf_overlay")(file))
+
+    def test_an_eden_game_that_overrides_the_setting_gets_the_value_in_its_own_file_and_its_own_back(self):
+        with tempfile.TemporaryDirectory() as home:
+            main = self.place(home, ".config/eden/qt-config.ini", "[System]\nuse_docked_mode\\default=true\nuse_docked_mode=1\n")
+            game = self.place(home, ".config/eden/custom/0100F2C0115B6000.ini",
+                              "[System]\nuse_docked_mode\\use_global=false\nuse_docked_mode\\default=false\nuse_docked_mode=1\n")
+            other = self.place(home, ".config/eden/custom/01006A800016E000.ini", "[Renderer]\nresolution_setup\\use_global=true\n")
+            before = other.read_text()
+            self.run_script(home, ["/usr/bin/eden"], DROIDDECK_CONSOLE_MODE="handheld")
+            during = (ini("System", "use_docked_mode")(main), ini("System", "use_docked_mode")(game), ini("System", "use_docked_mode\\use_global")(game))
+            self.run_script(home)
+            after = (ini("System", "use_docked_mode")(main), ini("System", "use_docked_mode")(game))
+            self.assertEqual(before, other.read_text())
+        self.assertEqual(("0", "0", "false"), during)
+        self.assertEqual(("1", "1"), after)
+
+    def test_a_file_that_cannot_take_the_value_leaves_the_next_ones_to_get_it(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.place(home, ".config/Ryujinx/Config.json", "[]\n")
+            game = self.place(home, ".config/Ryujinx/games/0100f2c0115b6000/Config.json", '{"res_scale": 1}\n')
+            out = self.run_script(home, ["/usr/bin/Ryujinx"], DROIDDECK_RESOLUTION="3")
+            self.assertEqual(3, json_value("res_scale")(game))
+            self.assertIn("left alone: TypeError", out.stdout)
+
+    def test_a_value_that_could_not_be_put_back_is_tried_again(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, "game.ini", "[GPU]\nResolutionScale = 4\n")
+            marker = Path(str(file) + ".droiddeck-test")
+            marker.write_text("2")
+            def fail(_):
+                raise OSError("disk full")
+            with self.assertRaises(OSError):
+                NS["chosen"](str(file), "test", "4", "", "1", fail, "test")
+            self.assertTrue(marker.exists())
+            NS["chosen"](str(file), "test", "4", "", "1", lambda v: NS["ini_set"](str(file), "GPU", "ResolutionScale", v), "test")
+            self.assertEqual(("2", False), (ini("GPU", "ResolutionScale")(file), marker.exists()))
 
 
 if __name__ == "__main__":

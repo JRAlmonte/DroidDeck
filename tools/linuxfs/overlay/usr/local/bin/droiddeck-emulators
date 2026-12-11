@@ -59,11 +59,20 @@ install)
   echo "== STEP RetroArch cores"
   work=$(mktemp -d) || { echo "== FAIL mktemp"; exit 1; }
   trap 'rm -rf "$work"' EXIT
-  # A core that did not come leaves RetroArch and the other cores installed; the app fetches it again later.
+  # A core that did not come leaves RetroArch and the other cores installed; the app fetches it again later. A core goes in
+  # under a temporary name and is renamed, so a cut-short install leaves the old file or none. Its pin is recorded after,
+  # and a core whose recorded pin matches is not fetched again.
   for pin in $pinned_cores; do
-    core=${pin%%=*}
-    /usr/bin/python3 -I -c "$fetch_core" "$cores_url/${core}_libretro.so.zip" "$work/${core}_libretro.so" "${pin#*=}" &&
-      droiddeck-root /usr/bin/install -m 644 "$work/${core}_libretro.so" "$cores_dir/${core}_libretro.so" || echo "== MISSING $core"
+    core=${pin%%=*} sha=${pin#*=}
+    so=$cores_dir/${core}_libretro.so stamp=$cores_dir/.${core}_libretro.so.sha256
+    if [ -s "$so" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$sha" ]; then
+      continue
+    fi
+    /usr/bin/python3 -I -c "$fetch_core" "$cores_url/${core}_libretro.so.zip" "$work/${core}_libretro.so" "$sha" &&
+      echo "$sha" > "$work/${core}.sha256" &&
+      droiddeck-root /usr/bin/install -m 644 "$work/${core}_libretro.so" "$cores_dir/.${core}_libretro.so.new" &&
+      droiddeck-root /usr/bin/mv -f "$cores_dir/.${core}_libretro.so.new" "$so" &&
+      droiddeck-root /usr/bin/install -m 644 "$work/${core}.sha256" "$stamp" || echo "== MISSING $core"
   done
   ;;
 *)
