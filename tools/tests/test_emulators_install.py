@@ -10,7 +10,8 @@ import zipfile
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "linuxfs/overlay/usr/local/bin/droiddeck-emulators"
-BUILDBOT_CORES = ("fbneo", "stella", "prosystem", "atari800", "virtualjaguar", "mednafen_saturn", "mupen64plus_next", "melondsds")
+BUILDBOT_CORES = ("fbneo", "stella", "prosystem", "atari800", "virtualjaguar", "mednafen_saturn", "mupen64plus_next", "melondsds",
+                  "picodrive", "handy", "fmsx")
 
 
 def elf(machine):

@@ -14,6 +14,9 @@ pinned_cores="
   mednafen_saturn=5b4daa5e8675757e4d3a85cdfeb14b7caa3029bbd58898c62f616069378da58c
   mupen64plus_next=c2175bbfee709b50222d9e5bb3305fd8319164e636a082287fd8b1c849595b9e
   melondsds=e10755681a75a9e158ff2d682c7f1bcd572604ce2b5d63221a11bf0354541b96
+  picodrive=31d2e79963d48540542015d303f592fb29337556049fb16f28cea07ceb1eb887
+  handy=f13aa52ec63ad51417537b947dc93a9c560d74ca6cc12dfb5520e31abbb42b89
+  fmsx=994d8a76e9a5478f8ae007fd4eac875abb746d8dc8d1b51e9db89f3f7e07c4bb
 "
 cores_url=https://github.com/JRAlmonte/DroidDeck/releases/download/retroarch-cores-2026-12-10
 cores_dir=/usr/lib/aarch64-linux-gnu/libretro

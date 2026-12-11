@@ -98,6 +98,18 @@ class EmulatorFilesTest {
         assertEquals(listOf(Triple("PS2", true, false)), states(armsx2))
     }
 
+    @Test fun fmsxNeedsEachOfItsTwoFilesAndAPickedOneTakesItsName() {
+        val msx = Library.SystemPlay("msx", "MSX", listOf(Library.Runner("retroarch:fmsx", "retroarch", setOf("rom"), "fmsx")), "retroarch:fmsx")
+        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(msx))
+        assertEquals(listOf(listOf("MSX2.ROM"), listOf("MSX2EXT.ROM")), EmulatorFiles.needs(e).map { it.files })
+        put(roms, "msx/bios/MSX2.ROM")
+        assertEquals(listOf(Triple("MSX", true, false), Triple("MSX", false, false)), states(e))
+        val ext = EmulatorFiles.status(rootfs, roms, e)[1]
+        val picked = File(Files.createTempDirectory("pick").toFile(), "8235-20ext.rom").apply { writeBytes(ByteArray(16 shl 10)) }
+        assertEquals("MSX2EXT.ROM", EmulatorFiles.place(roms, ext, picked).name)
+        assertEquals(listOf(true, true), EmulatorFiles.status(rootfs, roms, e).map { it.found })
+    }
+
     @Test fun fbneoLooksForNeoGeoZipBesideTheGames() {
         val neo = Library.SystemPlay("neogeomvs", "Neo Geo", listOf(Library.Runner("retroarch:fbneo", "retroarch", setOf("zip"), "fbneo")), "retroarch:fbneo")
         val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(neo))

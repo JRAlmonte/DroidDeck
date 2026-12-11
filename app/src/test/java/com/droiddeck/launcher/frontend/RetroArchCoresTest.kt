@@ -14,7 +14,8 @@ class RetroArchCoresTest {
 
     @Test fun arcadeAndAtariFoldersPickTheirBuildbotCores() {
         for ((folder, core) in listOf("arcade" to "fbneo", "neogeomvs" to "fbneo", "neogeo" to "fbneo", "atari2600" to "stella",
-                "atari5200" to "atari800", "atari7800" to "prosystem", "jaguar" to "virtualjaguar", "saturn" to "mednafen_saturn", "n64" to "mupen64plus_next"))
+                "atari5200" to "atari800", "atari7800" to "prosystem", "jaguar" to "virtualjaguar", "saturn" to "mednafen_saturn", "n64" to "mupen64plus_next",
+                "sega32x" to "picodrive", "sega32" to "picodrive", "atarilynx" to "handy", "lynx" to "handy", "msx" to "fmsx"))
             assertEquals(folder, core, RetroArchCores.forFolder(folder)?.core)
         assertEquals("mednafen_saturn", RetroArchCores.chosen("saturn", "retroarch:mednafen_saturn")?.core)
         assertNull(RetroArchCores.chosen("saturn", "retroarch:yabasanshiro"))

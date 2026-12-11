@@ -75,7 +75,7 @@ class ConsolePresetsTest(unittest.TestCase):
             self.assertEqual(b"\x89PNG", picture.read_bytes()[:4], picture.name)
 
     def test_every_preset_has_the_same_controls_sideways_and_upright(self):
-        self.assertEqual(27, len(self.layouts))
+        self.assertEqual(29, len(self.layouts))
         for id, layout in self.layouts.items():
             self.assertEqual([e["id"] for e in layout["elements"]], [e["id"] for e in layout["rotated"]], id)
             for e in layout["elements"] + layout["rotated"]:

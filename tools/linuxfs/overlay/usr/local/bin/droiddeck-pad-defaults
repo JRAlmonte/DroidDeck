@@ -1181,6 +1181,20 @@ def retroarch_n64():
         print(f"droiddeck-pad-defaults: RetroArch N64: paraLLEl renderer ({opt})")
     mark(marker)
 
+# fMSX starts as an MSX2+ by default and shows nothing without an MSX2+ BIOS; an MSX2 plays MSX and MSX2 games from the
+# MSX2.ROM and MSX2EXT.ROM most BIOS sets hold. A model the user picked other than the default stays.
+def retroarch_msx():
+    d = os.path.join(CONFIG, "retroarch/config/fMSX")
+    opt = os.path.join(d, "fMSX.opt")
+    marker = os.path.join(d, ".droiddeck-msx2")
+    if os.path.exists(marker) or open_now("retroarch"):
+        return
+    if not seed(opt, 'fmsx_mode = "MSX2"\n', "RetroArch MSX", "MSX2 model") and cfg_get(opt, "fmsx_mode") in (None, "MSX2+"):
+        cfg_set(opt, "fmsx_mode", "MSX2")
+        print(f"droiddeck-pad-defaults: RetroArch MSX: MSX2 model ({opt})")
+    mark(marker)
+
+
 SWITCH_PAD = "engine:sdl,port:0,guid:030000005e0400008e02000010010000,"
 SWITCH_PLAYER1 = {
     "button_a": "button:1", "button_b": "button:0", "button_x": "button:3", "button_y": "button:2",
@@ -2455,6 +2469,9 @@ RETROARCH_BIOS = {
     ("ps1", "psx"): ("scph5501.bin", "scph5500.bin", "scph5502.bin"),
     ("atari5200",): ("5200.rom",),
     ("arcade", "fbneo", "neogeomvs", "neogeoaes", "neogeo"): ("neogeo.zip",),
+    ("atarilynx", "lynx"): ("lynxboot.img",),
+    ("msx", "msx1", "msx2"): ("MSX2.ROM", "MSX2EXT.ROM", "MSX.ROM", "MSX2P.ROM", "MSX2PEXT.ROM", "DISK.ROM", "FMPAC.ROM",
+                              "KANJI.ROM", "MSXDOS2.ROM", "PAINTER.ROM"),
 }
 # Saturn BIOS dumps go by many names, so they are told apart by MD5:
 # mpr-17933 is the US/EU BIOS and sega_101 the Japanese v1.01, the two Beetle Saturn reads.
@@ -2795,7 +2812,8 @@ def game_screen():
 
 
 def run_all():
-    for step in (flatpak_holds, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_keys, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen):
+    for step in (flatpak_holds, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_msx,
+                 retroarch_keys, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen):
         try:
             step()
         except Exception as e:

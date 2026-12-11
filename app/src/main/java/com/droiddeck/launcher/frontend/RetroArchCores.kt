@@ -38,6 +38,9 @@ object RetroArchCores {
         System("Jaguar", listOf("jaguar", "atarijaguar"), setOf("j64", "jag", "rom", "abs", "cof", "prg", "zip", "7z"), "virtualjaguar", "Atari_-_Jaguar"),
         System("N64", listOf("n64"), setOf("z64", "n64", "v64", "zip", "7z"), "mupen64plus_next", "Nintendo_-_Nintendo_64"),
         System("Saturn", listOf("saturn"), setOf("cue", "ccd", "chd", "toc", "m3u"), "mednafen_saturn", "Sega_-_Saturn"),
+        System("32X", listOf("sega32x", "32x", "sega32"), setOf("32x", "bin", "zip", "7z"), "picodrive", "Sega_-_32X"),
+        System("Lynx", listOf("atarilynx", "lynx"), setOf("lnx", "lyx", "zip", "7z"), "handy", "Atari_-_Lynx"),
+        System("MSX", listOf("msx", "msx1", "msx2"), setOf("rom", "mx1", "mx2", "dsk", "zip", "7z"), "fmsx", "Microsoft_-_MSX"),
     )
 
     val alternatives = listOf(
@@ -78,7 +81,12 @@ object RetroArchCores {
         return names.firstOrNull { sum in firmwareSums[it].orEmpty() }
     }
 
+    // droiddeck-pad-defaults starts fMSX as an MSX2 (retroarch_msx), which needs both files; without them it shows nothing.
+    private val coreFirmwareEach = mapOf("fmsx" to listOf("MSX2.ROM", "MSX2EXT.ROM"))
+
     fun firmware(system: System): List<String>? = coreFirmware[system.core] ?: firmware[system.name]
+
+    fun firmwareEach(system: System): List<String>? = coreFirmwareEach[system.core]
 
     fun forFolder(folder: String): System? = folder.lowercase().let { name -> systems.firstOrNull { name in it.folders } }
 

@@ -293,6 +293,25 @@ class RetroArchN64(unittest.TestCase):
         self.run_script()
         self.assertEqual('mupen64plus-rdp-plugin = "angrylion"\n', opt.read_text())
 
+    def test_fmsx_starts_as_an_msx2(self):
+        self.run_script()
+        opt = self.config_home / "retroarch/config/fMSX/fMSX.opt"
+        self.assertEqual('fmsx_mode = "MSX2"\n', opt.read_text())
+
+    def test_fmsx_leaves_its_default_once_and_keeps_a_model_the_user_picked(self):
+        opt = self.config_home / "retroarch/config/fMSX/fMSX.opt"
+        opt.parent.mkdir(parents=True)
+        opt.write_text('fmsx_mode = "MSX2+"\nfmsx_hires = "Off"\n')
+        self.run_script()
+        self.assertEqual(['fmsx_mode = "MSX2"', 'fmsx_hires = "Off"'], opt.read_text().splitlines())
+        opt.write_text('fmsx_mode = "MSX2+"\n')
+        self.run_script()
+        self.assertEqual('fmsx_mode = "MSX2+"\n', opt.read_text())
+        (opt.parent / ".droiddeck-msx2").unlink()
+        opt.write_text('fmsx_mode = "MSX1"\n')
+        self.run_script()
+        self.assertEqual('fmsx_mode = "MSX1"\n', opt.read_text())
+
 
 class RetroArchCache(unittest.TestCase):
     def setUp(self):

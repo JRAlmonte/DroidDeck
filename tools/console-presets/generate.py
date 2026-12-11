@@ -229,7 +229,8 @@ def upright():
     p.pill("rb", 0.865, 0.045, "R", 0.24, 0.083)
     start_select(p, 0.645, gap=0.095)
 
-    p = preset("genesis", "Genesis", ["genesis", "segacd"], "#D8DADF")
+    # PicoDrive (retro_pico_map) and Genesis Plus GX put the six buttons on the same RetroPad buttons.
+    p = preset("genesis", "Genesis", ["genesis", "segacd", "sega32x"], "#D8DADF")
     p.qam()
     p.dpad(0.16, 0.205, 0.08)
     for control, label, x, y, d in (("x", "A", -0.105, 0.085, 0.1), ("a", "B", 0, 0.05, 0.1), ("b", "C", 0.105, 0.03, 0.1),
@@ -419,6 +420,23 @@ def upright():
     start_select(p, 0.3, select="−", start="+", gap=0.075, w=0.1)
     p.pill("rb", 0.5, 0.38, "HOME", 0.1, 0.044)
 
+    # Handy (libretro.cpp btn_map): A and B on the RetroPad's A and B, Option 1 and 2 on L1 and R1, Pause on Start.
+    p = preset("lynx", "Lynx", ["atarilynx"], "#3B3D44")
+    p.qam()
+    p.dpad(INNER_LEFT, 0.26, 0.094)
+    two(p, "lynx", "b", "a", "#5A5D66", diagonal=True)
+    p.pill("lb", 0.09, 0.045, "OPT 1", 0.15)
+    p.pill("rb", 0.91, 0.045, "OPT 2", 0.15)
+    start_select(p, 0.46, select=None, start="PAUSE")
+
+    # fMSX (libretro.c, joystick mode): fire A and B on the RetroPad's A and B, Space on Y, F1 on Start and F2 on Select.
+    p = preset("msx", "MSX", ["msx"], "#3E4A5C")
+    p.qam()
+    p.dpad(INNER_LEFT, 0.26, 0.094)
+    two(p, "msx", "b", "a", "#2B2D33")
+    p.pill("x", 0.5, 0.13, "SPACE", 0.13, 0.044)
+    start_select(p, 0.46, select="F2", start="F1")
+
 
 # evdev key codes of each emulator's save state, load state, fast forward and screenshot keys. droiddeck-pad-defaults
 # binds the ones an emulator does not have by itself (its hotkeys step); tools/tests/test_console_presets.py compares
@@ -434,7 +452,7 @@ def keys(*names):
 RETROARCH = {"save": keys("f2"), "load": keys("f4"), "ff": keys("space"), "shot": keys("f8")}
 HOTKEYS = {
     **{k: RETROARCH for k in ("nes", "gameboy", "gba", "snes", "genesis", "mastersystem", "pcengine", "arcade", "neogeo",
-                              "atari2600", "atari5200", "atari7800", "jaguar", "saturn", "wonderswan")},
+                              "atari2600", "atari5200", "atari7800", "jaguar", "saturn", "wonderswan", "lynx", "msx")},
     "playstation": {"save": keys("f2"), "load": keys("f1"), "ff": keys("tab"), "shot": keys("f10"), "latch": True},
     "playstation2": {"save": keys("f1"), "load": keys("f3"), "ff": keys("tab"), "shot": keys("f8")},
     "psp": {"save": keys("f2"), "load": keys("f4"), "ff": keys("tab"), "shot": keys("f8"), "latch": True},
@@ -643,6 +661,9 @@ def sideways_all():
         **QAM, **SIDE_DPAD, **side_two(0.045), "legacy:start": side_pill("R", 0, 0.235), **ROW,
         **{f"legacy:{c}": ("L", dx * 0.065, 0.2 + dy * 0.065, 0.065, 0.065) for c, _, dx, dy in WS_Y},
     })
+    sideways("lynx", {**QAM, **SIDE_DPAD, **side_two(0.045), **shoulders("lb", "rb"), "legacy:start": side_pill("R", 0, 0.235),
+                      **ROW})
+    sideways("msx", {**QAM, **SIDE_DPAD, **side_two(), **START_SELECT, **ROW, "legacy:x": side_pill("R", 0, 0.34)})
     bar = 0.4537
     for key, elements in SIDEWAYS.items():
         left = min(e["x"] for e in elements) * SIDEWAYS_ASPECT

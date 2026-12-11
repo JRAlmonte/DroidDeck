@@ -154,7 +154,7 @@ The arcade, Neo Geo and Atari presets follow their cores' RetroPad mapping: FBNe
 two rows of three, coin on Select), the Neo Geo's A, B, C and D on the RetroPad's B, A, Y and X, Stella's single Fire
 with Select and Reset, atari800's two fire buttons with keypad `*` and `#`, ProSystem's two buttons with Reset and
 Pause, Virtual Jaguar's C, B and A with keypad 1, 2 and 0, Pause and Option, and Beetle Saturn's six Saturn buttons
-with L and R on the triggers. They press RetroArch's own state, fast-forward and screenshot keys.
+with L and R on the triggers. The 32X shares the Genesis preset: PicoDrive puts the six buttons where Genesis Plus GX does. The Lynx preset has Handy's A and B, Option 1 and 2 on the shoulders and Pause on Start; the MSX preset has fMSX's fire A and B, Space, and F1 and F2 on Start and Select. They press RetroArch's own state, fast-forward and screenshot keys.
 
 The extra buttons press keys, and `droiddeck-pad-defaults` (`hotkeys`) binds those keys in each emulator's settings
 file, once per file, only where the action has no key and the key has no other action:

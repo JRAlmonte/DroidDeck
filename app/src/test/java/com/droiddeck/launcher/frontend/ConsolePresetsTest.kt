@@ -62,7 +62,7 @@ class ConsolePresetsTest {
         assertFalse(ConsolePresets.ready)
         ConsolePresets.ensure(app)
         assertTrue(ConsolePresets.ready)
-        assertEquals(27, InputLibraries.read(app).profiles.count { it.id.startsWith("console.") })
+        assertEquals(29, InputLibraries.read(app).profiles.count { it.id.startsWith("console.") })
 
         restart()
         tries = 0
@@ -106,7 +106,7 @@ class ConsolePresetsTest {
         ConsolePresets.ensure(app)
         val library = InputLibraries.read(app)
 
-        assertEquals(27, presets.size)
+        assertEquals(29, presets.size)
         assertEquals(listOf("game", "desktop") + presets.map { it.id }, library.profiles.map { it.id })
         assertEquals(before.layouts, library.layouts.take(before.layouts.size))
         assertEquals(before.bindings, library.bindings.take(before.bindings.size))
@@ -124,7 +124,8 @@ class ConsolePresetsTest {
         assertEquals("console.3ds", library.activeId(false, library.governing(listOf("system:3ds"))))
         assertEquals("console.nintendopad", library.activeId(false, library.governing(listOf("system:switch"))))
         for ((folder, preset) in listOf("arcade" to "arcade", "neogeomvs" to "neogeo", "atari2600" to "atari2600",
-                "atari5200" to "atari5200", "atari7800" to "atari7800", "jaguar" to "jaguar", "saturn" to "saturn")) {
+                "atari5200" to "atari5200", "atari7800" to "atari7800", "jaguar" to "jaguar", "saturn" to "saturn",
+                "sega32x" to "genesis", "lynx" to "lynx", "msx" to "msx")) {
             assertEquals(folder, "console.$preset", library.activeId(false, library.governing(listOfNotNull(RomScope.system(folder)))))
         }
         assertEquals(InputProfile.GAME, library.activeId(false))
@@ -135,7 +136,8 @@ class ConsolePresetsTest {
         val systems = shipped.games.keys
         for (system in listOf("nes", "snes", "gb", "gbc", "gba", "genesis", "segacd", "mastersystem", "gamegear", "sg1000", "pcengine",
             "pcenginecd", "n64", "ps1", "ps2", "ps3", "psp", "dreamcast", "gc", "xbox", "switch", "wiiu", "ds", "3ds", "arcade",
-            "neogeomvs", "atari2600", "atari5200", "atari7800", "jaguar", "saturn", "wii", "wonderswan", "wonderswancolor")) {
+            "neogeomvs", "atari2600", "atari5200", "atari7800", "jaguar", "saturn", "wii", "wonderswan", "wonderswancolor",
+            "sega32x", "atarilynx", "msx")) {
             assertTrue(system, "system:$system" in systems)
             assertNotNull(system, Library.systemFor(system))
             assertEquals(system, Library.systemKey(system))
@@ -441,7 +443,7 @@ class ConsolePresetsTest {
         assertEquals(5, library.layout("console.nes", InputRole.PRIMARY)!!.elements.size)
         assertEquals("console.nes", library.games.getValue("system:nes").profile)
         assertEquals("mine", File(pictures, "cp_nes_a.png").readText())
-        assertEquals(27, library.profiles.count { it.id.startsWith("console.") })
+        assertEquals(29, library.profiles.count { it.id.startsWith("console.") })
     }
 
     @Test fun aFullLibraryIsLeftAloneAndReadsAsBefore() {

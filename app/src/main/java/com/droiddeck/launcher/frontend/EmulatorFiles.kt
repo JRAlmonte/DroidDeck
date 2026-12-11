@@ -72,13 +72,15 @@ object EmulatorFiles {
             "rpcs3", "rpcs3-flatpak" -> listOf(
                 Need(null, listOf("ps3"), listOf("PS3UPDAT.PUP"), "${config("rpcs3")}/dev_flash/vsh/etc", inApp = e.id != "rpcs3", installedAs = "version.txt"),
             )
-            "retroarch" -> e.plays.mapNotNull { play ->
-                val core = play.runners.firstOrNull { it.key == play.chosen }?.core ?: return@mapNotNull null
-                val system = RetroArchCores.chosen(play.key, RetroArchCores.CHOICE + core) ?: return@mapNotNull null
+            "retroarch" -> e.plays.flatMap { play ->
+                val core = play.runners.firstOrNull { it.key == play.chosen }?.core ?: return@flatMap emptyList()
+                val system = RetroArchCores.chosen(play.key, RetroArchCores.CHOICE + core) ?: return@flatMap emptyList()
                 val folders = Library.systemFor(play.key)?.folders ?: listOf(play.key)
-                if (system.core == "fbneo") return@mapNotNull Need(play.name, folders, listOf(NEOGEO), "", bios = true, inGames = true)
-                val files = RetroArchCores.firmware(system) ?: return@mapNotNull null
-                Need(play.name, folders, files, RetroArchCores.SYSTEM_DIR, bios = true)
+                if (system.core == "fbneo") return@flatMap listOf(Need(play.name, folders, listOf(NEOGEO), "", bios = true, inGames = true))
+                RetroArchCores.firmwareEach(system)?.let { each ->
+                    return@flatMap each.map { Need(play.name, folders, listOf(it), RetroArchCores.SYSTEM_DIR, bios = true) }
+                }
+                listOfNotNull(RetroArchCores.firmware(system)?.let { Need(play.name, folders, it, RetroArchCores.SYSTEM_DIR, bios = true) })
             }
             else -> emptyList()
         }

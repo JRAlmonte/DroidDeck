@@ -163,7 +163,7 @@ DroidDeck is [GPL-3.0](LICENSE). Steam and Proton belong to Valve Corporation. V
 <details>
 <summary><b>Emulators</b></summary>
 
-- RetroArch cores that Ubuntu has no arm64 package of (FBNeo, Stella, ProSystem, Atari800, Virtual Jaguar, Beetle Saturn, Mupen64Plus-Next and melonDS DS) are downloaded from the [libretro buildbot](https://buildbot.libretro.com) when the Emulators package is installed. Each core is its own project with its own licence, and none is included.
+- RetroArch cores that Ubuntu has no arm64 package of (FBNeo, Stella, ProSystem, Atari800, Virtual Jaguar, Beetle Saturn, Mupen64Plus-Next, melonDS DS, PicoDrive, Handy and fMSX) are downloaded from the [libretro buildbot](https://buildbot.libretro.com) when the Emulators package is installed. Each core is its own project with its own licence, and none is included.
 - Arcade games are named and matched to covers by the titles in [FBNeo](https://github.com/libretro/FBNeo)'s arcade DAT, fetched from its repository and not included.
 - The Get cards for Ryujinx, Eden, Azahar, Flycast, Rosalie's Mupen GUI, RPCS3, PPSSPP and xemu install each project's own build from [Flathub](https://flathub.org). DroidDeck includes no emulator, BIOS, firmware, keys or games.
 - The on-screen console presets are drawn by `tools/console-presets/generate.py`. The shapes and sizes of their button clusters follow the flat gamepads of libretro's [common-overlays](https://github.com/libretro/common-overlays) (CC BY 4.0). No overlay image is used.

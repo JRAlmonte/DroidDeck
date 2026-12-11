@@ -104,6 +104,20 @@ class SwitchFilesTest(unittest.TestCase):
         self.assertEqual("5200", (self.home / ".config/retroarch/system/5200.rom").read_text())
         self.assertEqual("neo", (self.home / ".config/retroarch/system/neogeo.zip").read_text())
 
+    def test_retroarch_takes_the_msx_and_lynx_bios_from_their_systems(self):
+        (self.roms / "msx/bios").mkdir(parents=True)
+        for name in ("MSX2.ROM", "MSX2EXT.ROM", "DISK.ROM"):
+            (self.roms / "msx/bios" / name).write_text(name)
+        (self.roms / "lynx/bios").mkdir(parents=True)
+        (self.roms / "lynx/bios/lynxboot.img").write_text("boot")
+        (self.home / ".config/retroarch").mkdir(parents=True)
+        self.ns["retroarch_bios"]()
+        system = self.home / ".config/retroarch/system"
+        for name in ("MSX2.ROM", "MSX2EXT.ROM", "DISK.ROM"):
+            self.assertEqual(name, (system / name).read_text())
+        self.assertFalse((system / "MSX.ROM").exists())
+        self.assertEqual("boot", (system / "lynxboot.img").read_text())
+
     def test_saturn_bios_files_are_named_for_the_cores_by_their_checksums(self):
         held = self.roms / "saturn/bios"
         held.mkdir(parents=True)

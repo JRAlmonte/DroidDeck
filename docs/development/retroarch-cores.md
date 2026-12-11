@@ -28,14 +28,17 @@ core that plays it and the libretro-thumbnails collection its covers come from.
 | Jaguar | `jaguar`, `atarijaguar` | `virtualjaguar` |
 | N64 | `n64` | `mupen64plus_next` |
 | Saturn | `saturn` | `mednafen_saturn` |
+| 32X | `sega32x`, `32x`, `sega32` | `picodrive` |
+| Lynx | `atarilynx`, `lynx` | `handy` |
+| MSX | `msx`, `msx1`, `msx2` | `fmsx` |
 
 Only cores the Emulators package installs are listed. Most come from Ubuntu. Ubuntu has no libretro build of FBNeo,
-Stella, ProSystem, atari800, Virtual Jaguar, Beetle Saturn, Mupen64Plus-Next or melonDS DS, so `droiddeck-emulators` downloads their aarch64 builds.
+Stella, ProSystem, atari800, Virtual Jaguar, Beetle Saturn, Mupen64Plus-Next, melonDS DS, PicoDrive, Handy or fMSX, so `droiddeck-emulators` downloads their aarch64 builds.
 The libretro buildbot publishes aarch64 cores only as a rolling nightly (`nightly/linux/aarch64/latest/`), with no dated
 or released copy, so the script takes fixed copies of one nightly from a GitHub release (`cores_url`) and holds each to
 the SHA-256 in `pinned_cores`. It also checks that each is an aarch64 ELF library, installs it into `CORES_DIR` and fails
 the install if one is missing or differs. To move to newer cores, upload the new files as a new release and change the
-address and the eight sums together. An install from before a core was added runs the script again the next time the app
+address and every sum together. An install from before a core was added runs the script again the next time the app
 starts (`DesktopCatalog.completeEmulators`). `alternatives` adds `sameboy` (Game Boy, Game Boy
 Color), `melondsds` (DS), and `mednafen_psx` (PS1); RetroArch lists those systems' games too, and where it has two cores
 for a system its page picks one (see `emulator-setup.md`), stored as `retroarch:<core>`. Ubuntu's `bsnes_mercury_performance` is not installed: it
@@ -63,7 +66,7 @@ in the system's BIOS folder is recognised by its MD5 under any name (`RetroArchC
 Mupen64Plus-Next asks for desktop OpenGL in its default renderer, so `droiddeck-pad-defaults` gives it a core override
 with `video_driver = "vulkan"` and, once, its paraLLEl RDP and RSP (`retroarch_n64`); a renderer chosen later in the
 core's options is kept. The same override gives the core the keys the N64 preset presses (see `emulator-setup.md`). melonDS DS draws in software and needs no change.
-Virtual Jaguar needs no BIOS. The atari800 core starts 5200 games with Atari's `5200.rom` when
+PicoDrive plays the 32X without its BIOS. Handy plays the Lynx without `lynxboot.img`, and uses it when it is in the Lynx's BIOS folder. fMSX starts as an MSX2+ and shows nothing without an MSX2+ BIOS, so `droiddeck-pad-defaults` sets its model to MSX2 once (`retroarch_msx`; a model picked other than the default stays). An MSX2 plays MSX and MSX2 games from `MSX2.ROM` and `MSX2EXT.ROM`, which the emulator page asks for. The script copies those, and the MSX, MSX2+, disk, FM-PAC, Kanji, MSX-DOS 2 and Painter ROMs fMSX also reads, from the MSX's BIOS folder. The European MSX2+ BIOS some sets carry (`msx2pe.rom`) leaves fMSX on a black screen. Virtual Jaguar needs no BIOS. The atari800 core starts 5200 games with Atari's `5200.rom` when
 it is in the system folder and with its built-in AltirraOS otherwise.
 
 To add a system, add a row here and its core's package to `cores` in `droiddeck-emulators`, or its name to `buildbot_cores` when Ubuntu
