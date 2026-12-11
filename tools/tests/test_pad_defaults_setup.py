@@ -176,6 +176,17 @@ class PadDefaultsSetupTest(unittest.TestCase):
         (self.home / "proc/4242/stat").write_text("4242 (sh) S 1 0 0\n")
         self.assertFalse(ns["emulator_up"](("flycast",)))
 
+    def test_the_session_wrappers_that_name_the_emulator_before_it_starts_do_not_count(self):
+        ns = script(self.home)
+        session = b"/data/linuxfs/usr/local/bin/droiddeck-session\0run\0/usr/bin/retroarch\0-f\0-L\0core.so\0/root/ROMs/psx/a.cue\0"
+        ns["PROC"] = self.fake_proc(b"gamescope\0--backend\0wayland\0--\0" + session)
+        (self.home / "proc/4243").mkdir()
+        (self.home / "proc/4243/cmdline").write_bytes(b"gamescopereaper\0--\0" + session)
+        self.assertFalse(ns["emulator_up"](("retroarch",)))
+        (self.home / "proc/4244").mkdir()
+        (self.home / "proc/4244/cmdline").write_bytes(b"/usr/bin/retroarch\0-f\0")
+        self.assertTrue(ns["emulator_up"](("retroarch",)))
+
     def test_a_program_is_named_by_whole_words_of_its_files(self):
         def launching(name, *argv):
             return script(self.home, "--launch", *argv)["launching"](name)

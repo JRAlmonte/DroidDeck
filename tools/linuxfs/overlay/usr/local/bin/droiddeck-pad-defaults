@@ -2767,7 +2767,8 @@ def ancestors():
 
 
 # A Flatpak's or an AppImage's program can run under another name than the one asked for; its command line still starts
-# with it. While it starts, flatpak, bwrap or droiddeck-fex comes first and names it in a later word.
+# with it. While it starts, flatpak, bwrap or droiddeck-fex comes first and names it in a later word. Gamescope and the
+# session's other wrappers name the program the session is starting before it runs, so they do not count.
 def emulator_up(programs):
     if any(running(p) for p in programs):
         return True
@@ -2783,6 +2784,8 @@ def emulator_up(programs):
             continue
         if os.path.basename(words[0]).lower().startswith(needles):
             return True
+        if any(os.path.basename(w) == "droiddeck-session" for w in words):
+            continue
         if any(names_word(n, w) for w in words[1:] if w and "/ROMs/" not in w for n in needles):
             return True
     return False
