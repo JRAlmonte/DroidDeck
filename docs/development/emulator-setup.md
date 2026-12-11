@@ -124,6 +124,22 @@ core's own `.opt` is written, because a game's `.opt` would replace every option
 | RetroArch PS1 | `Beetle PSX.opt` `beetle_psx_internal_resolution` |
 | RetroArch N64 | `Mupen64Plus-Next.opt` `mupen64plus-parallel-rdp-upscaling` |
 
+**Show FPS** turns on each emulator's own frame counter. xemu, melonDS, Azahar, Ryujinx and simple64 have none that a
+file sets, so they do not offer it.
+
+| Emulator | Show FPS key |
+|---|---|
+| DuckStation | `settings.ini` `[Display] ShowFPS` |
+| ARMSX2 | `PCSX2.ini` `[EmuCore/GS] OsdShowFPS` |
+| PPSSPP | `ppsspp.ini` `[Graphics] iShowStatusFlags` (bit 2; its other counters stay) |
+| Flycast | `emu.cfg` `[config] rend.ShowFPS` (`yes`/`no`) |
+| Dolphin | `GFX.ini` `[Settings] ShowFPS` |
+| RPCS3 | `config.yml` `Video: Performance Overlay: Enabled` |
+| Cemu | `settings.xml` `content/Graphic/Overlay/Position` (1, top left) |
+| Eden | `qt-config.ini` `[UI] UIGameList\show_perf_overlay` (a window of its own beside the game's) |
+| RMG | `mupen64plus.cfg` `[Video-GLideN64] ShowFPS` |
+| RetroArch | `retroarch.cfg` `fps_show` |
+
 **Arrange screens** (Azahar) drags and resizes the two 3DS screens over the faded on-screen buttons and saves
 `ScreenRects` in display pixels; `droiddeck-pad-defaults` fits them into `DD_WIDTH` x `DD_HEIGHT`.
 

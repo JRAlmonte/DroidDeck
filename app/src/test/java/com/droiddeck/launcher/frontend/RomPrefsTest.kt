@@ -57,12 +57,15 @@ class RomPrefsTest {
     }
 
     @Test fun eachEmulatorIsOfferedItsOwnSettings() {
-        assertEquals(listOf(RomPrefs.Setting.PS1_PAD, RomPrefs.Setting.PS1_ASPECT, RomPrefs.Setting.RESOLUTION), RomPrefs.settings("duckstation"))
+        assertEquals(listOf(RomPrefs.Setting.PS1_PAD, RomPrefs.Setting.PS1_ASPECT, RomPrefs.Setting.RESOLUTION, RomPrefs.Setting.SHOW_FPS),
+            RomPrefs.settings("duckstation"))
         assertEquals(listOf(RomPrefs.Setting.N3DS_LAYOUT, RomPrefs.Setting.N3DS_SWAP, RomPrefs.Setting.N3DS_SCREENS, RomPrefs.Setting.RESOLUTION),
             RomPrefs.settings("azahar"))
-        assertEquals(listOf(RomPrefs.Setting.RESOLUTION), RomPrefs.settings("dolphin"))
-        assertTrue(RomPrefs.settings("melonds").none { it == RomPrefs.Setting.RESOLUTION })
-        assertTrue(RomPrefs.settings("cemu").isEmpty())
+        assertEquals(listOf(RomPrefs.Setting.RESOLUTION, RomPrefs.Setting.SHOW_FPS), RomPrefs.settings("dolphin"))
+        assertTrue(RomPrefs.settings("melonds").none { it == RomPrefs.Setting.RESOLUTION || it == RomPrefs.Setting.SHOW_FPS })
+        assertEquals(listOf(RomPrefs.Setting.SHOW_FPS), RomPrefs.settings("cemu"))
+        assertEquals(listOf(RomPrefs.Setting.RESOLUTION), RomPrefs.settings("simple64"))
+        assertTrue(RomPrefs.Setting.SHOW_FPS in RomPrefs.settings("retroarch", listOf("system:snes")))
     }
 
     @Test fun retroArchOffersAResolutionOnlyForTheCoresThatHaveOneInTheirOwnSteps() {

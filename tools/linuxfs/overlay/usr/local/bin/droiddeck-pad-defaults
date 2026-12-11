@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 
@@ -2921,38 +2922,87 @@ def eden_files():
             for qt in config_files(os.path.join(CONFIG, name, "qt-config.ini"), app_id, f"{name}/qt-config.ini")]
 
 
+def xml_get(path, tags):
+    node = ET.parse(path).getroot()
+    for tag in tags:
+        node = node.find(tag) if node is not None else None
+    return None if node is None else (node.text or "").strip()
+
+
+def xml_set(path, tags, value):
+    tree = ET.parse(path)
+    node = tree.getroot()
+    for tag in tags:
+        node = node.find(tag) if node.find(tag) is not None else ET.SubElement(node, tag)
+    node.text = value
+    tree.write(path + ".tmp", encoding="UTF-8", xml_declaration=True)
+    os.replace(path + ".tmp", path)
+
+
+def xml_key(*tags):
+    return lambda p: (lambda: xml_get(p, tags), lambda v: xml_set(p, tags, v))
+
+
+# PPSSPP keeps its on-screen counters as bits of one number; 2 is the frame rate.
+def ppsspp_fps(on, current):
+    flags = int(current) if (current or "").isdigit() else 0
+    return str(flags | 2 if on == "true" else flags & ~2)
+
+
 # What a game page sets for its emulator (RomPrefs.Setting). Each row: the program as it is launched, its files, how its key
-# is read and written, the emulator's value for the one chosen, its own default and the programs that save it on close.
+# is read and written, the emulator's value for the one chosen (given the value now), its own default and the programs that
+# save it on close.
 def setting_rows(name):
+    same = lambda v, _: v
     doubled = {"1": "1", "2": "2", "3": "2", "4": "4"}
     eden_steps = {"1": "3", "2": "6", "3": "7", "4": "8"}
+    word = lambda yes, no: lambda v, _: yes if v == "true" else no
+    ppsspp = config_files(os.path.join(CONFIG, "ppsspp/PSP/SYSTEM/ppsspp.ini"), PPSSPP_FLATPAK, "ppsspp/PSP/SYSTEM/ppsspp.ini")
+    flycast = config_files(os.path.join(CONFIG, "flycast/emu.cfg"), FLYCAST_FLATPAK, "flycast/emu.cfg")
+    dolphin = [os.path.join(CONFIG, "dolphin-emu/GFX.ini")]
+    rpcs3 = [os.path.join(d, "config.yml") for d in rpcs3_folders()]
+    armsx2 = [os.path.join(CONFIG, "ARMSX2/inis/PCSX2.ini")]
+    retroarch = [os.path.join(CONFIG, "retroarch/retroarch.cfg")]
     if name == "resolution":
         return [
-            ("duckstation", [duckstation_ini()], ini_key("GPU", "ResolutionScale"), str, "1", DUCKSTATION_PROGRAMS),
-            ("armsx2", [os.path.join(CONFIG, "ARMSX2/inis/PCSX2.ini")], ini_key("EmuCore/GS", "upscale_multiplier"), str, "1", ("armsx2", "pcsx2")),
-            ("ppsspp", config_files(os.path.join(CONFIG, "ppsspp/PSP/SYSTEM/ppsspp.ini"), PPSSPP_FLATPAK, "ppsspp/PSP/SYSTEM/ppsspp.ini"),
-             ini_key("Graphics", "InternalResolution"), str, "0", ("ppsspp",)),
-            ("flycast", config_files(os.path.join(CONFIG, "flycast/emu.cfg"), FLYCAST_FLATPAK, "flycast/emu.cfg"),
-             ini_key("config", "rend.Resolution"), lambda n: str(480 * int(n)), "480", ("flycast",)),
-            ("dolphin", [os.path.join(CONFIG, "dolphin-emu/GFX.ini")], ini_key("Settings", "InternalResolution"), str, "1", ("dolphin-emu", "dolphin.appimage")),
-            ("rpcs3", [os.path.join(d, "config.yml") for d in rpcs3_folders()], yaml_key("Video", "Resolution Scale"),
-             lambda n: str(100 * int(n)), "100", ("rpcs3",)),
-            ("xemu", xemu_tomls(), toml_key("display.quality", "surface_scale"), str, "1", ("xemu",)),
-            ("azahar", azahar_files(), qt_key("Renderer", "resolution_factor", "1"), str, "1", ("azahar",)),
-            ("ryujinx", ryujinx_configs(), json_key("res_scale"), str, "1", ("ryujinx",)),
-            *((fork, [qt], qt_key("Renderer", "resolution_setup", "3"), eden_steps.get, "3", (fork,)) for fork, qt in eden_files()),
-            ("rmg", rmg_files(), ini_key("Video-GLideN64", "UseNativeResolutionFactor"), str, "0", ("rmg",)),
+            ("duckstation", [duckstation_ini()], ini_key("GPU", "ResolutionScale"), same, "1", DUCKSTATION_PROGRAMS),
+            ("armsx2", armsx2, ini_key("EmuCore/GS", "upscale_multiplier"), same, "1", ("armsx2", "pcsx2")),
+            ("ppsspp", ppsspp, ini_key("Graphics", "InternalResolution"), same, "0", ("ppsspp",)),
+            ("flycast", flycast, ini_key("config", "rend.Resolution"), lambda v, _: str(480 * int(v)), "480", ("flycast",)),
+            ("dolphin", dolphin, ini_key("Settings", "InternalResolution"), same, "1", ("dolphin-emu", "dolphin.appimage")),
+            ("rpcs3", rpcs3, yaml_key("Video", "Resolution Scale"), lambda v, _: str(100 * int(v)), "100", ("rpcs3",)),
+            ("xemu", xemu_tomls(), toml_key("display.quality", "surface_scale"), same, "1", ("xemu",)),
+            ("azahar", azahar_files(), qt_key("Renderer", "resolution_factor", "1"), same, "1", ("azahar",)),
+            ("ryujinx", ryujinx_configs(), json_key("res_scale"), same, "1", ("ryujinx",)),
+            *((fork, [qt], qt_key("Renderer", "resolution_setup", "3"), lambda v, _: eden_steps[v], "3", (fork,)) for fork, qt in eden_files()),
+            ("rmg", rmg_files(), ini_key("Video-GLideN64", "UseNativeResolutionFactor"), same, "0", ("rmg",)),
             ("simple64", config_files("", SIMPLE64_FLATPAK, "mupen64plus/mupen64plus.cfg"), ini_key("Video-Parallel", "Upscaling"),
-             doubled.get, "1", ("simple64",)),
+             lambda v, _: doubled[v], "1", ("simple64",)),
             ("mednafen_psx", [retroarch_opt("Beetle PSX")], cfg_key("beetle_psx_internal_resolution"),
-             lambda n: "1x(native)" if n == "1" else doubled[n] + "x", "1x(native)", ("retroarch",)),
+             lambda v, _: "1x(native)" if v == "1" else doubled[v] + "x", "1x(native)", ("retroarch",)),
             ("mupen64plus_next", [retroarch_opt("Mupen64Plus-Next")], cfg_key("mupen64plus-parallel-rdp-upscaling"),
-             lambda n: doubled[n] + "x", "1x", ("retroarch",)),
+             lambda v, _: doubled[v] + "x", "1x", ("retroarch",)),
+        ]
+    if name == "show-fps":
+        return [
+            ("duckstation", [duckstation_ini()], ini_key("Display", "ShowFPS"), same, "false", DUCKSTATION_PROGRAMS),
+            ("armsx2", armsx2, ini_key("EmuCore/GS", "OsdShowFPS"), same, "false", ("armsx2", "pcsx2")),
+            ("ppsspp", ppsspp, ini_key("Graphics", "iShowStatusFlags"), ppsspp_fps, "0", ("ppsspp",)),
+            ("flycast", flycast, ini_key("config", "rend.ShowFPS"), word("yes", "no"), "no", ("flycast",)),
+            ("dolphin", dolphin, ini_key("Settings", "ShowFPS"), word("True", "False"), "False", ("dolphin-emu", "dolphin.appimage")),
+            ("rpcs3", rpcs3, yaml_key("Video", "Performance Overlay", "Enabled"), same, "false", ("rpcs3",)),
+            ("cemu", [os.path.join(CONFIG, "Cemu/settings.xml")], xml_key("Graphic", "Overlay", "Position"), word("1", "0"), "0", ("cemu",)),
+            *((fork, [qt], qt_key("UI", "UIGameList\\show_perf_overlay", "false"), same, "false", (fork,)) for fork, qt in eden_files()),
+            ("rmg", rmg_files(), ini_key("Video-GLideN64", "ShowFPS"), word("True", "False"), "False", ("rmg",)),
+            ("retroarch", retroarch, cfg_key("fps_show"), same, "false", ("retroarch",)),
         ]
     return []
 
 
-GAME_SETTINGS = (("resolution", "DROIDDECK_RESOLUTION", ("1", "2", "3", "4"), "resolution"),)
+GAME_SETTINGS = (
+    ("resolution", "DROIDDECK_RESOLUTION", ("1", "2", "3", "4"), "resolution"),
+    ("show-fps", "DROIDDECK_SHOW_FPS", ("false", "true"), "frame rate shown"),
+)
 
 
 # A game's own .opt would take the place of every option in its core's, so a RetroArch core's .opt is written, made if need be.
@@ -2969,10 +3019,10 @@ def game_settings():
                 get, put = key(path)
                 try:
                     current = get()
-                except (OSError, ValueError) as e:
+                except (OSError, ValueError, ET.ParseError) as e:
                     print(f"droiddeck-pad-defaults: {launch} {what}: {path} left alone: {e}")
                     continue
-                chosen(path, name, current, value(wanted) if mine else "", default, put, f"{launch} {what}", programs)
+                chosen(path, name, current, value(wanted, current) if mine else "", default, put, f"{launch} {what}", programs)
 
 
 def run_all():

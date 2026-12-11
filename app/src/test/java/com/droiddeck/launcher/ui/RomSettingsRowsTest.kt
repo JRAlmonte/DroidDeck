@@ -75,6 +75,15 @@ class RomSettingsRowsTest {
         compose.onAllNodesWithText(context.getString(R.string.rom_screen_times, 3), substring = false).assertCountEquals(0)
     }
 
+    @Test fun theFrameRateIsShownForOneGameOnly() {
+        gamePage(emulator("dolphin", "/opt/appimages/dolphin.AppImage"), "/root/ROMs/gc/Melee.iso")
+        pick("rom-showFps-$game", context.getString(R.string.rom_screen_on))
+        compose.runOnIdle {
+            assertEquals("true", RomPrefs.get(context, Setting.SHOW_FPS, game))
+            assertNull(RomPrefs.get(context, Setting.SHOW_FPS, system))
+        }
+    }
+
     @Test fun aSystemWhoseCoreHasNoResolutionShowsNoRow() {
         gamePage(emulator("retroarch", "/usr/bin/retroarch"), "/root/ROMs/snes/Mario.sfc")
         compose.onAllNodesWithTag("setting-rom-resolution-rom:snes/Mario.sfc").assertCountEquals(0)

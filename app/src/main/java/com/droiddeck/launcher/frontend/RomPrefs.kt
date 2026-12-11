@@ -20,7 +20,9 @@ object RomPrefs {
         RA_INTEGER("raInteger", "DROIDDECK_RA_INTEGER", listOf("false", "true"), setOf(RETROARCH), true),
         // Times the console's own picture; droiddeck-pad-defaults turns it into each emulator's own steps.
         RESOLUTION("resolution", "DROIDDECK_RESOLUTION", listOf("1", "2", "3", "4"), setOf("duckstation", "armsx2", "ppsspp", "ppsspp-flatpak",
-            "flycast", "dolphin", "rpcs3", "rpcs3-flatpak", "xemu", "azahar", "ryujinx", "eden", "rmg", "simple64", RETROARCH), true);
+            "flycast", "dolphin", "rpcs3", "rpcs3-flatpak", "xemu", "azahar", "ryujinx", "eden", "rmg", "simple64", RETROARCH), true),
+        SHOW_FPS("showFps", "DROIDDECK_SHOW_FPS", listOf("false", "true"), setOf("duckstation", "armsx2", "ppsspp", "ppsspp-flatpak", "flycast",
+            "dolphin", "rpcs3", "rpcs3-flatpak", "cemu", "eden", "rmg", RETROARCH), true);
 
         fun accepts(value: String) = pattern?.matches(value) ?: (value in values)
         val hasChooser get() = pattern == null

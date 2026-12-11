@@ -74,6 +74,31 @@ RESOLUTION = [
 ]
 
 
+def xml(*tags):
+    return lambda p: NS["xml_get"](str(p), tags)
+
+
+# (launch, file under HOME, what it holds before, how its key reads, value for DROIDDECK_SHOW_FPS=true)
+SHOW_FPS = [
+    (["/opt/appimages/duckstation.AppImage"], ".config/duckstation/settings.ini", "[Display]\nShowFPS = false\n", ini("Display", "ShowFPS"), "true"),
+    (["/opt/appimages/armsx2.AppImage"], ".config/ARMSX2/inis/PCSX2.ini", "[EmuCore/GS]\nOsdShowFPS = false\n", ini("EmuCore/GS", "OsdShowFPS"), "true"),
+    (["/usr/local/bin/PPSSPPSDL"], ".config/ppsspp/PSP/SYSTEM/ppsspp.ini", "[Graphics]\niShowStatusFlags = 8\n", ini("Graphics", "iShowStatusFlags"), "10"),
+    ([FLATPAK_RUN, "org.flycast.Flycast"], ".var/app/org.flycast.Flycast/config/flycast/emu.cfg", "[config]\nrend.ShowFPS = no\n",
+     ini("config", "rend.ShowFPS"), "yes"),
+    (["/opt/appimages/dolphin.AppImage"], ".config/dolphin-emu/GFX.ini", "[Settings]\nShowFPS = False\n", ini("Settings", "ShowFPS"), "True"),
+    (["/opt/appimages/rpcs3.AppImage"], ".config/rpcs3/config.yml", "Video:\n  Renderer: Vulkan\n  Performance Overlay:\n    Enabled: false\n    Detail level: Medium\nAudio:\n  Renderer: Cubeb\n",
+     yaml("Video", "Performance Overlay", "Enabled"), "true"),
+    (["/opt/appimages/cemu.AppImage"], ".config/Cemu/settings.xml",
+     '<?xml version="1.0" encoding="UTF-8"?>\n<content>\n    <Graphic>\n        <api>1</api>\n        <Overlay>\n            <Position>0</Position>\n            <FPS>true</FPS>\n        </Overlay>\n    </Graphic>\n</content>\n',
+     xml("Graphic", "Overlay", "Position"), "1"),
+    ([FLATPAK_RUN, "dev.eden_emu.eden"], ".var/app/dev.eden_emu.eden/config/eden/qt-config.ini",
+     "[UI]\nUIGameList\\show_perf_overlay\\default=true\nUIGameList\\show_perf_overlay=false\n", ini("UI", "UIGameList\\show_perf_overlay"), "true"),
+    ([FLATPAK_RUN, "com.github.Rosalie241.RMG"], ".var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg",
+     "[Video-GLideN64]\nShowFPS = False\n", ini("Video-GLideN64", "ShowFPS"), "True"),
+    (RETROARCH + ["/usr/lib/libretro/snes9x_libretro.so"], ".config/retroarch/retroarch.cfg", 'fps_show = "false"\n', cfg("fps_show"), "true"),
+]
+
+
 class PadDefaultsSettingsTest(unittest.TestCase):
     def run_script(self, home, launch=None, **env):
         full = {"PATH": "/usr/bin:/bin", "HOME": str(home), **env}
@@ -97,6 +122,36 @@ class PadDefaultsSettingsTest(unittest.TestCase):
                 during = read(file)
                 self.run_script(home)
                 self.assertEqual((wanted, before), (during, read(file)))
+
+    def test_each_emulator_shows_the_frame_rate_for_the_game_and_gets_its_own_back(self):
+        for launch, path, text, read, wanted in SHOW_FPS:
+            with self.subTest(path), tempfile.TemporaryDirectory() as home:
+                file = self.place(home, path, text)
+                before = read(file)
+                self.run_script(home, launch, DROIDDECK_SHOW_FPS="true")
+                during = read(file)
+                self.run_script(home)
+                self.assertEqual((wanted, before), (during, read(file)))
+
+    def test_hiding_the_frame_rate_keeps_ppsspps_other_counters(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/ppsspp/PSP/SYSTEM/ppsspp.ini", "[Graphics]\niShowStatusFlags = 6\n")
+            self.run_script(home, ["/usr/local/bin/PPSSPPSDL"], DROIDDECK_SHOW_FPS="false")
+            self.assertEqual("4", ini("Graphics", "iShowStatusFlags")(file))
+
+    def test_cemu_without_an_overlay_gets_one_and_then_cemus_own_off(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/Cemu/settings.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<content>\n    <Graphic>\n        <api>1</api>\n    </Graphic>\n</content>\n')
+            self.run_script(home, ["/opt/appimages/cemu.AppImage"], DROIDDECK_SHOW_FPS="true")
+            self.assertEqual(("1", "1"), (xml("Graphic", "Overlay", "Position")(file), xml("Graphic", "api")(file)))
+            self.run_script(home)
+            self.assertEqual("0", xml("Graphic", "Overlay", "Position")(file))
+
+    def test_eden_is_told_the_overlay_is_not_its_default(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/eden/qt-config.ini", "[UI]\nUIGameList\\show_perf_overlay\\default=true\nUIGameList\\show_perf_overlay=false\n")
+            self.run_script(home, ["/usr/bin/eden"], DROIDDECK_SHOW_FPS="true")
+            self.assertEqual("false", ini("UI", "UIGameList\\show_perf_overlay\\default")(file))
 
     def test_only_the_emulator_starting_takes_the_games_resolution(self):
         with tempfile.TemporaryDirectory() as home:
