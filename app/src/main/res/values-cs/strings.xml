@@ -4363,6 +4363,14 @@
     <string name="rom_screen_swap">Prohodit obrazovky</string>
     <string name="rom_screen_aspect">Poměr stran</string>
     <string name="rom_screen_integer">Celočíselné škálování</string>
+    <string name="rom_screen_resolution">Rozlišení</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Zobrazit FPS</string>
+    <string name="rom_screen_widescreen">Širokoúhlý obraz</string>
+    <string name="rom_screen_wide_hack">Širokoúhlý hack 16:9</string>
+    <string name="rom_controls_console_mode">Režim konzole</string>
+    <string name="rom_controls_docked">V doku</string>
+    <string name="rom_controls_handheld">Kapesní</string>
     <string name="rom_screen_natural">Přirozené</string>
     <string name="rom_screen_stacked">Horní nad dolní</string>
     <string name="rom_screen_side_by_side">Vedle sebe</string>

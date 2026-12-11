@@ -4283,6 +4283,14 @@
     <string name="rom_screen_swap">Εναλλαγή οθονών</string>
     <string name="rom_screen_aspect">Αναλογία διαστάσεων</string>
     <string name="rom_screen_integer">Ακέραια κλιμάκωση</string>
+    <string name="rom_screen_resolution">Ανάλυση</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Εμφάνιση FPS</string>
+    <string name="rom_screen_widescreen">Ευρεία οθόνη</string>
+    <string name="rom_screen_wide_hack">Τέχνασμα ευρείας οθόνης 16:9</string>
+    <string name="rom_controls_console_mode">Λειτουργία κονσόλας</string>
+    <string name="rom_controls_docked">Στη βάση</string>
+    <string name="rom_controls_handheld">Φορητή</string>
     <string name="rom_screen_natural">Φυσική</string>
     <string name="rom_screen_stacked">Πάνω και κάτω</string>
     <string name="rom_screen_side_by_side">Δίπλα δίπλα</string>

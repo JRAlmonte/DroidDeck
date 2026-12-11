@@ -4364,6 +4364,14 @@
     <string name="rom_screen_swap">Поменять экраны местами</string>
     <string name="rom_screen_aspect">Соотношение сторон</string>
     <string name="rom_screen_integer">Целочисленное масштабирование</string>
+    <string name="rom_screen_resolution">Разрешение</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Показывать FPS</string>
+    <string name="rom_screen_widescreen">Широкий экран</string>
+    <string name="rom_screen_wide_hack">Широкоэкранный хак 16:9</string>
+    <string name="rom_controls_console_mode">Режим консоли</string>
+    <string name="rom_controls_docked">В док-станции</string>
+    <string name="rom_controls_handheld">Портативный</string>
     <string name="rom_screen_natural">Естественный</string>
     <string name="rom_screen_stacked">Верхний над нижним</string>
     <string name="rom_screen_side_by_side">Рядом</string>

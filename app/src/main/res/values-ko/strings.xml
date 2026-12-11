@@ -4253,6 +4253,14 @@
     <string name="rom_screen_swap">화면 바꾸기</string>
     <string name="rom_screen_aspect">화면 비율</string>
     <string name="rom_screen_integer">정수 배율 조정</string>
+    <string name="rom_screen_resolution">해상도</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">FPS 표시</string>
+    <string name="rom_screen_widescreen">와이드스크린</string>
+    <string name="rom_screen_wide_hack">16:9 와이드스크린 핵</string>
+    <string name="rom_controls_console_mode">콘솔 모드</string>
+    <string name="rom_controls_docked">독 모드</string>
+    <string name="rom_controls_handheld">휴대 모드</string>
     <string name="rom_screen_natural">자연스럽게</string>
     <string name="rom_screen_stacked">위아래로</string>
     <string name="rom_screen_side_by_side">나란히</string>

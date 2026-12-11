@@ -4283,6 +4283,14 @@
     <string name="rom_screen_swap">Ekranların yerini değiştir</string>
     <string name="rom_screen_aspect">En boy oranı</string>
     <string name="rom_screen_integer">Tam sayı ölçekleme</string>
+    <string name="rom_screen_resolution">Çözünürlük</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">FPS göster</string>
+    <string name="rom_screen_widescreen">Geniş ekran</string>
+    <string name="rom_screen_wide_hack">16:9 geniş ekran hilesi</string>
+    <string name="rom_controls_console_mode">Konsol modu</string>
+    <string name="rom_controls_docked">Yuvada</string>
+    <string name="rom_controls_handheld">El modu</string>
     <string name="rom_screen_natural">Doğal</string>
     <string name="rom_screen_stacked">Üst ekran üstte</string>
     <string name="rom_screen_side_by_side">Yan yana</string>

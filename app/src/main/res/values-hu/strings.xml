@@ -4283,6 +4283,14 @@
     <string name="rom_screen_swap">Képernyők felcserélése</string>
     <string name="rom_screen_aspect">Képarány</string>
     <string name="rom_screen_integer">Egész számú méretezés</string>
+    <string name="rom_screen_resolution">Felbontás</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">FPS megjelenítése</string>
+    <string name="rom_screen_widescreen">Szélesvászon</string>
+    <string name="rom_screen_wide_hack">16:9 szélesvásznú hack</string>
+    <string name="rom_controls_console_mode">Konzolmód</string>
+    <string name="rom_controls_docked">Dokkolva</string>
+    <string name="rom_controls_handheld">Kézi</string>
     <string name="rom_screen_natural">Természetes</string>
     <string name="rom_screen_stacked">Egymás fölött</string>
     <string name="rom_screen_side_by_side">Egymás mellett</string>

@@ -4283,6 +4283,14 @@
     <string name="rom_screen_swap">स्क्रीनें बदलें</string>
     <string name="rom_screen_aspect">आस्पेक्ट रेशियो</string>
     <string name="rom_screen_integer">पूर्णांक स्केलिंग</string>
+    <string name="rom_screen_resolution">रिज़ॉल्यूशन</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">FPS दिखाएँ</string>
+    <string name="rom_screen_widescreen">वाइडस्क्रीन</string>
+    <string name="rom_screen_wide_hack">16:9 वाइडस्क्रीन हैक</string>
+    <string name="rom_controls_console_mode">कंसोल मोड</string>
+    <string name="rom_controls_docked">डॉक में</string>
+    <string name="rom_controls_handheld">हैंडहेल्ड</string>
     <string name="rom_screen_natural">स्वाभाविक</string>
     <string name="rom_screen_stacked">ऊपर-नीचे</string>
     <string name="rom_screen_side_by_side">अगल-बगल</string>

@@ -4321,6 +4321,14 @@
     <string name="rom_screen_swap">Intercambiar pantallas</string>
     <string name="rom_screen_aspect">Relación de aspecto</string>
     <string name="rom_screen_integer">Escalado entero</string>
+    <string name="rom_screen_resolution">Resolución</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Mostrar FPS</string>
+    <string name="rom_screen_widescreen">Pantalla ancha</string>
+    <string name="rom_screen_wide_hack">Truco de pantalla ancha 16:9</string>
+    <string name="rom_controls_console_mode">Modo de consola</string>
+    <string name="rom_controls_docked">En la base</string>
+    <string name="rom_controls_handheld">Portátil</string>
     <string name="rom_screen_natural">Natural</string>
     <string name="rom_screen_stacked">Superior sobre inferior</string>
     <string name="rom_screen_side_by_side">Lado a lado</string>

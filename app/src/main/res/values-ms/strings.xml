@@ -4253,6 +4253,14 @@
     <string name="rom_screen_swap">Tukar skrin</string>
     <string name="rom_screen_aspect">Nisbah bidang</string>
     <string name="rom_screen_integer">Penskalaan integer</string>
+    <string name="rom_screen_resolution">Resolusi</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Tunjukkan FPS</string>
+    <string name="rom_screen_widescreen">Skrin lebar</string>
+    <string name="rom_screen_wide_hack">Hack skrin lebar 16:9</string>
+    <string name="rom_controls_console_mode">Mod konsol</string>
+    <string name="rom_controls_docked">Dalam dok</string>
+    <string name="rom_controls_handheld">Pegang tangan</string>
     <string name="rom_screen_natural">Semula jadi</string>
     <string name="rom_screen_stacked">Atas dan bawah bertindan</string>
     <string name="rom_screen_side_by_side">Sebelah-menyebelah</string>

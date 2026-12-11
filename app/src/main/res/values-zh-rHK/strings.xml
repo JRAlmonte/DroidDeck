@@ -4251,6 +4251,14 @@
     <string name="rom_screen_swap">交換螢幕</string>
     <string name="rom_screen_aspect">長寬比</string>
     <string name="rom_screen_integer">整數縮放</string>
+    <string name="rom_screen_resolution">解像度</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">顯示 FPS</string>
+    <string name="rom_screen_widescreen">闊屏</string>
+    <string name="rom_screen_wide_hack">16:9 闊屏修改</string>
+    <string name="rom_controls_console_mode">主機模式</string>
+    <string name="rom_controls_docked">底座模式</string>
+    <string name="rom_controls_handheld">手提模式</string>
     <string name="rom_screen_natural">自然</string>
     <string name="rom_screen_stacked">上下排列</string>
     <string name="rom_screen_side_by_side">並排</string>

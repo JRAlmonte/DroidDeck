@@ -4283,6 +4283,14 @@
     <string name="rom_screen_swap">Vaihda näytöt</string>
     <string name="rom_screen_aspect">Kuvasuhde</string>
     <string name="rom_screen_integer">Kokonaislukuskaalaus</string>
+    <string name="rom_screen_resolution">Resoluutio</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Näytä FPS</string>
+    <string name="rom_screen_widescreen">Laajakuva</string>
+    <string name="rom_screen_wide_hack">16:9-laajakuvahakkerointi</string>
+    <string name="rom_controls_console_mode">Konsolin tila</string>
+    <string name="rom_controls_docked">Telakoituna</string>
+    <string name="rom_controls_handheld">Kannettava</string>
     <string name="rom_screen_natural">Luonnollinen</string>
     <string name="rom_screen_stacked">Päällekkäin</string>
     <string name="rom_screen_side_by_side">Vierekkäin</string>

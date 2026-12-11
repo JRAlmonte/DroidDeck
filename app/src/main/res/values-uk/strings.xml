@@ -4363,6 +4363,14 @@
     <string name="rom_screen_swap">Поміняти екрани місцями</string>
     <string name="rom_screen_aspect">Співвідношення сторін</string>
     <string name="rom_screen_integer">Цілочисельне масштабування</string>
+    <string name="rom_screen_resolution">Роздільна здатність</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Показувати FPS</string>
+    <string name="rom_screen_widescreen">Широкий екран</string>
+    <string name="rom_screen_wide_hack">Широкоекранний хак 16:9</string>
+    <string name="rom_controls_console_mode">Режим консолі</string>
+    <string name="rom_controls_docked">У док-станції</string>
+    <string name="rom_controls_handheld">Портативний</string>
     <string name="rom_screen_natural">Природне</string>
     <string name="rom_screen_stacked">Верхній над нижнім</string>
     <string name="rom_screen_side_by_side">Поруч</string>

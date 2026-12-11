@@ -4253,6 +4253,14 @@
     <string name="rom_screen_swap">Hoán đổi màn hình</string>
     <string name="rom_screen_aspect">Tỷ lệ khung hình</string>
     <string name="rom_screen_integer">Co giãn theo số nguyên</string>
+    <string name="rom_screen_resolution">Độ phân giải</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Hiện FPS</string>
+    <string name="rom_screen_widescreen">Màn hình rộng</string>
+    <string name="rom_screen_wide_hack">Hack màn hình rộng 16:9</string>
+    <string name="rom_controls_console_mode">Chế độ máy</string>
+    <string name="rom_controls_docked">Cắm dock</string>
+    <string name="rom_controls_handheld">Cầm tay</string>
     <string name="rom_screen_natural">Tự nhiên</string>
     <string name="rom_screen_stacked">Màn trên ở trên màn dưới</string>
     <string name="rom_screen_side_by_side">Cạnh nhau</string>

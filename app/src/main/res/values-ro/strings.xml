@@ -4323,6 +4323,14 @@
     <string name="rom_screen_swap">Inversează ecranele</string>
     <string name="rom_screen_aspect">Raport de aspect</string>
     <string name="rom_screen_integer">Scalare cu numere întregi</string>
+    <string name="rom_screen_resolution">Rezoluție</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Afișează FPS</string>
+    <string name="rom_screen_widescreen">Ecran lat</string>
+    <string name="rom_screen_wide_hack">Hack ecran lat 16:9</string>
+    <string name="rom_controls_console_mode">Modul consolei</string>
+    <string name="rom_controls_docked">În dock</string>
+    <string name="rom_controls_handheld">Portabil</string>
     <string name="rom_screen_natural">Natural</string>
     <string name="rom_screen_stacked">Cel de sus deasupra</string>
     <string name="rom_screen_side_by_side">Unul lângă altul</string>

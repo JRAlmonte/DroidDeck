@@ -164,7 +164,20 @@ private fun LayoutEditorSelected() = PreviewHost {
 }
 
 @DroidDeckPreviews @Composable private fun LayoutEditorSelectedPreview() = LayoutEditorSelected()
+/** A game's page scrolled down to the rows of the emulator that plays it. */
+@Composable
+private fun GameSettings(emulator: com.droiddeck.launcher.frontend.Library.Emulator, game: String) = PreviewHost {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState(Int.MAX_VALUE)).padding(16.dp)) {
+        RomSettingsGroup(emulator, sampleRom(emulator.id, game), sampleActions)
+    }
+}
+
+private val sampleDolphin = com.droiddeck.launcher.frontend.Library.Emulator("dolphin", "Dolphin", "GameCube / Wii", "/opt/appimages/dolphin.AppImage", true, emptyList())
+private val sampleEden = com.droiddeck.launcher.frontend.Library.Emulator("eden", "Eden", "Switch", "", true, emptyList())
+
 @DroidDeckPreviews @Composable private fun ControllerSettingsPreview() = ControllerSettings()
+@DroidDeckPreviews @Composable private fun GameSettingsDolphinPreview() = GameSettings(sampleDolphin, "gc/Super Smash Bros. Melee.iso")
+@DroidDeckPreviews @Composable private fun GameSettingsEdenPreview() = GameSettings(sampleEden, "switch/Celeste.nsp")
 @DroidDeckPreviews @Composable private fun ControllerButtonsPreview() = ControllerButtons()
 @Composable private fun FrozenTab() = PreviewHost { FrontEndScreen(sampleState(navigate = "frozen", frozen = samplePicture()), sampleActions) }
 @Composable private fun FrostMoment(lift: Float, frost: Float, shatter: Float = 0f) = PreviewHost { FrostStill(samplePicture(), lift = lift, frost = frost, shatter = shatter) }
@@ -243,6 +256,8 @@ internal val previewCases: List<PreviewCase> = portsPreviewCases + listOf(
         val ra = com.droiddeck.launcher.frontend.Library.Emulator("retroarch", "RetroArch", "many systems", "/usr/bin/retroarch", true, emptyList())
         Launcher("emu:retroarch", emulators = listOf(ra) + sampleEmulators.filter { it.id != "retroarch" }, romsDir = emptyRoms().path)
     },
+    PreviewCase("rom-settings-dolphin") { GameSettings(sampleDolphin, "gc/Super Smash Bros. Melee.iso") },
+    PreviewCase("rom-settings-eden") { GameSettings(sampleEden, "switch/Celeste.nsp") },
     PreviewCase("emulator-page-flathub") { Launcher("emu:flathub-azahar", emulators = sampleEmulators) },
     PreviewCase("emulator-page-linked-app") { Launcher("emu:" + com.droiddeck.launcher.frontend.Library.appEmulatorId("flatpak:io.github.ryubing.Ryujinx"), emulators = sampleEmulators) },
 ) + powerPreviewCases

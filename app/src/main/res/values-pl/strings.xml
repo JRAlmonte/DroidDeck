@@ -4363,6 +4363,14 @@
     <string name="rom_screen_swap">Zamień ekrany</string>
     <string name="rom_screen_aspect">Proporcje obrazu</string>
     <string name="rom_screen_integer">Skalowanie całkowite</string>
+    <string name="rom_screen_resolution">Rozdzielczość</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Pokaż FPS</string>
+    <string name="rom_screen_widescreen">Panoramiczny</string>
+    <string name="rom_screen_wide_hack">Hack panoramiczny 16:9</string>
+    <string name="rom_controls_console_mode">Tryb konsoli</string>
+    <string name="rom_controls_docked">W stacji dokującej</string>
+    <string name="rom_controls_handheld">Przenośny</string>
     <string name="rom_screen_natural">Naturalny</string>
     <string name="rom_screen_stacked">Górny nad dolnym</string>
     <string name="rom_screen_side_by_side">Obok siebie</string>

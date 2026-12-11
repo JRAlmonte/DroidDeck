@@ -4283,6 +4283,14 @@
     <string name="rom_screen_swap">Byt skærme</string>
     <string name="rom_screen_aspect">Billedformat</string>
     <string name="rom_screen_integer">Heltalsskalering</string>
+    <string name="rom_screen_resolution">Opløsning</string>
+    <string name="rom_screen_times">%1$dx</string>
+    <string name="rom_screen_show_fps">Vis FPS</string>
+    <string name="rom_screen_widescreen">Widescreen</string>
+    <string name="rom_screen_wide_hack">16:9-widescreen-hack</string>
+    <string name="rom_controls_console_mode">Konsoltilstand</string>
+    <string name="rom_controls_docked">I dock</string>
+    <string name="rom_controls_handheld">Håndholdt</string>
     <string name="rom_screen_natural">Naturlig</string>
     <string name="rom_screen_stacked">Øverste over nederste</string>
     <string name="rom_screen_side_by_side">Side om side</string>
