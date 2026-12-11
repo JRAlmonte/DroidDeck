@@ -4345,11 +4345,37 @@
     <string name="emu_files_copy_failed">Soubor se nepodařilo zkopírovat.</string>
     <string name="emu_files_too_large">Tento soubor je příliš velký na to, aby byl tím potřebným.</string>
     <string name="emu_files_wrong_file">Toto není potřebný soubor. Nic se nezkopírovalo.</string>
+    <string name="emu_files_no_space">Na zkopírování tohoto souboru není dost místa.</string>
+    <string name="emu_files_no_access">DroidDeck nemůže tento soubor přečíst. Zapněte pro DroidDeck Přístup ke všem souborům a zkuste to znovu.</string>
+    <string name="emu_files_more">Složky</string>
+    <string name="emu_files_from_folder">Kopírovat ze složky</string>
+    <string name="emu_files_from_folder_hint">Zkopíruje každý chybějící soubor nalezený podle názvu v jedné složce, například v rozbaleném balíčku BIOS.</string>
+    <string name="emu_files_choose_folder">Vybrat složku</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">Zkopírováno %1$d z %2$d chybějícího souboru.</item>
+        <item quantity="few">Zkopírováno %1$d z %2$d chybějících souborů.</item>
+        <item quantity="many">Zkopírováno %1$d z %2$d chybějících souborů.</item>
+        <item quantity="other">Zkopírováno %1$d z %2$d chybějících souborů.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Otevřít složku</string>
+    <string name="emu_files_open">Otevřít</string>
+    <string name="emu_files_check_again">Zkontrolovat znovu</string>
+    <string name="emu_files_check_again_hint">Hledá soubory a hry, které jste přidali jinak.</string>
+    <string name="emu_files_check">Zkontrolovat</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d hra ve složce %2$s čeká na emulátor %3$s. Tímto se nějaký nainstaluje z Flathubu do Linuxového desktopu.</item>
+        <item quantity="few">%1$d hry ve složce %2$s čekají na emulátor %3$s. Tímto se nějaký nainstaluje z Flathubu do Linuxového desktopu.</item>
+        <item quantity="many">%1$d hry ve složce %2$s čeká na emulátor %3$s. Tímto se nějaký nainstaluje z Flathubu do Linuxového desktopu.</item>
+        <item quantity="other">%1$d her ve složce %2$s čeká na emulátor %3$s. Tímto se nějaký nainstaluje z Flathubu do Linuxového desktopu.</item>
+    </plurals>
+    <string name="emu_settings_shared">Tato nastavení sdílejí všechny emulátory, které hrají hry %1$s.</string>
     <string name="emu_settings_scope">Nastavení pro</string>
     <string name="emu_settings_scope_rows">Systém</string>
     <string name="rom_controls_emulator">V emulátoru</string>
     <string name="rom_controls_unset">Nenastaveno</string>
     <string name="rom_controls_hint">Nenastaveno ponechá vlastní nastavení emulátoru beze změny.</string>
+    <string name="rom_controls_put_back">Hodnota zvolená zde nahradí vlastní hodnotu emulátoru při každém spuštění hry.</string>
+    <string name="rom_controls_own">Vlastní nastavení emulátoru</string>
     <string name="rom_controls_ps1_pad">Ovladač PlayStation</string>
     <string name="rom_controls_ps1_analog">Analogový (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digitální</string>
@@ -4366,6 +4392,7 @@
     <string name="rom_screen_resolution">Rozlišení</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Zobrazit FPS</string>
+    <string name="rom_screen_show_fps_window">Eden ho zobrazuje ve vlastním okně, které může být za hrou.</string>
     <string name="rom_screen_widescreen">Širokoúhlý obraz</string>
     <string name="rom_screen_wide_hack">Širokoúhlý hack 16:9</string>
     <string name="rom_controls_console_mode">Režim konzole</string>

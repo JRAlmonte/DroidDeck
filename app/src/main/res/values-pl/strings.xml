@@ -4345,11 +4345,37 @@
     <string name="emu_files_copy_failed">Nie udało się skopiować tego pliku.</string>
     <string name="emu_files_too_large">Ten plik jest za duży, by być tym wymaganym.</string>
     <string name="emu_files_wrong_file">To nie jest wymagany plik. Niczego nie skopiowano.</string>
+    <string name="emu_files_no_space">Za mało miejsca, aby skopiować ten plik.</string>
+    <string name="emu_files_no_access">DroidDeck nie może odczytać tego pliku. Włącz dla DroidDeck dostęp do wszystkich plików, a potem spróbuj ponownie.</string>
+    <string name="emu_files_more">Foldery</string>
+    <string name="emu_files_from_folder">Kopiuj z folderu</string>
+    <string name="emu_files_from_folder_hint">Kopiuje każdy brakujący plik znaleziony po nazwie w jednym folderze, np. w rozpakowanej paczce BIOS.</string>
+    <string name="emu_files_choose_folder">Wybierz folder</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">Skopiowano %1$d z %2$d brakującego pliku.</item>
+        <item quantity="few">Skopiowano %1$d z %2$d brakujących plików.</item>
+        <item quantity="many">Skopiowano %1$d z %2$d brakujących plików.</item>
+        <item quantity="other">Skopiowano %1$d z %2$d brakujących plików.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Otwórz folder</string>
+    <string name="emu_files_open">Otwórz</string>
+    <string name="emu_files_check_again">Sprawdź ponownie</string>
+    <string name="emu_files_check_again_hint">Szuka plików i gier dodanych w inny sposób.</string>
+    <string name="emu_files_check">Sprawdź</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d gra w %2$s czeka na emulator %3$s. To zainstaluje go z Flathub w pulpicie Linux.</item>
+        <item quantity="few">%1$d gry w %2$s czekają na emulator %3$s. To zainstaluje go z Flathub w pulpicie Linux.</item>
+        <item quantity="many">%1$d gier w %2$s czeka na emulator %3$s. To zainstaluje go z Flathub w pulpicie Linux.</item>
+        <item quantity="other">%1$d gry w %2$s czeka na emulator %3$s. To zainstaluje go z Flathub w pulpicie Linux.</item>
+    </plurals>
+    <string name="emu_settings_shared">Te ustawienia są wspólne dla wszystkich emulatorów uruchamiających gry %1$s.</string>
     <string name="emu_settings_scope">Ustawienia dla</string>
     <string name="emu_settings_scope_rows">System</string>
     <string name="rom_controls_emulator">W emulatorze</string>
     <string name="rom_controls_unset">Nie ustawiono</string>
     <string name="rom_controls_hint">Nie ustawiono pozostawia własne ustawienie emulatora bez zmian.</string>
+    <string name="rom_controls_put_back">Wartość wybrana tutaj zastępuje własną wartość emulatora przy każdym uruchomieniu gry.</string>
+    <string name="rom_controls_own">Ustawienie emulatora</string>
     <string name="rom_controls_ps1_pad">Kontroler PlayStation</string>
     <string name="rom_controls_ps1_analog">Analogowy (DualShock)</string>
     <string name="rom_controls_ps1_digital">Cyfrowy</string>
@@ -4366,6 +4392,7 @@
     <string name="rom_screen_resolution">Rozdzielczość</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Pokaż FPS</string>
+    <string name="rom_screen_show_fps_window">Eden pokazuje je we własnym oknie, które może znaleźć się za grą.</string>
     <string name="rom_screen_widescreen">Panoramiczny</string>
     <string name="rom_screen_wide_hack">Hack panoramiczny 16:9</string>
     <string name="rom_controls_console_mode">Tryb konsoli</string>

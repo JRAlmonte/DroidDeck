@@ -4265,11 +4265,33 @@
     <string name="emu_files_copy_failed">Δεν ήταν δυνατή η αντιγραφή του αρχείου.</string>
     <string name="emu_files_too_large">Το αρχείο είναι πολύ μεγάλο για να είναι αυτό που χρειάζεται.</string>
     <string name="emu_files_wrong_file">Δεν είναι το αρχείο που χρειάζεται. Δεν αντιγράφηκε τίποτα.</string>
+    <string name="emu_files_no_space">Δεν υπάρχει αρκετός χώρος για την αντιγραφή αυτού του αρχείου.</string>
+    <string name="emu_files_no_access">Το DroidDeck δεν μπορεί να διαβάσει αυτό το αρχείο. Ενεργοποιήστε την Πρόσβαση σε όλα τα αρχεία για το DroidDeck και δοκιμάστε ξανά.</string>
+    <string name="emu_files_more">Φάκελοι</string>
+    <string name="emu_files_from_folder">Αντιγραφή από φάκελο</string>
+    <string name="emu_files_from_folder_hint">Αντιγράφει κάθε αρχείο που λείπει και βρίσκεται με το όνομά του σε έναν φάκελο, όπως ένα αποσυμπιεσμένο πακέτο BIOS.</string>
+    <string name="emu_files_choose_folder">Επιλογή φακέλου</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">Αντιγράφηκαν %1$d από %2$d αρχείο που έλειπε.</item>
+        <item quantity="other">Αντιγράφηκαν %1$d από %2$d αρχεία που έλειπαν.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Άνοιγμα φακέλου</string>
+    <string name="emu_files_open">Άνοιγμα</string>
+    <string name="emu_files_check_again">Νέος έλεγχος</string>
+    <string name="emu_files_check_again_hint">Αναζητά αρχεία και παιχνίδια που προσθέσατε με άλλο τρόπο.</string>
+    <string name="emu_files_check">Έλεγχος</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d παιχνίδι στο %2$s περιμένει έναν προσομοιωτή %3$s. Αυτό εγκαθιστά έναν από το Flathub στην επιφάνεια εργασίας Linux.</item>
+        <item quantity="other">%1$d παιχνίδια στο %2$s περιμένουν έναν προσομοιωτή %3$s. Αυτό εγκαθιστά έναν από το Flathub στην επιφάνεια εργασίας Linux.</item>
+    </plurals>
+    <string name="emu_settings_shared">Αυτές οι ρυθμίσεις είναι κοινές για κάθε προσομοιωτή που παίζει παιχνίδια %1$s.</string>
     <string name="emu_settings_scope">Ρυθμίσεις για</string>
     <string name="emu_settings_scope_rows">Σύστημα</string>
     <string name="rom_controls_emulator">Στον προσομοιωτή</string>
     <string name="rom_controls_unset">Δεν έχει οριστεί</string>
     <string name="rom_controls_hint">Το «Δεν έχει οριστεί» αφήνει τη ρύθμιση του προσομοιωτή ως έχει.</string>
+    <string name="rom_controls_put_back">Μια τιμή που επιλέγεται εδώ αντικαθιστά την τιμή του προσομοιωτή κάθε φορά που ξεκινά το παιχνίδι.</string>
+    <string name="rom_controls_own">Του προσομοιωτή</string>
     <string name="rom_controls_ps1_pad">Χειριστήριο PlayStation</string>
     <string name="rom_controls_ps1_analog">Αναλογικό (DualShock)</string>
     <string name="rom_controls_ps1_digital">Ψηφιακό</string>
@@ -4286,6 +4308,7 @@
     <string name="rom_screen_resolution">Ανάλυση</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Εμφάνιση FPS</string>
+    <string name="rom_screen_show_fps_window">Το Eden τα εμφανίζει σε δικό του παράθυρο, που μπορεί να βρίσκεται πίσω από το παιχνίδι.</string>
     <string name="rom_screen_widescreen">Ευρεία οθόνη</string>
     <string name="rom_screen_wide_hack">Τέχνασμα ευρείας οθόνης 16:9</string>
     <string name="rom_controls_console_mode">Λειτουργία κονσόλας</string>

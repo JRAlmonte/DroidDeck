@@ -60,9 +60,19 @@ internal fun FlathubEmulatorGet(e: Library.Emulator, s: FrontEndState) {
             else if (!s.ready) ActionChip(stringResource(R.string.content_runtime_required), ok = false)
         }
     }
+    val entry = remember(e.id) { com.droiddeck.launcher.frontend.EmulatorCatalog.all.firstOrNull { "flathub-${it.id}" == e.id } }
+    val waiting by androidx.compose.runtime.produceState<Pair<String, Int>?>(null, entry, s.romsDir) {
+        value = entry?.let { en ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                s.romsDir?.let { java.io.File(it) }?.listFiles { f -> f.isDirectory && f.name.lowercase() in en.folders }.orEmpty()
+                    .map { dir -> dir.name to (dir.listFiles { f -> f.extension.lowercase() in en.exts }?.size ?: 0) }.maxByOrNull { it.second }
+            }
+        }?.takeIf { it.second > 0 }
+    }
     Rise(3) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
-            Note(stringResource(R.string.emu_store_note, e.system))
+            Note(waiting?.let { (folder, n) -> androidx.compose.ui.res.pluralStringResource(R.plurals.emu_store_waiting, n, n, "ROMs/$folder", e.system) }
+                ?: stringResource(R.string.emu_store_note, e.system))
         }
     }
     if (UserAppsState.working != null || UserAppsState.lastError != null) Rise(4) { UserAppsProgress() }
@@ -77,7 +87,7 @@ internal fun EmulatorSystemsGroup(e: Library.Emulator, a: FrontEndActions) {
             e.plays.filter { it.runners.size > 1 }.forEach { play ->
                 ChoiceRow(
                     host, "emu-system-${play.key}", play.name, stringResource(R.string.emu_system_hint),
-                    play.runners.map { it.key to (it.core ?: it.key) }, play.chosen,
+                    play.runners.map { it.key to it.name }, play.chosen,
                 ) { key ->
                     Library.chooseForSystem(ctx, play.key, key)
                     a.onEmulatorsChanged()
@@ -88,7 +98,7 @@ internal fun EmulatorSystemsGroup(e: Library.Emulator, a: FrontEndActions) {
 }
 
 @Composable
-internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Library.Rom? = null) {
+internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, a: FrontEndActions, game: Library.Rom? = null) {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     val scan by androidx.compose.runtime.produceState<Pair<java.io.File?, List<EmulatorFiles.Status>>?>(null, e, game, s.romsDir, s.sessionRunning, tick) {
@@ -98,7 +108,7 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
                 if (game == null) all
                 else {
                     val folder = romsRoot?.let { game.hostPath.relativeToOrNull(it)?.invariantSeparatorsPath?.substringBefore('/')?.lowercase() }
-                    all.filter { folder in it.need.folders && it.missing }
+                    all.filter { it.missing && (folder in it.need.folders || e.id != "retroarch" && all.none { st -> folder in st.need.folders }) }
                 }
             }
         }
@@ -137,6 +147,16 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
                 }
             }
         }
+        if (romsRoot != null) SettingsGroup(stringResource(R.string.emu_files_more)) {
+            if (list.any { it.missing && it.need.files.isNotEmpty() }) SettingsRow(stringResource(R.string.emu_files_from_folder), stringResource(R.string.emu_files_from_folder_hint)) {
+                FindInFolder(e, list, romsRoot, enabled = !s.sessionRunning) { tick++ }
+            }
+            val shown = java.io.File(romsRoot, list.firstOrNull { it.missing }?.folder ?: list.first().folder)
+            ActionRow(stringResource(R.string.emu_files_open_folder), "ROMs/${shown.relativeTo(romsRoot).invariantSeparatorsPath}",
+                stringResource(R.string.emu_files_open), onClick = { shown.mkdirs(); a.onBrowseFiles(shown) })
+            ActionRow(stringResource(R.string.emu_files_check_again), stringResource(R.string.emu_files_check_again_hint), stringResource(R.string.emu_files_check),
+                onClick = { tick++; a.onEmulatorsChanged() })
+        }
         if (list.any { it.missing }) Box(Modifier.padding(top = 8.dp)) {
             Note(stringResource(if (romsRoot == null) R.string.content_choose_roms else R.string.emu_files_not_included))
         }
@@ -145,39 +165,112 @@ internal fun EmulatorFilesGroup(e: Library.Emulator, s: FrontEndState, game: Lib
 
 private val fileCopies = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
 
+private class SharedPick {
+    var launcher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>? = null
+    val handlers = mutableListOf<(androidx.activity.result.ActivityResult) -> Unit>()
+}
+
+private val sharedPicks = java.util.WeakHashMap<androidx.activity.result.ActivityResultRegistry, MutableMap<String, SharedPick>>()
+
 // Android may close the app while the picker is open. What a page remembers does not come back with it, so each missing
-// file asks under a name of its own, which the activity keeps with the answer until this row is on screen again.
+// file asks under a name of its own, which the activity keeps with the answer until a row with that name is on screen again.
+// Two pages can show the same row while one replaces the other, so they share the name and the newest one gets the answer.
+@Composable
+private fun rememberPick(key: String, onResult: (androidx.activity.result.ActivityResult) -> Unit): androidx.activity.result.ActivityResultLauncher<android.content.Intent>? {
+    val registry = androidx.activity.compose.LocalActivityResultRegistryOwner.current?.activityResultRegistry
+    val handler = androidx.compose.runtime.rememberUpdatedState(onResult)
+    var launcher by remember { mutableStateOf<androidx.activity.result.ActivityResultLauncher<android.content.Intent>?>(null) }
+    androidx.compose.runtime.DisposableEffect(registry, key) {
+        if (registry == null) return@DisposableEffect onDispose {}
+        val picks = sharedPicks.getOrPut(registry) { HashMap() }
+        val shared = picks.getOrPut(key) { SharedPick() }
+        val mine: (androidx.activity.result.ActivityResult) -> Unit = { handler.value(it) }
+        shared.handlers += mine
+        val made = shared.launcher ?: registry.register(key, ActivityResultContracts.StartActivityForResult()) { r -> shared.handlers.lastOrNull()?.invoke(r) }
+            .also { shared.launcher = it }
+        launcher = made
+        onDispose {
+            shared.handlers -= mine
+            if (shared.handlers.isEmpty()) {
+                made.unregister()
+                picks.remove(key)
+            }
+            launcher = null
+        }
+    }
+    return launcher
+}
+
+private const val PICK_PREFS = "emulator-files"
+private const val LAST_DIR = "lastDir"
+
+private fun startDir(ctx: android.content.Context): String =
+    ctx.getSharedPreferences(PICK_PREFS, android.content.Context.MODE_PRIVATE).getString(LAST_DIR, null)?.takeIf { java.io.File(it).isDirectory }
+        ?: android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS).path
+
+private fun keepDir(ctx: android.content.Context, dir: java.io.File?) {
+    dir?.path?.let { ctx.getSharedPreferences(PICK_PREFS, android.content.Context.MODE_PRIVATE).edit().putString(LAST_DIR, it).apply() }
+}
+
+private fun copyFailure(failed: Throwable): Int {
+    val text = generateSequence(failed) { it.cause }.mapNotNull { it.message }.joinToString(" ")
+    return when {
+        failed is EmulatorFiles.Unfit -> if (failed.tooLarge) R.string.emu_files_too_large else R.string.emu_files_wrong_file
+        "ENOSPC" in text -> R.string.emu_files_no_space
+        failed is SecurityException || "EACCES" in text || "EPERM" in text -> R.string.emu_files_no_access
+        else -> R.string.emu_files_copy_failed
+    }
+}
+
 @Composable
 private fun FindFile(e: Library.Emulator, st: EmulatorFiles.Status, romsRoot: java.io.File, title: String, enabled: Boolean, onCopied: () -> Unit) {
     val ctx = LocalContext.current
-    val registry = androidx.activity.compose.LocalActivityResultRegistryOwner.current?.activityResultRegistry
     var copying by remember { mutableStateOf(false) }
     val copied = androidx.compose.runtime.rememberUpdatedState(onCopied)
     val target = androidx.compose.runtime.rememberUpdatedState(romsRoot to st)
-    val key = "emulator-file:${e.id}:${st.need.id.hashCode()}"
-    var pick by remember { mutableStateOf<androidx.activity.result.ActivityResultLauncher<android.content.Intent>?>(null) }
-    androidx.compose.runtime.DisposableEffect(registry, key) {
-        val launcher = registry?.register(key, ActivityResultContracts.StartActivityForResult()) { r ->
-            val file = InAppFilePicker.pickedFile(r.data)?.takeIf { r.resultCode == android.app.Activity.RESULT_OK } ?: return@register
-            val (root, status) = target.value
-            val app = ctx.applicationContext
-            copying = true
-            fileCopies.launch {
-                val failed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { EmulatorFiles.place(root, status, file) }.exceptionOrNull() }
-                if (failed != null) android.widget.Toast.makeText(app, app.getString(when ((failed as? EmulatorFiles.Unfit)?.tooLarge) {
-                    true -> R.string.emu_files_too_large
-                    false -> R.string.emu_files_wrong_file
-                    null -> R.string.emu_files_copy_failed
-                }), android.widget.Toast.LENGTH_LONG).show()
-                copying = false
-                copied.value()
-            }
+    val pick = rememberPick("emulator-file:${e.id}:${st.need.id.hashCode()}") { r ->
+        val file = InAppFilePicker.pickedFile(r.data)?.takeIf { r.resultCode == android.app.Activity.RESULT_OK } ?: return@rememberPick
+        val (root, status) = target.value
+        val app = ctx.applicationContext
+        keepDir(app, file.parentFile)
+        copying = true
+        fileCopies.launch {
+            val failed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { EmulatorFiles.place(root, status, file) }.exceptionOrNull() }
+            if (failed != null) android.widget.Toast.makeText(app, app.getString(copyFailure(failed)), android.widget.Toast.LENGTH_LONG).show()
+            copying = false
+            copied.value()
         }
-        pick = launcher
-        onDispose { launcher?.unregister() }
     }
     if (copying) ActionChip(stringResource(R.string.fm_op_copying), ok = true)
     else SecondaryButton(stringResource(R.string.emu_files_find), compact = true, enabled = enabled && pick != null) {
-        pick?.launch(InAppFilePicker.buildIntent(ctx, title = title, initialDir = android.os.Environment.getExternalStorageDirectory().path))
+        pick?.launch(InAppFilePicker.buildIntent(ctx, title = title, initialDir = startDir(ctx)))
+    }
+}
+
+@Composable
+private fun FindInFolder(e: Library.Emulator, statuses: List<EmulatorFiles.Status>, romsRoot: java.io.File, enabled: Boolean, onCopied: () -> Unit) {
+    val ctx = LocalContext.current
+    var copying by remember { mutableStateOf(false) }
+    val copied = androidx.compose.runtime.rememberUpdatedState(onCopied)
+    val target = androidx.compose.runtime.rememberUpdatedState(romsRoot to statuses)
+    val title = stringResource(R.string.emu_files_from_folder)
+    val pick = rememberPick("emulator-folder:${e.id}") { r ->
+        val dir = InAppFilePicker.pickedFile(r.data)?.takeIf { r.resultCode == android.app.Activity.RESULT_OK && it.isDirectory } ?: return@rememberPick
+        val (root, list) = target.value
+        val app = ctx.applicationContext
+        keepDir(app, dir)
+        copying = true
+        fileCopies.launch {
+            val placed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { EmulatorFiles.placeFrom(root, list, dir) }.getOrDefault(0) }
+            val missing = list.count { it.missing }
+            android.widget.Toast.makeText(app, app.resources.getQuantityString(R.plurals.emu_files_copied_from_folder, missing, placed, missing),
+                android.widget.Toast.LENGTH_LONG).show()
+            copying = false
+            copied.value()
+        }
+    }
+    if (copying) ActionChip(stringResource(R.string.fm_op_copying), ok = true)
+    else SecondaryButton(stringResource(R.string.emu_files_choose_folder), compact = true, enabled = enabled && pick != null) {
+        pick?.launch(InAppFilePicker.buildDirIntent(ctx, title = title, initialDir = startDir(ctx)))
     }
 }

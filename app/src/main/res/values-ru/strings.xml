@@ -4346,11 +4346,37 @@
     <string name="emu_files_copy_failed">Не удалось скопировать этот файл.</string>
     <string name="emu_files_too_large">Этот файл слишком большой и не может быть нужным.</string>
     <string name="emu_files_wrong_file">Это не тот файл, который нужен. Ничего не скопировано.</string>
+    <string name="emu_files_no_space">Недостаточно места, чтобы скопировать этот файл.</string>
+    <string name="emu_files_no_access">DroidDeck не может прочитать этот файл. Включите для DroidDeck доступ ко всем файлам и повторите попытку.</string>
+    <string name="emu_files_more">Папки</string>
+    <string name="emu_files_from_folder">Копировать из папки</string>
+    <string name="emu_files_from_folder_hint">Копирует каждый недостающий файл, найденный по имени в одной папке, например в распакованном наборе BIOS.</string>
+    <string name="emu_files_choose_folder">Выбрать папку</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">Скопировано %1$d из %2$d недостающего файла.</item>
+        <item quantity="few">Скопировано %1$d из %2$d недостающих файлов.</item>
+        <item quantity="many">Скопировано %1$d из %2$d недостающих файлов.</item>
+        <item quantity="other">Скопировано %1$d из %2$d недостающих файлов.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Открыть папку</string>
+    <string name="emu_files_open">Открыть</string>
+    <string name="emu_files_check_again">Проверить снова</string>
+    <string name="emu_files_check_again_hint">Ищет файлы и игры, добавленные другим способом.</string>
+    <string name="emu_files_check">Проверить</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d игра в %2$s ждёт эмулятор %3$s. Будет установлен эмулятор из Flathub в рабочий стол Linux.</item>
+        <item quantity="few">%1$d игры в %2$s ждут эмулятор %3$s. Будет установлен эмулятор из Flathub в рабочий стол Linux.</item>
+        <item quantity="many">%1$d игр в %2$s ждут эмулятор %3$s. Будет установлен эмулятор из Flathub в рабочий стол Linux.</item>
+        <item quantity="other">%1$d игры в %2$s ждут эмулятор %3$s. Будет установлен эмулятор из Flathub в рабочий стол Linux.</item>
+    </plurals>
+    <string name="emu_settings_shared">Эти настройки общие для всех эмуляторов, которые запускают игры %1$s.</string>
     <string name="emu_settings_scope">Настройки для</string>
     <string name="emu_settings_scope_rows">Система</string>
     <string name="rom_controls_emulator">В эмуляторе</string>
     <string name="rom_controls_unset">Не задано</string>
     <string name="rom_controls_hint">«Не задано» оставляет собственную настройку эмулятора без изменений.</string>
+    <string name="rom_controls_put_back">Выбранное здесь значение заменяет собственное значение эмулятора при каждом запуске игры.</string>
+    <string name="rom_controls_own">Как в эмуляторе</string>
     <string name="rom_controls_ps1_pad">Контроллер PlayStation</string>
     <string name="rom_controls_ps1_analog">Аналоговый (DualShock)</string>
     <string name="rom_controls_ps1_digital">Цифровой</string>
@@ -4367,6 +4393,7 @@
     <string name="rom_screen_resolution">Разрешение</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Показывать FPS</string>
+    <string name="rom_screen_show_fps_window">Eden показывает его в отдельном окне, которое может оказаться позади игры.</string>
     <string name="rom_screen_widescreen">Широкий экран</string>
     <string name="rom_screen_wide_hack">Широкоэкранный хак 16:9</string>
     <string name="rom_controls_console_mode">Режим консоли</string>

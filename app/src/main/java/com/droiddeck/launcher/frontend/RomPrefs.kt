@@ -20,17 +20,20 @@ object RomPrefs {
         RA_INTEGER("raInteger", "DROIDDECK_RA_INTEGER", listOf("false", "true"), setOf(RETROARCH), true),
         // Times the console's own picture; droiddeck-pad-defaults turns it into each emulator's own steps.
         RESOLUTION("resolution", "DROIDDECK_RESOLUTION", listOf("1", "2", "3", "4"), setOf("duckstation", "armsx2", "ppsspp", "ppsspp-flatpak",
-            "flycast", "dolphin", "rpcs3", "rpcs3-flatpak", "xemu", "azahar", "ryujinx", "eden", "rmg", "simple64", RETROARCH), true),
+            "flycast", "dolphin", "rpcs3", "rpcs3-flatpak", "xemu", "azahar", "ryujinx", "eden", EDEN_FORK, "simple64", RETROARCH), true),
         SHOW_FPS("showFps", "DROIDDECK_SHOW_FPS", listOf("false", "true"), setOf("duckstation", "armsx2", "ppsspp", "ppsspp-flatpak", "flycast",
             "dolphin", "rpcs3", "rpcs3-flatpak", "cemu", "eden", "rmg", RETROARCH), true),
         WIDESCREEN("widescreen", "DROIDDECK_WIDESCREEN", listOf("false", "true"), setOf("armsx2", "flycast", "dolphin", "rmg", RETROARCH), true),
-        CONSOLE_MODE("consoleMode", "DROIDDECK_CONSOLE_MODE", listOf("docked", "handheld"), setOf("ryujinx", "eden"));
+        CONSOLE_MODE("consoleMode", "DROIDDECK_CONSOLE_MODE", listOf("docked", "handheld"), setOf("ryujinx", "eden", EDEN_FORK));
 
-        fun accepts(value: String) = pattern?.matches(value) ?: (value in values)
+        fun accepts(value: String) = value == OWN || (pattern?.matches(value) ?: (value in values))
         val hasChooser get() = pattern == null
     }
 
     const val PICTURE = "picturePosition"
+    // Chosen for a game to leave the emulator's own setting alone where its system has a value.
+    const val OWN = "own"
+    const val EDEN_FORK = "eden-fork"
     private const val DS_STACKED = "1"
     private const val DS_BESIDE = "2"
     private const val DS_EVEN = "0"
@@ -104,6 +107,13 @@ object RomPrefs {
         else -> setting.values
     }
 
+    // A system's value is shared by its emulators; one without that step gets the nearest lower one.
+    fun applied(setting: Setting, emulator: String, keys: List<String>, value: String): String {
+        val offered = values(setting, emulator, keys)
+        if (value == OWN || value in offered || setting != Setting.RESOLUTION) return value
+        return offered.lastOrNull { it.toInt() <= value.toInt() } ?: value
+    }
+
     fun settings(emulator: String, keys: List<String> = emptyList()): List<Setting> =
         Setting.entries.filter { emulator in it.emulators && (!it.hasChooser || values(it, emulator, keys).isNotEmpty()) }
 
@@ -111,7 +121,7 @@ object RomPrefs {
     fun env(lookup: (String) -> String?, keys: List<String>, default: (Setting) -> String? = { null }): List<String> =
         Setting.entries.mapNotNull { setting ->
             (chosen(lookup, setting, keys, default) ?: DS_EVEN.takeIf { setting == Setting.DS_SIZING && dsPair(lookup, keys, default) != null })
-                ?.let { "${setting.env}=$it" }
+                ?.takeIf { it != OWN }?.let { "${setting.env}=$it" }
         }
 
     fun env(context: Context, keys: List<String>): List<String> =

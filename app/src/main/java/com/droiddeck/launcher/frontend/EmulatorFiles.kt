@@ -91,9 +91,11 @@ object EmulatorFiles {
             .flatMap { dir -> dir.listFiles { f -> f.isDirectory && f.name.lowercase() in biosNames }.orEmpty().sortedBy { it.name.lowercase() } }
 
     fun status(rootfs: File, romsRoot: File?, e: Library.Emulator): List<Status> = needs(e).map { need ->
-        val system = romsRoot?.list()?.sorted()?.firstOrNull { it.lowercase() in need.folders } ?: need.folders.first()
-        val held = if (need.inGames) listOfNotNull(romsRoot?.let { File(it, system) }?.takeIf { it.isDirectory }) else held(romsRoot, need.folders)
-        val folder = if (need.inGames) system else held.firstOrNull()?.relativeTo(romsRoot!!)?.path ?: "$system/bios"
+        val systems = romsRoot?.list()?.sorted()?.filter { it.lowercase() in need.folders }.orEmpty()
+        val system = systems.firstOrNull() ?: need.folders.first()
+        val held = if (need.inGames) systems.map { File(romsRoot, it) }.filter { it.isDirectory } else held(romsRoot, need.folders)
+        val holding = if (need.inGames) held.firstOrNull { dir -> need.files.any { File(dir, it).isFile } } else held.firstOrNull()
+        val folder = holding?.relativeTo(romsRoot!!)?.path ?: if (need.inGames) system else "$system/bios"
         val target = File(rootfs, need.target)
         need.xemuKey?.let { key ->
             val found = held.any { dir -> dir.listFiles().orEmpty().any { it.isFile && xemuKey(it) == key } }
@@ -126,7 +128,7 @@ object EmulatorFiles {
         (st.need.files + name).forEach { File(dir, ".$it.part").delete() }
         try {
             picked.inputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
-            if (!part.renameTo(out)) { out.delete(); check(part.renameTo(out)) { "could not move $part" } }
+            check(part.renameTo(out)) { "could not move $part" }
         } finally {
             part.delete()
         }
@@ -135,12 +137,25 @@ object EmulatorFiles {
 
     class Unfit(val tooLarge: Boolean) : IllegalArgumentException()
 
+    // A folder picked for several files at once gives each missing one the file it holds under that file's own name.
+    fun placeFrom(romsRoot: File, statuses: List<Status>, dir: File): Int {
+        val files = dir.walkTopDown().maxDepth(3).filter { it.isFile }.take(4096).toList()
+        return statuses.filter { it.missing }.count { st ->
+            val picked = files.firstOrNull { f ->
+                f.length() <= limit(st.need) && (named(st.need, f, byName = true) != null ||
+                    st.need.bios && st.need.files.size > 1 && RetroArchCores.namedBySum(f, st.need.files) != null)
+            } ?: return@count false
+            runCatching { place(romsRoot, st, picked) }.isSuccess
+        }
+    }
+
     private val copyMark = Regex(" ?\\(\\d+\\)(?=\\.[^.]*$)")
 
     // A BIOS with several names has one per region: a file under another name is saved only as the region its MD5 proves.
-    private fun named(need: Need, picked: File): String? {
+    private fun named(need: Need, picked: File, byName: Boolean = false): String? {
         val own = setOf(picked.name, picked.name.replace(copyMark, ""))
         need.files.firstOrNull { listed -> own.any { it.equals(listed, ignoreCase = true) } }?.let { return it }
+        if (byName) return null
         if (need.bios && need.files.size > 1) return RetroArchCores.namedBySum(picked, need.files)
         return need.files.firstOrNull()?.takeIf { !need.firmware } ?: picked.name
     }

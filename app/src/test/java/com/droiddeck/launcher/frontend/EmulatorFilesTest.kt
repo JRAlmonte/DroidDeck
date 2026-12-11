@@ -120,6 +120,29 @@ class EmulatorFilesTest {
         assertTrue(EmulatorFiles.status(rootfs, roms, e).single().found)
     }
 
+    @Test fun neoGeoZipCountsInWhicheverOfTheSystemsFoldersHoldsIt() {
+        val arcade = Library.SystemPlay("arcade", "Arcade", listOf(Library.Runner("retroarch:fbneo", "retroarch", setOf("zip"), "fbneo")), "retroarch:fbneo")
+        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(arcade))
+        File(roms, "arcade").mkdirs()
+        put(roms, "fbneo/neogeo.zip")
+        val st = EmulatorFiles.status(rootfs, roms, e).single()
+        assertEquals(listOf("fbneo", "true"), listOf(st.folder, st.found.toString()))
+    }
+
+    @Test fun aFolderPickedForSeveralFilesGivesEachMissingOneItsOwnByName() {
+        val play = Library.SystemPlay("segacd", "Sega CD", listOf(Library.Runner("retroarch:genesis_plus_gx", "retroarch", setOf("cue"), "genesis_plus_gx")), "retroarch:genesis_plus_gx")
+        val msx = Library.SystemPlay("msx", "MSX", listOf(Library.Runner("retroarch:fmsx", "retroarch", setOf("rom"), "fmsx")), "retroarch:fmsx")
+        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(play, msx))
+        val pack = Files.createTempDirectory("pack").toFile()
+        File(pack, "Sega/bios_CD_U.bin").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64)) }
+        File(pack, "MSX2.ROM").writeBytes(ByteArray(32))
+        File(pack, "unrelated.bin").writeBytes(ByteArray(32))
+        assertEquals(2, EmulatorFiles.placeFrom(roms, EmulatorFiles.status(rootfs, roms, e), pack))
+        assertTrue(File(roms, "segacd/bios/bios_CD_U.bin").isFile)
+        assertTrue(File(roms, "msx/bios/MSX2.ROM").isFile)
+        assertEquals(listOf(true, true, false), EmulatorFiles.status(rootfs, roms, e).map { it.found })
+    }
+
     @Test fun aPickedFileLandsWhereTheEmulatorLooksUnderTheNameItWants() {
         val cemu = Library.Emulator("cemu", "Cemu", "Wii U", "", true, emptyList())
         val picked = File(Files.createTempDirectory("dl").toFile(), "wiiu keys (1).txt").apply { writeText("k") }

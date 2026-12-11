@@ -4841,11 +4841,33 @@
     <string name="emu_files_copy_failed">Could not copy that file.</string>
     <string name="emu_files_too_large">That file is too large to be the one this needs.</string>
     <string name="emu_files_wrong_file">That is not the file this needs. Nothing was copied.</string>
+    <string name="emu_files_no_space">There is not enough space to copy that file.</string>
+    <string name="emu_files_no_access">DroidDeck can\'t read that file. Turn on All files access for DroidDeck, then try again.</string>
+    <string name="emu_files_more">Folders</string>
+    <string name="emu_files_from_folder">Copy from a folder</string>
+    <string name="emu_files_from_folder_hint">Copies each missing file found by its name in one folder, such as an unpacked BIOS pack.</string>
+    <string name="emu_files_choose_folder">Choose folder</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">Copied %1$d of %2$d missing file.</item>
+        <item quantity="other">Copied %1$d of %2$d missing files.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Open the folder</string>
+    <string name="emu_files_open">Open</string>
+    <string name="emu_files_check_again">Check again</string>
+    <string name="emu_files_check_again_hint">Looks for files and games you added another way.</string>
+    <string name="emu_files_check">Check</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d game in %2$s is waiting for a %3$s emulator. This installs one from Flathub into the Linux desktop.</item>
+        <item quantity="other">%1$d games in %2$s are waiting for a %3$s emulator. This installs one from Flathub into the Linux desktop.</item>
+    </plurals>
+    <string name="emu_settings_shared">These settings are shared by every emulator that plays %1$s games.</string>
     <string name="emu_settings_scope">Settings for</string>
     <string name="emu_settings_scope_rows">System</string>
     <string name="rom_controls_emulator">In the emulator</string>
     <string name="rom_controls_unset">Not set</string>
     <string name="rom_controls_hint">Not set leaves the emulator\'s own setting as it is.</string>
+    <string name="rom_controls_put_back">A value chosen here replaces the emulator\'s own each time the game starts.</string>
+    <string name="rom_controls_own">Emulator\'s own</string>
     <string name="rom_controls_ps1_pad">PlayStation controller</string>
     <string name="rom_controls_ps1_analog">Analog (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digital</string>
@@ -4862,6 +4884,7 @@
     <string name="rom_screen_resolution">Resolution</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Show FPS</string>
+    <string name="rom_screen_show_fps_window">Eden shows it in a window of its own, which can sit behind the game.</string>
     <string name="rom_screen_widescreen">Widescreen</string>
     <string name="rom_screen_wide_hack">16:9 widescreen hack</string>
     <string name="rom_controls_console_mode">Console mode</string>

@@ -447,7 +447,7 @@ object Library {
         }
     }
 
-    class Runner(val key: String, val emulatorId: String, val exts: Set<String>, val core: String? = null)
+    class Runner(val key: String, val emulatorId: String, val exts: Set<String>, val core: String? = null, val name: String = core?.let(RetroArchCores::coreName) ?: key)
 
     class SystemPlay(val key: String, val name: String, val runners: List<Runner>, val chosen: String, val scopes: List<String> = listOf(key))
 
@@ -455,9 +455,9 @@ object Library {
         val name = folder.lowercase()
         fun cores(list: List<RetroArchCores.System>) = if (!ready("retroarch")) emptyList() else list.filter { name in it.folders }
             .map(::retroArchRunner)
-        return specs.filter { it.exts.isNotEmpty() && name in it.folders && ready(it.id) }.map { Runner(it.id, it.id, it.exts) } +
+        return specs.filter { it.exts.isNotEmpty() && name in it.folders && ready(it.id) }.map { Runner(it.id, it.id, it.exts, name = it.name) } +
             cores(RetroArchCores.systems) +
-            linked.filter { name in it.system.folders }.map { Runner(appEmulatorId(it.app.key), appEmulatorId(it.app.key), it.system.exts) } +
+            linked.filter { name in it.system.folders }.map { Runner(appEmulatorId(it.app.key), appEmulatorId(it.app.key), it.system.exts, name = it.app.name) } +
             cores(RetroArchCores.alternatives)
     }
 
@@ -465,7 +465,7 @@ object Library {
 
     private fun fallbackRunner(folder: String): Runner? {
         val name = folder.lowercase()
-        specs.firstOrNull { it.exts.isNotEmpty() && name in it.folders }?.let { return Runner(it.id, it.id, it.exts) }
+        specs.firstOrNull { it.exts.isNotEmpty() && name in it.folders }?.let { return Runner(it.id, it.id, it.exts, name = it.name) }
         return RetroArchCores.forFolder(name)?.let(::retroArchRunner)
     }
 
@@ -556,6 +556,8 @@ object Library {
     fun emulatorOfLaunch(program: String?, args: List<String>): String? =
         specs.firstOrNull { it.program == program }?.id
             ?: EmulatorCatalog.all.firstOrNull { program == com.droiddeck.launcher.runtime.FlatpakManager.LAUNCHER && it.flatpak in args }?.id
+            ?: (listOfNotNull(program) + args).filterNot { "/ROMs/" in it }.map { File(it).name }
+                .firstNotNullOfOrNull { name -> EmulatorCatalog.all.firstOrNull { it.matches(name, name) }?.id }
 
     private val firmwareFolders = setOf("bios", "firmware")
     private val sheetExts = setOf("cue", "gdi", "m3u")

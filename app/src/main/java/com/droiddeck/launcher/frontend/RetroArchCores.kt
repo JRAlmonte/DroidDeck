@@ -52,6 +52,16 @@ object RetroArchCores {
 
     val folders: Set<String> = systems.flatMap { it.folders }.toSet()
 
+    private val coreNames = mapOf(
+        "nestopia" to "Nestopia UE", "snes9x" to "Snes9x", "gambatte" to "Gambatte", "mgba" to "mGBA", "genesis_plus_gx" to "Genesis Plus GX",
+        "mednafen_pce_fast" to "Beetle PCE Fast", "mednafen_vb" to "Beetle VB", "mednafen_wswan" to "Beetle Cygne", "fbneo" to "FinalBurn Neo",
+        "stella" to "Stella", "atari800" to "Atari800", "prosystem" to "ProSystem", "virtualjaguar" to "Virtual Jaguar",
+        "mupen64plus_next" to "Mupen64Plus-Next", "mednafen_saturn" to "Beetle Saturn", "picodrive" to "PicoDrive", "handy" to "Handy",
+        "fmsx" to "fMSX", "sameboy" to "SameBoy", "melondsds" to "melonDS DS", "mednafen_psx" to "Beetle PSX",
+    )
+
+    fun coreName(core: String): String = coreNames[core] ?: core
+
     private val firmware = mapOf(
         "Sega CD" to listOf("bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"),
         "PC Engine CD" to listOf("syscard3.pce"),

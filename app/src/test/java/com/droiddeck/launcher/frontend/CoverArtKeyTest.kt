@@ -25,6 +25,14 @@ class CoverArtKeyTest {
         assertEquals(emptyList<String>(), CoverArt.collectionsOf(rom("/root/ROMs/misc/Game.sfc")))
     }
 
+    @Test fun aGameOfAnEmulatorAddedAsAnAppLooksInItsSystemsCovers() {
+        fun rom(path: String) = Library.Rom("Game", File(path), path, Library.appEmulatorId("flatpak:org.azahar_emu.Azahar"))
+        assertEquals(listOf("Nintendo_-_Nintendo_3DS"), CoverArt.collectionsOf(rom("/root/ROMs/3ds/Game.3ds")))
+        assertEquals(listOf("Sega_-_Dreamcast"), CoverArt.collectionsOf(rom("/root/ROMs/dc/Game.chd")))
+        assertEquals(listOf("Microsoft_-_Xbox"), CoverArt.collectionsOf(rom("/root/ROMs/xbox/Game.iso")))
+        assertEquals(emptyList<String>(), CoverArt.collectionsOf(rom("/root/ROMs/switch/Game.nsp")))
+    }
+
     @Test fun arcadeAndAtariGamesLookInTheirOwnCovers() {
         fun rom(path: String) = Library.Rom("Game", File(path), path, "retroarch", core = "fbneo")
         assertEquals(listOf("FBNeo_-_Arcade_Games"), CoverArt.collectionsOf(rom("/root/ROMs/arcade/mslug.zip")))

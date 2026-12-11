@@ -403,7 +403,7 @@ private fun Content(
                             }
                         }
                         if (e.plays.any { it.runners.size > 1 }) Rise(6) { EmulatorSystemsGroup(e, a) }
-                        if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(6) { EmulatorFilesGroup(e, s) }
+                        if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(6) { EmulatorFilesGroup(e, s, a) }
                         Rise(6) { EmulatorSettingsGroup(e, a) }
                     } else if (e.flatpak != null) {
                         FlathubEmulatorGet(e, s)
@@ -463,7 +463,7 @@ private fun Content(
                             if (g.art != null && !narrow) Poster(g.art, g.name, Modifier.width(detailPosterWidth))
                         }
                     }
-                    if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(3) { EmulatorFilesGroup(e, s, g) }
+                    if (com.droiddeck.launcher.frontend.EmulatorFiles.needs(e).isNotEmpty()) Rise(3) { EmulatorFilesGroup(e, s, a, g) }
                     Rise(3) { RomSettingsGroup(e, g, a) }
                     val others = e.games.withIndex().filter { it.value !== g }
                     if (others.isNotEmpty()) {

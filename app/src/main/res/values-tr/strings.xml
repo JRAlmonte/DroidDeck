@@ -4265,11 +4265,33 @@
     <string name="emu_files_copy_failed">Bu dosya kopyalanamadı.</string>
     <string name="emu_files_too_large">Bu dosya, gereken dosya olamayacak kadar büyük.</string>
     <string name="emu_files_wrong_file">Bu, gereken dosya değil. Hiçbir şey kopyalanmadı.</string>
+    <string name="emu_files_no_space">Bu dosyayı kopyalamak için yeterli alan yok.</string>
+    <string name="emu_files_no_access">DroidDeck bu dosyayı okuyamıyor. DroidDeck için Tüm dosyalara erişimi açın, sonra yeniden deneyin.</string>
+    <string name="emu_files_more">Klasörler</string>
+    <string name="emu_files_from_folder">Bir klasörden kopyala</string>
+    <string name="emu_files_from_folder_hint">Açılmış bir BIOS paketi gibi tek bir klasörde adıyla bulunan her eksik dosyayı kopyalar.</string>
+    <string name="emu_files_choose_folder">Klasör seç</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">%2$d eksik dosyadan %1$d tanesi kopyalandı.</item>
+        <item quantity="other">%2$d eksik dosyadan %1$d tanesi kopyalandı.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Klasörü aç</string>
+    <string name="emu_files_open">Aç</string>
+    <string name="emu_files_check_again">Yeniden denetle</string>
+    <string name="emu_files_check_again_hint">Başka bir yolla eklediğiniz dosyaları ve oyunları arar.</string>
+    <string name="emu_files_check">Denetle</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%2$s içindeki %1$d oyun bir %3$s emülatörü bekliyor. Bu, Flathub\'dan Linux masaüstüne bir emülatör yükler.</item>
+        <item quantity="other">%2$s içindeki %1$d oyun bir %3$s emülatörü bekliyor. Bu, Flathub\'dan Linux masaüstüne bir emülatör yükler.</item>
+    </plurals>
+    <string name="emu_settings_shared">Bu ayarlar %1$s oyunlarını oynatan tüm emülatörlerde ortaktır.</string>
     <string name="emu_settings_scope">Ayar kapsamı</string>
     <string name="emu_settings_scope_rows">Sistem</string>
     <string name="rom_controls_emulator">Emülatörde</string>
     <string name="rom_controls_unset">Ayarlanmadı</string>
     <string name="rom_controls_hint">Ayarlanmadı seçeneği emülatörün kendi ayarını olduğu gibi bırakır.</string>
+    <string name="rom_controls_put_back">Burada seçilen değer, oyun her başladığında emülatörün kendi değerinin yerine geçer.</string>
+    <string name="rom_controls_own">Emülatörün kendi ayarı</string>
     <string name="rom_controls_ps1_pad">PlayStation denetleyicisi</string>
     <string name="rom_controls_ps1_analog">Analog (DualShock)</string>
     <string name="rom_controls_ps1_digital">Dijital</string>
@@ -4286,6 +4308,7 @@
     <string name="rom_screen_resolution">Çözünürlük</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">FPS göster</string>
+    <string name="rom_screen_show_fps_window">Eden bunu kendi penceresinde gösterir; bu pencere oyunun arkasında kalabilir.</string>
     <string name="rom_screen_widescreen">Geniş ekran</string>
     <string name="rom_screen_wide_hack">16:9 geniş ekran hilesi</string>
     <string name="rom_controls_console_mode">Konsol modu</string>

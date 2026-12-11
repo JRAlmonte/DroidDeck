@@ -4305,11 +4305,35 @@
     <string name="emu_files_copy_failed">Fișierul nu a putut fi copiat.</string>
     <string name="emu_files_too_large">Fișierul e prea mare ca să fie cel necesar.</string>
     <string name="emu_files_wrong_file">Acesta nu este fișierul necesar. Nu s-a copiat nimic.</string>
+    <string name="emu_files_no_space">Nu există suficient spațiu pentru a copia acest fișier.</string>
+    <string name="emu_files_no_access">DroidDeck nu poate citi acest fișier. Activează Acces la toate fișierele pentru DroidDeck, apoi încearcă din nou.</string>
+    <string name="emu_files_more">Foldere</string>
+    <string name="emu_files_from_folder">Copiază dintr-un folder</string>
+    <string name="emu_files_from_folder_hint">Copiază fiecare fișier lipsă găsit după nume într-un singur folder, cum ar fi un pachet BIOS dezarhivat.</string>
+    <string name="emu_files_choose_folder">Alege folderul</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">S-au copiat %1$d din %2$d fișier lipsă.</item>
+        <item quantity="few">S-au copiat %1$d din %2$d fișiere lipsă.</item>
+        <item quantity="other">S-au copiat %1$d din %2$d de fișiere lipsă.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Deschide folderul</string>
+    <string name="emu_files_open">Deschide</string>
+    <string name="emu_files_check_again">Verifică din nou</string>
+    <string name="emu_files_check_again_hint">Caută fișiere și jocuri adăugate în alt mod.</string>
+    <string name="emu_files_check">Verifică</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d joc din %2$s așteaptă un emulator %3$s. Aceasta instalează unul din Flathub în desktopul Linux.</item>
+        <item quantity="few">%1$d jocuri din %2$s așteaptă un emulator %3$s. Aceasta instalează unul din Flathub în desktopul Linux.</item>
+        <item quantity="other">%1$d de jocuri din %2$s așteaptă un emulator %3$s. Aceasta instalează unul din Flathub în desktopul Linux.</item>
+    </plurals>
+    <string name="emu_settings_shared">Aceste setări sunt comune tuturor emulatoarelor care rulează jocuri %1$s.</string>
     <string name="emu_settings_scope">Setări pentru</string>
     <string name="emu_settings_scope_rows">Sistem</string>
     <string name="rom_controls_emulator">În emulator</string>
     <string name="rom_controls_unset">Nesetat</string>
     <string name="rom_controls_hint">Nesetat lasă neschimbată setarea proprie a emulatorului.</string>
+    <string name="rom_controls_put_back">O valoare aleasă aici o înlocuiește pe cea a emulatorului de fiecare dată când pornește jocul.</string>
+    <string name="rom_controls_own">Setarea emulatorului</string>
     <string name="rom_controls_ps1_pad">Controller PlayStation</string>
     <string name="rom_controls_ps1_analog">Analogic (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digital</string>
@@ -4326,6 +4350,7 @@
     <string name="rom_screen_resolution">Rezoluție</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Afișează FPS</string>
+    <string name="rom_screen_show_fps_window">Eden îl afișează într-o fereastră proprie, care poate rămâne în spatele jocului.</string>
     <string name="rom_screen_widescreen">Ecran lat</string>
     <string name="rom_screen_wide_hack">Hack ecran lat 16:9</string>
     <string name="rom_controls_console_mode">Modul consolei</string>

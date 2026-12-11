@@ -4265,11 +4265,33 @@
     <string name="emu_files_copy_failed">Tiedostoa ei voitu kopioida.</string>
     <string name="emu_files_too_large">Tiedosto on liian suuri ollakseen tarvittava tiedosto.</string>
     <string name="emu_files_wrong_file">Tämä ei ole tarvittava tiedosto. Mitään ei kopioitu.</string>
+    <string name="emu_files_no_space">Tilaa ei ole tarpeeksi tiedoston kopiointiin.</string>
+    <string name="emu_files_no_access">DroidDeck ei voi lukea tiedostoa. Ota DroidDeckille käyttöön Pääsy kaikkiin tiedostoihin ja yritä uudelleen.</string>
+    <string name="emu_files_more">Kansiot</string>
+    <string name="emu_files_from_folder">Kopioi kansiosta</string>
+    <string name="emu_files_from_folder_hint">Kopioi jokaisen puuttuvan tiedoston, joka löytyy nimellään yhdestä kansiosta, kuten puretusta BIOS-paketista.</string>
+    <string name="emu_files_choose_folder">Valitse kansio</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">Kopioitiin %1$d / %2$d puuttuva tiedosto.</item>
+        <item quantity="other">Kopioitiin %1$d / %2$d puuttuvaa tiedostoa.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Avaa kansio</string>
+    <string name="emu_files_open">Avaa</string>
+    <string name="emu_files_check_again">Tarkista uudelleen</string>
+    <string name="emu_files_check_again_hint">Etsii tiedostoja ja pelejä, jotka lisäsit muulla tavalla.</string>
+    <string name="emu_files_check">Tarkista</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d peli kansiossa %2$s odottaa %3$s-emulaattoria. Tämä asentaa sellaisen Flathubista Linux-työpöydälle.</item>
+        <item quantity="other">%1$d peliä kansiossa %2$s odottaa %3$s-emulaattoria. Tämä asentaa sellaisen Flathubista Linux-työpöydälle.</item>
+    </plurals>
+    <string name="emu_settings_shared">Nämä asetukset ovat yhteisiä kaikille emulaattoreille, jotka pelaavat %1$s-pelejä.</string>
     <string name="emu_settings_scope">Asetukset kohteelle</string>
     <string name="emu_settings_scope_rows">Järjestelmä</string>
     <string name="rom_controls_emulator">Emulaattorissa</string>
     <string name="rom_controls_unset">Ei asetettu</string>
     <string name="rom_controls_hint">Ei asetettu jättää emulaattorin oman asetuksen ennalleen.</string>
+    <string name="rom_controls_put_back">Tässä valittu arvo korvaa emulaattorin oman arvon aina, kun peli käynnistyy.</string>
+    <string name="rom_controls_own">Emulaattorin oma</string>
     <string name="rom_controls_ps1_pad">PlayStation-ohjain</string>
     <string name="rom_controls_ps1_analog">Analoginen (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digitaalinen</string>
@@ -4286,6 +4308,7 @@
     <string name="rom_screen_resolution">Resoluutio</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Näytä FPS</string>
+    <string name="rom_screen_show_fps_window">Eden näyttää sen omassa ikkunassaan, joka voi jäädä pelin taakse.</string>
     <string name="rom_screen_widescreen">Laajakuva</string>
     <string name="rom_screen_wide_hack">16:9-laajakuvahakkerointi</string>
     <string name="rom_controls_console_mode">Konsolin tila</string>

@@ -1,5 +1,7 @@
 package com.droiddeck.launcher.ui
 
+import kotlinx.coroutines.launch
+
 import android.content.Context
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
@@ -48,8 +50,12 @@ internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixed
     var failure by remember { mutableStateOf<String?>(null) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }
+    val updates = androidx.compose.runtime.rememberCoroutineScope()
     fun update(role: InputRole?, change: (InputLibrary) -> InputLibrary) {
-        runCatching { updateInputScopes(context, change) }.onSuccess { onChanged(role) }.onFailure { failure = it.inputFailure(context) }
+        updates.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { updateInputScopes(context, change) } }
+                .onSuccess { onChanged(role) }.onFailure { failure = it.inputFailure(context) }
+        }
     }
     var picked by remember(scope) { mutableStateOf(scope.firstOrNull { inputScopeKey(it) in library.games }) }
     val target = if (fixedScope) scope.firstOrNull() else picked

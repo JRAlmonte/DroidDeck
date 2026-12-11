@@ -4305,11 +4305,35 @@
     <string name="emu_files_copy_failed">No se pudo copiar ese archivo.</string>
     <string name="emu_files_too_large">Ese archivo es demasiado grande para ser el necesario.</string>
     <string name="emu_files_wrong_file">Ese no es el archivo necesario. No se copió nada.</string>
+    <string name="emu_files_no_space">No hay espacio suficiente para copiar ese archivo.</string>
+    <string name="emu_files_no_access">DroidDeck no puede leer ese archivo. Activa Acceso a todos los archivos para DroidDeck y vuelve a intentarlo.</string>
+    <string name="emu_files_more">Carpetas</string>
+    <string name="emu_files_from_folder">Copiar desde una carpeta</string>
+    <string name="emu_files_from_folder_hint">Copia cada archivo que falta y que encuentre por su nombre en una carpeta, como un paquete de BIOS descomprimido.</string>
+    <string name="emu_files_choose_folder">Elegir carpeta</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">Archivos copiados: %1$d de %2$d que faltaba.</item>
+        <item quantity="many">Archivos copiados: %1$d de %2$d que faltaban.</item>
+        <item quantity="other">Archivos copiados: %1$d de %2$d que faltaban.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Abrir la carpeta</string>
+    <string name="emu_files_open">Abrir</string>
+    <string name="emu_files_check_again">Volver a comprobar</string>
+    <string name="emu_files_check_again_hint">Busca archivos y juegos que añadiste de otra forma.</string>
+    <string name="emu_files_check">Comprobar</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d juego en %2$s espera un emulador de %3$s. Esto instala uno desde Flathub en el escritorio Linux.</item>
+        <item quantity="many">%1$d juegos en %2$s esperan un emulador de %3$s. Esto instala uno desde Flathub en el escritorio Linux.</item>
+        <item quantity="other">%1$d juegos en %2$s esperan un emulador de %3$s. Esto instala uno desde Flathub en el escritorio Linux.</item>
+    </plurals>
+    <string name="emu_settings_shared">Estos ajustes los comparten todos los emuladores que ejecutan juegos de %1$s.</string>
     <string name="emu_settings_scope">Ajustes de</string>
     <string name="emu_settings_scope_rows">Sistema</string>
     <string name="rom_controls_emulator">En el emulador</string>
     <string name="rom_controls_unset">Sin definir</string>
     <string name="rom_controls_hint">Sin definir deja el ajuste del emulador como está.</string>
+    <string name="rom_controls_put_back">Un valor elegido aquí sustituye el del emulador cada vez que empieza el juego.</string>
+    <string name="rom_controls_own">Propio del emulador</string>
     <string name="rom_controls_ps1_pad">Mando de PlayStation</string>
     <string name="rom_controls_ps1_analog">Analógico (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digital</string>
@@ -4326,6 +4350,7 @@
     <string name="rom_screen_resolution">Resolución</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Mostrar FPS</string>
+    <string name="rom_screen_show_fps_window">Eden lo muestra en una ventana propia, que puede quedar detrás del juego.</string>
     <string name="rom_screen_widescreen">Panorámico</string>
     <string name="rom_screen_wide_hack">Truco panorámico 16:9</string>
     <string name="rom_controls_console_mode">Modo de consola</string>

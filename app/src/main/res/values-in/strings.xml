@@ -4235,11 +4235,31 @@
     <string name="emu_files_copy_failed">Tidak dapat menyalin file itu.</string>
     <string name="emu_files_too_large">File itu terlalu besar untuk file yang dibutuhkan.</string>
     <string name="emu_files_wrong_file">Itu bukan file yang dibutuhkan. Tidak ada yang disalin.</string>
+    <string name="emu_files_no_space">Ruang tidak cukup untuk menyalin file itu.</string>
+    <string name="emu_files_no_access">DroidDeck tidak dapat membaca file itu. Aktifkan Akses semua file untuk DroidDeck, lalu coba lagi.</string>
+    <string name="emu_files_more">Folder</string>
+    <string name="emu_files_from_folder">Salin dari folder</string>
+    <string name="emu_files_from_folder_hint">Menyalin setiap file yang hilang yang ditemukan berdasarkan namanya di satu folder, seperti paket BIOS yang sudah diekstrak.</string>
+    <string name="emu_files_choose_folder">Pilih folder</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="other">%1$d dari %2$d file yang hilang telah disalin.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Buka folder</string>
+    <string name="emu_files_open">Buka</string>
+    <string name="emu_files_check_again">Periksa lagi</string>
+    <string name="emu_files_check_again_hint">Mencari file dan gim yang Anda tambahkan dengan cara lain.</string>
+    <string name="emu_files_check">Periksa</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="other">%1$d gim di %2$s menunggu emulator %3$s. Ini menginstal satu dari Flathub ke desktop Linux.</item>
+    </plurals>
+    <string name="emu_settings_shared">Pengaturan ini dipakai bersama oleh setiap emulator yang memainkan gim %1$s.</string>
     <string name="emu_settings_scope">Pengaturan untuk</string>
     <string name="emu_settings_scope_rows">Sistem</string>
     <string name="rom_controls_emulator">Di emulator</string>
     <string name="rom_controls_unset">Belum diatur</string>
     <string name="rom_controls_hint">Belum diatur membiarkan pengaturan emulator apa adanya.</string>
+    <string name="rom_controls_put_back">Nilai yang dipilih di sini menggantikan nilai emulator setiap kali gim dimulai.</string>
+    <string name="rom_controls_own">Bawaan emulator</string>
     <string name="rom_controls_ps1_pad">Pengontrol PlayStation</string>
     <string name="rom_controls_ps1_analog">Analog (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digital</string>
@@ -4256,6 +4276,7 @@
     <string name="rom_screen_resolution">Resolusi</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Tampilkan FPS</string>
+    <string name="rom_screen_show_fps_window">Eden menampilkannya di jendelanya sendiri, yang bisa berada di belakang gim.</string>
     <string name="rom_screen_widescreen">Layar lebar</string>
     <string name="rom_screen_wide_hack">Hack layar lebar 16:9</string>
     <string name="rom_controls_console_mode">Mode konsol</string>

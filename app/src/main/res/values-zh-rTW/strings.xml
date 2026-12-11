@@ -4233,11 +4233,31 @@
     <string name="emu_files_copy_failed">無法複製該檔案。</string>
     <string name="emu_files_too_large">該檔案太大，不可能是所需的檔案。</string>
     <string name="emu_files_wrong_file">這不是所需的檔案。未複製任何內容。</string>
+    <string name="emu_files_no_space">空間不足，無法複製該檔案。</string>
+    <string name="emu_files_no_access">DroidDeck 無法讀取該檔案。請為 DroidDeck 開啟「所有檔案存取權」，然後重試。</string>
+    <string name="emu_files_more">資料夾</string>
+    <string name="emu_files_from_folder">從資料夾複製</string>
+    <string name="emu_files_from_folder_hint">在一個資料夾中按名稱尋找並複製每個缺少的檔案，例如解壓縮後的 BIOS 套件。</string>
+    <string name="emu_files_choose_folder">選擇資料夾</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="other">已複製 %2$d 個缺少檔案中的 %1$d 個。</item>
+    </plurals>
+    <string name="emu_files_open_folder">開啟資料夾</string>
+    <string name="emu_files_open">開啟</string>
+    <string name="emu_files_check_again">重新檢查</string>
+    <string name="emu_files_check_again_hint">尋找你以其他方式加入的檔案和遊戲。</string>
+    <string name="emu_files_check">檢查</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="other">%2$s 中有 %1$d 個遊戲正在等待 %3$s 模擬器。此操作會從 Flathub 安裝一個到 Linux 桌面。</item>
+    </plurals>
+    <string name="emu_settings_shared">這些設定由所有執行 %1$s 遊戲的模擬器共用。</string>
     <string name="emu_settings_scope">設定對象</string>
     <string name="emu_settings_scope_rows">系統</string>
     <string name="rom_controls_emulator">模擬器內</string>
     <string name="rom_controls_unset">未設定</string>
     <string name="rom_controls_hint">「未設定」會保留模擬器本身的設定。</string>
+    <string name="rom_controls_put_back">在此選擇的值會在每次遊戲啟動時取代模擬器本身的值。</string>
+    <string name="rom_controls_own">模擬器本身設定</string>
     <string name="rom_controls_ps1_pad">PlayStation 控制器</string>
     <string name="rom_controls_ps1_analog">類比（DualShock）</string>
     <string name="rom_controls_ps1_digital">數位</string>
@@ -4254,6 +4274,7 @@
     <string name="rom_screen_resolution">解析度</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">顯示 FPS</string>
+    <string name="rom_screen_show_fps_window">Eden 會在獨立視窗中顯示，該視窗可能位於遊戲後面。</string>
     <string name="rom_screen_widescreen">寬螢幕</string>
     <string name="rom_screen_wide_hack">16:9 寬螢幕修改</string>
     <string name="rom_controls_console_mode">主機模式</string>

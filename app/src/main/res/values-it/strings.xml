@@ -4304,11 +4304,33 @@
     <string name="emu_files_copy_failed">Impossibile copiare il file.</string>
     <string name="emu_files_too_large">Il file è troppo grande per essere quello richiesto.</string>
     <string name="emu_files_wrong_file">Non è il file richiesto. Non è stato copiato nulla.</string>
+    <string name="emu_files_no_space">Non c\'è abbastanza spazio per copiare quel file.</string>
+    <string name="emu_files_no_access">DroidDeck non può leggere quel file. Attiva Accesso a tutti i file per DroidDeck, poi riprova.</string>
+    <string name="emu_files_more">Cartelle</string>
+    <string name="emu_files_from_folder">Copia da una cartella</string>
+    <string name="emu_files_from_folder_hint">Copia ogni file mancante trovato per nome in una cartella, ad esempio un pacchetto BIOS estratto.</string>
+    <string name="emu_files_choose_folder">Scegli cartella</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">Copiati %1$d di %2$d file mancante.</item>
+        <item quantity="other">Copiati %1$d di %2$d file mancanti.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Apri la cartella</string>
+    <string name="emu_files_open">Apri</string>
+    <string name="emu_files_check_again">Controlla di nuovo</string>
+    <string name="emu_files_check_again_hint">Cerca file e giochi aggiunti in altro modo.</string>
+    <string name="emu_files_check">Controlla</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d gioco in %2$s attende un emulatore %3$s. Questo ne installa uno da Flathub nel desktop Linux.</item>
+        <item quantity="other">%1$d giochi in %2$s attendono un emulatore %3$s. Questo ne installa uno da Flathub nel desktop Linux.</item>
+    </plurals>
+    <string name="emu_settings_shared">Queste impostazioni sono condivise da tutti gli emulatori che avviano giochi %1$s.</string>
     <string name="emu_settings_scope">Impostazioni per</string>
     <string name="emu_settings_scope_rows">Sistema</string>
     <string name="rom_controls_emulator">Nell\'emulatore</string>
     <string name="rom_controls_unset">Non impostato</string>
     <string name="rom_controls_hint">Non impostato lascia invariata l\'impostazione dell\'emulatore.</string>
+    <string name="rom_controls_put_back">Un valore scelto qui sostituisce quello dell\'emulatore ogni volta che il gioco si avvia.</string>
+    <string name="rom_controls_own">Dell\'emulatore</string>
     <string name="rom_controls_ps1_pad">Controller PlayStation</string>
     <string name="rom_controls_ps1_analog">Analogico (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digitale</string>
@@ -4325,6 +4347,7 @@
     <string name="rom_screen_resolution">Risoluzione</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Mostra FPS</string>
+    <string name="rom_screen_show_fps_window">Eden lo mostra in una finestra a sé, che può restare dietro al gioco.</string>
     <string name="rom_screen_widescreen">Widescreen</string>
     <string name="rom_screen_wide_hack">Hack widescreen 16:9</string>
     <string name="rom_controls_console_mode">Modalità console</string>

@@ -3778,9 +3778,12 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                     handleGameLink(all)
                 }
             }
-            if (!OfflineMode.enabled(this) && CoverArt.fetchMissing(this, emus.flatMap { it.games })) {
-                val refreshed = scanEmulators()
-                ui.post { if (emulatorGeneration == emulatorScanGeneration) emulatorList = refreshed else rescanEmulators() }
+            if (!OfflineMode.enabled(this)) {
+                val showCovers = { last: Boolean ->
+                    val refreshed = scanEmulators()
+                    ui.post { if (emulatorGeneration == emulatorScanGeneration) emulatorList = refreshed else if (last) rescanEmulators() }
+                }
+                if (CoverArt.fetchMissing(this, emus.flatMap { it.games }) { showCovers(false) }) showCovers(true)
             }
         }, "library").start()
     }

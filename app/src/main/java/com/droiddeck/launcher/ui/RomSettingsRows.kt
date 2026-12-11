@@ -64,7 +64,10 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private fun emulatorOf(e: Library.Emulator) = e.catalog ?: e.id
+// Eden's forks keep its files and its other settings but have no frame-rate overlay.
+private fun emulatorOf(e: Library.Emulator) =
+    if (e.catalog == "eden" && Regex(com.droiddeck.launcher.frontend.EmulatorCatalog.EDEN_FORKS).containsMatchIn("${e.appKey} ${e.name}".lowercase())) RomPrefs.EDEN_FORK
+    else e.catalog ?: e.id
 
 @Composable
 internal fun EmulatorSettingsGroup(e: Library.Emulator, a: FrontEndActions) {
@@ -77,6 +80,7 @@ internal fun EmulatorSettingsGroup(e: Library.Emulator, a: FrontEndActions) {
             ChoiceRow(host, "emu-settings-scope-${e.id}", stringResource(R.string.emu_settings_scope_rows), null, scopes, scope) { scope = it }
         }
         RomSettingsRows(host, emulatorOf(e), listOf(scope), a)
+        Note(stringResource(R.string.emu_settings_shared, scopes.first { it.first == scope }.second))
     }
 }
 
@@ -117,22 +121,25 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
         SettingsGroup(stringResource(if (screen) R.string.rom_controls_screen else R.string.rom_controls_emulator)) {
             if (screen) RomPicturePositionRow(host, chain, chain.first(), chain)
             for (setting in settings.filter { it.hasChooser }) {
-                val chosen = remember(saved, key, setting) { RomPrefs.get(context, setting, key).orEmpty() }
+                val chosen = remember(saved, key, setting) { RomPrefs.get(context, setting, key)?.let { RomPrefs.applied(setting, emulator, chain, it) }.orEmpty() }
                 val parent = remember(saved, inherited, setting, LocalConfiguration.current.smallestScreenWidthDp) {
-                    RomPrefs.resolve(context, setting, inherited) ?: RomPrefs.unchosen(context, setting, chain)
+                    (RomPrefs.resolve(context, setting, inherited) ?: RomPrefs.unchosen(context, setting, chain))?.let { RomPrefs.applied(setting, emulator, chain, it) }
                 }
                 val arranged = remember(saved, chain) { chain.any { ScreenRects.parse(RomPrefs.get(context, Setting.N3DS_SCREENS, it)) != null } }
-                val labels = setting.values.associateWith { valueText(setting, it) }
+                val own = stringResource(R.string.rom_controls_own)
+                val labels = setting.values.associateWith { valueText(setting, it) } + (RomPrefs.OWN to own)
                 val unset = "" to (parent?.let { stringResource(R.string.input_quick_inherit, labels[it] ?: it) } ?: stringResource(R.string.rom_controls_unset))
-                val options = listOf(unset) + RomPrefs.values(setting, emulator, chain).filter { it != ScreenRects.LAYOUT || setting != Setting.N3DS_LAYOUT || arranged }
+                val options = listOf(unset) + listOfNotNull((RomPrefs.OWN to own).takeIf { parent != null && parent != RomPrefs.OWN || chosen == RomPrefs.OWN }) +
+                    RomPrefs.values(setting, emulator, chain).filter { it != ScreenRects.LAYOUT || setting != Setting.N3DS_LAYOUT || arranged }
                     .map { it to labels.getValue(it) }
-                ChoiceRow(host, "rom-${setting.key}-$key", stringResource(settingLabel(setting)), null, options, chosen) { value ->
+                val note = if (setting == Setting.SHOW_FPS && emulator == "eden") stringResource(R.string.rom_screen_show_fps_window) else null
+                ChoiceRow(host, "rom-${setting.key}-$key", stringResource(settingLabel(setting)), note, options, chosen) { value ->
                     RomPrefs.set(context, setting, key, value.ifEmpty { null })
                     saved++
                 }
             }
             if (Setting.N3DS_SCREENS in settings) RomScreenArrangeRow(chain) { saved++ }
-            if (settings.isNotEmpty()) Text(stringResource(R.string.rom_controls_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (settings.isNotEmpty()) Text(stringResource(R.string.rom_controls_hint) + " " + stringResource(R.string.rom_controls_put_back), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
         }
     }

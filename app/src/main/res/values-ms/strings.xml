@@ -4235,11 +4235,31 @@
     <string name="emu_files_copy_failed">Fail itu tidak dapat disalin.</string>
     <string name="emu_files_too_large">Fail itu terlalu besar untuk menjadi fail yang diperlukan.</string>
     <string name="emu_files_wrong_file">Itu bukan fail yang diperlukan. Tiada apa-apa disalin.</string>
+    <string name="emu_files_no_space">Tiada ruang yang cukup untuk menyalin fail itu.</string>
+    <string name="emu_files_no_access">DroidDeck tidak dapat membaca fail itu. Hidupkan Akses semua fail untuk DroidDeck, kemudian cuba lagi.</string>
+    <string name="emu_files_more">Folder</string>
+    <string name="emu_files_from_folder">Salin daripada folder</string>
+    <string name="emu_files_from_folder_hint">Menyalin setiap fail yang hilang yang ditemui mengikut namanya dalam satu folder, seperti pek BIOS yang telah dinyahmampat.</string>
+    <string name="emu_files_choose_folder">Pilih folder</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="other">%1$d daripada %2$d fail yang hilang telah disalin.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Buka folder</string>
+    <string name="emu_files_open">Buka</string>
+    <string name="emu_files_check_again">Semak semula</string>
+    <string name="emu_files_check_again_hint">Mencari fail dan permainan yang anda tambah dengan cara lain.</string>
+    <string name="emu_files_check">Semak</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="other">%1$d permainan dalam %2$s sedang menunggu emulator %3$s. Ini memasang satu daripada Flathub ke dalam desktop Linux.</item>
+    </plurals>
+    <string name="emu_settings_shared">Tetapan ini dikongsi oleh setiap emulator yang memainkan permainan %1$s.</string>
     <string name="emu_settings_scope">Tetapan untuk</string>
     <string name="emu_settings_scope_rows">Sistem</string>
     <string name="rom_controls_emulator">Dalam emulator</string>
     <string name="rom_controls_unset">Tidak ditetapkan</string>
     <string name="rom_controls_hint">Tidak ditetapkan mengekalkan tetapan emulator itu sendiri.</string>
+    <string name="rom_controls_put_back">Nilai yang dipilih di sini menggantikan nilai emulator itu sendiri setiap kali permainan bermula.</string>
+    <string name="rom_controls_own">Milik emulator</string>
     <string name="rom_controls_ps1_pad">Pengawal PlayStation</string>
     <string name="rom_controls_ps1_analog">Analog (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digital</string>
@@ -4256,6 +4276,7 @@
     <string name="rom_screen_resolution">Resolusi</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Tunjukkan FPS</string>
+    <string name="rom_screen_show_fps_window">Eden menunjukkannya dalam tetingkapnya sendiri, yang boleh berada di belakang permainan.</string>
     <string name="rom_screen_widescreen">Skrin lebar</string>
     <string name="rom_screen_wide_hack">Hack skrin lebar 16:9</string>
     <string name="rom_controls_console_mode">Mod konsol</string>

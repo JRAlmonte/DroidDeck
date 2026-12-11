@@ -4265,11 +4265,33 @@
     <string name="emu_files_copy_failed">Dat bestand kon niet worden gekopieerd.</string>
     <string name="emu_files_too_large">Dat bestand is te groot om het benodigde bestand te zijn.</string>
     <string name="emu_files_wrong_file">Dat is niet het benodigde bestand. Er is niets gekopieerd.</string>
+    <string name="emu_files_no_space">Er is niet genoeg ruimte om dat bestand te kopiëren.</string>
+    <string name="emu_files_no_access">DroidDeck kan dat bestand niet lezen. Zet Toegang tot alle bestanden aan voor DroidDeck en probeer het opnieuw.</string>
+    <string name="emu_files_more">Mappen</string>
+    <string name="emu_files_from_folder">Kopiëren uit een map</string>
+    <string name="emu_files_from_folder_hint">Kopieert elk ontbrekend bestand dat op naam in één map wordt gevonden, zoals een uitgepakt BIOS-pakket.</string>
+    <string name="emu_files_choose_folder">Map kiezen</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">%1$d van %2$d ontbrekend bestand gekopieerd.</item>
+        <item quantity="other">%1$d van %2$d ontbrekende bestanden gekopieerd.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Map openen</string>
+    <string name="emu_files_open">Openen</string>
+    <string name="emu_files_check_again">Opnieuw controleren</string>
+    <string name="emu_files_check_again_hint">Zoekt naar bestanden en games die je op een andere manier hebt toegevoegd.</string>
+    <string name="emu_files_check">Controleren</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d game in %2$s wacht op een %3$s-emulator. Dit installeert er een vanaf Flathub in de Linux-desktop.</item>
+        <item quantity="other">%1$d games in %2$s wachten op een %3$s-emulator. Dit installeert er een vanaf Flathub in de Linux-desktop.</item>
+    </plurals>
+    <string name="emu_settings_shared">Deze instellingen worden gedeeld door elke emulator die %1$s-games speelt.</string>
     <string name="emu_settings_scope">Instellingen voor</string>
     <string name="emu_settings_scope_rows">Systeem</string>
     <string name="rom_controls_emulator">In de emulator</string>
     <string name="rom_controls_unset">Niet ingesteld</string>
     <string name="rom_controls_hint">Niet ingesteld laat de eigen instelling van de emulator ongemoeid.</string>
+    <string name="rom_controls_put_back">Een hier gekozen waarde vervangt die van de emulator telkens als de game start.</string>
+    <string name="rom_controls_own">Van de emulator</string>
     <string name="rom_controls_ps1_pad">PlayStation-controller</string>
     <string name="rom_controls_ps1_analog">Analoog (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digitaal</string>
@@ -4286,6 +4308,7 @@
     <string name="rom_screen_resolution">Resolutie</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">FPS tonen</string>
+    <string name="rom_screen_show_fps_window">Eden toont ze in een eigen venster, dat achter de game kan staan.</string>
     <string name="rom_screen_widescreen">Breedbeeld</string>
     <string name="rom_screen_wide_hack">16:9-breedbeeldhack</string>
     <string name="rom_controls_console_mode">Consolemodus</string>

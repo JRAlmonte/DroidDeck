@@ -4265,11 +4265,33 @@
     <string name="emu_files_copy_failed">A fájlt nem sikerült átmásolni.</string>
     <string name="emu_files_too_large">A fájl túl nagy ahhoz, hogy a szükséges fájl legyen.</string>
     <string name="emu_files_wrong_file">Ez nem a szükséges fájl. Semmi sem lett átmásolva.</string>
+    <string name="emu_files_no_space">Nincs elég hely a fájl másolásához.</string>
+    <string name="emu_files_no_access">A DroidDeck nem tudja olvasni ezt a fájlt. Kapcsolja be a DroidDecknél az Összes fájlhoz való hozzáférést, majd próbálja újra.</string>
+    <string name="emu_files_more">Mappák</string>
+    <string name="emu_files_from_folder">Másolás mappából</string>
+    <string name="emu_files_from_folder_hint">Minden hiányzó fájlt átmásol, amelyet a neve alapján egy mappában talál, például egy kicsomagolt BIOS-csomagban.</string>
+    <string name="emu_files_choose_folder">Mappa kiválasztása</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">%1$d / %2$d hiányzó fájl átmásolva.</item>
+        <item quantity="other">%1$d / %2$d hiányzó fájl átmásolva.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Mappa megnyitása</string>
+    <string name="emu_files_open">Megnyitás</string>
+    <string name="emu_files_check_again">Újraellenőrzés</string>
+    <string name="emu_files_check_again_hint">Megkeresi a más módon hozzáadott fájlokat és játékokat.</string>
+    <string name="emu_files_check">Ellenőrzés</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">A(z) %2$s mappában %1$d játék vár egy %3$s emulátorra. Ez telepít egyet a Flathubról a Linux asztalra.</item>
+        <item quantity="other">A(z) %2$s mappában %1$d játék vár egy %3$s emulátorra. Ez telepít egyet a Flathubról a Linux asztalra.</item>
+    </plurals>
+    <string name="emu_settings_shared">Ezeken a beállításokon minden olyan emulátor osztozik, amely %1$s játékokat futtat.</string>
     <string name="emu_settings_scope">Beállítások ehhez</string>
     <string name="emu_settings_scope_rows">Rendszer</string>
     <string name="rom_controls_emulator">Az emulátorban</string>
     <string name="rom_controls_unset">Nincs beállítva</string>
     <string name="rom_controls_hint">A Nincs beállítva érintetlenül hagyja az emulátor saját beállítását.</string>
+    <string name="rom_controls_put_back">Az itt választott érték a játék minden indításakor felülírja az emulátor saját értékét.</string>
+    <string name="rom_controls_own">Az emulátor saját</string>
     <string name="rom_controls_ps1_pad">PlayStation kontroller</string>
     <string name="rom_controls_ps1_analog">Analóg (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digitális</string>
@@ -4286,6 +4308,7 @@
     <string name="rom_screen_resolution">Felbontás</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">FPS megjelenítése</string>
+    <string name="rom_screen_show_fps_window">Az Eden saját ablakban jeleníti meg, amely a játék mögé kerülhet.</string>
     <string name="rom_screen_widescreen">Szélesvászon</string>
     <string name="rom_screen_wide_hack">16:9 szélesvásznú hack</string>
     <string name="rom_controls_console_mode">Konzolmód</string>

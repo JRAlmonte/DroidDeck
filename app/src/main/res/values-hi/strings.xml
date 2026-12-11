@@ -4265,11 +4265,33 @@
     <string name="emu_files_copy_failed">वह फ़ाइल कॉपी नहीं हो सकी।</string>
     <string name="emu_files_too_large">वह फ़ाइल इतनी बड़ी है कि ज़रूरी फ़ाइल नहीं हो सकती।</string>
     <string name="emu_files_wrong_file">यह वह फ़ाइल नहीं है जो चाहिए। कुछ भी कॉपी नहीं हुआ।</string>
+    <string name="emu_files_no_space">वह फ़ाइल कॉपी करने के लिए पर्याप्त जगह नहीं है।</string>
+    <string name="emu_files_no_access">DroidDeck वह फ़ाइल नहीं पढ़ पा रहा है। DroidDeck के लिए सभी फ़ाइलों का ऐक्सेस चालू करें, फिर दोबारा कोशिश करें।</string>
+    <string name="emu_files_more">फ़ोल्डर</string>
+    <string name="emu_files_from_folder">किसी फ़ोल्डर से कॉपी करें</string>
+    <string name="emu_files_from_folder_hint">एक फ़ोल्डर में नाम से मिली हर गायब फ़ाइल कॉपी करता है, जैसे अनपैक किया गया BIOS पैक।</string>
+    <string name="emu_files_choose_folder">फ़ोल्डर चुनें</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">%2$d गायब फ़ाइल में से %1$d कॉपी हुई।</item>
+        <item quantity="other">%2$d गायब फ़ाइलों में से %1$d कॉपी हुईं।</item>
+    </plurals>
+    <string name="emu_files_open_folder">फ़ोल्डर खोलें</string>
+    <string name="emu_files_open">खोलें</string>
+    <string name="emu_files_check_again">फिर से जाँचें</string>
+    <string name="emu_files_check_again_hint">किसी और तरीके से जोड़ी गई फ़ाइलें और गेम ढूँढता है।</string>
+    <string name="emu_files_check">जाँचें</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%2$s में %1$d गेम %3$s एमुलेटर का इंतज़ार कर रहा है। यह Flathub से Linux डेस्कटॉप में एक एमुलेटर इंस्टॉल करता है।</item>
+        <item quantity="other">%2$s में %1$d गेम %3$s एमुलेटर का इंतज़ार कर रहे हैं। यह Flathub से Linux डेस्कटॉप में एक एमुलेटर इंस्टॉल करता है।</item>
+    </plurals>
+    <string name="emu_settings_shared">ये सेटिंग %1$s गेम चलाने वाले हर एमुलेटर में साझा हैं।</string>
     <string name="emu_settings_scope">इसकी सेटिंग</string>
     <string name="emu_settings_scope_rows">सिस्टम</string>
     <string name="rom_controls_emulator">एमुलेटर में</string>
     <string name="rom_controls_unset">सेट नहीं</string>
     <string name="rom_controls_hint">सेट नहीं होने पर एमुलेटर की अपनी सेटिंग जस की तस रहती है।</string>
+    <string name="rom_controls_put_back">यहाँ चुनी गई वैल्यू हर बार गेम शुरू होने पर एमुलेटर की अपनी वैल्यू की जगह ले लेती है।</string>
+    <string name="rom_controls_own">एमुलेटर की अपनी</string>
     <string name="rom_controls_ps1_pad">PlayStation कंट्रोलर</string>
     <string name="rom_controls_ps1_analog">एनालॉग (DualShock)</string>
     <string name="rom_controls_ps1_digital">डिजिटल</string>
@@ -4286,6 +4308,7 @@
     <string name="rom_screen_resolution">रिज़ॉल्यूशन</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">FPS दिखाएँ</string>
+    <string name="rom_screen_show_fps_window">Eden इसे अपनी अलग विंडो में दिखाता है, जो गेम के पीछे हो सकती है।</string>
     <string name="rom_screen_widescreen">वाइडस्क्रीन</string>
     <string name="rom_screen_wide_hack">16:9 वाइडस्क्रीन हैक</string>
     <string name="rom_controls_console_mode">कंसोल मोड</string>

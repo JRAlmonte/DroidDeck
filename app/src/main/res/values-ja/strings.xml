@@ -4235,11 +4235,31 @@
     <string name="emu_files_copy_failed">ファイルをコピーできませんでした。</string>
     <string name="emu_files_too_large">このファイルは大きすぎるため、必要なファイルではありません。</string>
     <string name="emu_files_wrong_file">必要なファイルではありません。何もコピーされませんでした。</string>
+    <string name="emu_files_no_space">このファイルをコピーするための空き容量が足りません。</string>
+    <string name="emu_files_no_access">DroidDeckはこのファイルを読み取れません。DroidDeckの「全ファイルへのアクセス」をオンにしてから、もう一度お試しください。</string>
+    <string name="emu_files_more">フォルダ</string>
+    <string name="emu_files_from_folder">フォルダからコピー</string>
+    <string name="emu_files_from_folder_hint">1つのフォルダ内で名前から見つかった不足ファイルをすべてコピーします（展開済みのBIOSパックなど）。</string>
+    <string name="emu_files_choose_folder">フォルダを選択</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="other">不足している%2$d個のファイルのうち%1$d個をコピーしました。</item>
+    </plurals>
+    <string name="emu_files_open_folder">フォルダを開く</string>
+    <string name="emu_files_open">開く</string>
+    <string name="emu_files_check_again">再チェック</string>
+    <string name="emu_files_check_again_hint">ほかの方法で追加したファイルやゲームを探します。</string>
+    <string name="emu_files_check">チェック</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="other">%2$sにある%1$d本のゲームが%3$sエミュレーターを待っています。FlathubからLinuxデスクトップにエミュレーターをインストールします。</item>
+    </plurals>
+    <string name="emu_settings_shared">これらの設定は、%1$sゲームをプレイするすべてのエミュレーターで共通です。</string>
     <string name="emu_settings_scope">設定の対象</string>
     <string name="emu_settings_scope_rows">システム</string>
     <string name="rom_controls_emulator">エミュレーター内</string>
     <string name="rom_controls_unset">未設定</string>
     <string name="rom_controls_hint">未設定の場合、エミュレーター自体の設定をそのまま使用します。</string>
+    <string name="rom_controls_put_back">ここで選んだ値は、ゲームを起動するたびにエミュレーター自体の値を置き換えます。</string>
+    <string name="rom_controls_own">エミュレーター自体の設定</string>
     <string name="rom_controls_ps1_pad">PlayStationコントローラー</string>
     <string name="rom_controls_ps1_analog">アナログ（DualShock）</string>
     <string name="rom_controls_ps1_digital">デジタル</string>
@@ -4256,6 +4276,7 @@
     <string name="rom_screen_resolution">解像度</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">FPSを表示</string>
+    <string name="rom_screen_show_fps_window">Edenでは別ウィンドウに表示されるため、ゲームの後ろに隠れることがあります。</string>
     <string name="rom_screen_widescreen">ワイド画面</string>
     <string name="rom_screen_wide_hack">16:9ワイド画面ハック</string>
     <string name="rom_controls_console_mode">本体モード</string>

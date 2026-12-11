@@ -4265,11 +4265,33 @@
     <string name="emu_files_copy_failed">Filen kunne ikke kopieres.</string>
     <string name="emu_files_too_large">Den fil er for stor til at være den, der skal bruges.</string>
     <string name="emu_files_wrong_file">Det er ikke den fil, der skal bruges. Intet blev kopieret.</string>
+    <string name="emu_files_no_space">Der er ikke plads nok til at kopiere den fil.</string>
+    <string name="emu_files_no_access">DroidDeck kan ikke læse den fil. Slå Adgang til alle filer til for DroidDeck, og prøv igen.</string>
+    <string name="emu_files_more">Mapper</string>
+    <string name="emu_files_from_folder">Kopiér fra en mappe</string>
+    <string name="emu_files_from_folder_hint">Kopierer hver manglende fil, der findes ud fra sit navn i én mappe, f.eks. en udpakket BIOS-pakke.</string>
+    <string name="emu_files_choose_folder">Vælg mappe</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="one">Kopierede %1$d af %2$d manglende fil.</item>
+        <item quantity="other">Kopierede %1$d af %2$d manglende filer.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Åbn mappen</string>
+    <string name="emu_files_open">Åbn</string>
+    <string name="emu_files_check_again">Tjek igen</string>
+    <string name="emu_files_check_again_hint">Leder efter filer og spil, du har tilføjet på en anden måde.</string>
+    <string name="emu_files_check">Tjek</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="one">%1$d spil i %2$s venter på en %3$s-emulator. Dette installerer en fra Flathub i Linux-skrivebordet.</item>
+        <item quantity="other">%1$d spil i %2$s venter på en %3$s-emulator. Dette installerer en fra Flathub i Linux-skrivebordet.</item>
+    </plurals>
+    <string name="emu_settings_shared">Disse indstillinger deles af alle emulatorer, der spiller %1$s-spil.</string>
     <string name="emu_settings_scope">Indstillinger for</string>
     <string name="emu_settings_scope_rows">System</string>
     <string name="rom_controls_emulator">I emulatoren</string>
     <string name="rom_controls_unset">Ikke angivet</string>
     <string name="rom_controls_hint">Ikke angivet lader emulatorens egen indstilling være, som den er.</string>
+    <string name="rom_controls_put_back">En værdi, der vælges her, erstatter emulatorens egen, hver gang spillet starter.</string>
+    <string name="rom_controls_own">Emulatorens egen</string>
     <string name="rom_controls_ps1_pad">PlayStation-controller</string>
     <string name="rom_controls_ps1_analog">Analog (DualShock)</string>
     <string name="rom_controls_ps1_digital">Digital</string>
@@ -4286,6 +4308,7 @@
     <string name="rom_screen_resolution">Opløsning</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Vis FPS</string>
+    <string name="rom_screen_show_fps_window">Eden viser den i sit eget vindue, som kan ligge bag spillet.</string>
     <string name="rom_screen_widescreen">Widescreen</string>
     <string name="rom_screen_wide_hack">16:9-widescreen-hack</string>
     <string name="rom_controls_console_mode">Konsoltilstand</string>

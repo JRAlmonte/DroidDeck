@@ -81,7 +81,32 @@ class RomPrefsTest {
         assertTrue(RomPrefs.values(resolution, "retroarch", listOf("system:snes")).isEmpty())
         assertTrue(resolution !in RomPrefs.settings("retroarch", listOf("system:snes")))
         assertEquals(listOf("1", "2", "4"), RomPrefs.values(resolution, "simple64", listOf("system:n64")))
-        assertEquals(listOf("1", "2", "3", "4"), RomPrefs.values(resolution, "rmg", listOf("system:n64")))
+        assertTrue(RomPrefs.values(resolution, "rmg", listOf("system:n64")).isEmpty())
+    }
+
+    @Test fun aSharedSystemStepRetroArchLacksShowsAsTheStepBelowIt() {
+        val resolution = RomPrefs.Setting.RESOLUTION
+        assertEquals("2", RomPrefs.applied(resolution, "retroarch", listOf("system:ps1"), "3"))
+        assertEquals("4", RomPrefs.applied(resolution, "retroarch", listOf("system:ps1"), "4"))
+        assertEquals("3", RomPrefs.applied(resolution, "duckstation", listOf("system:ps1"), "3"))
+        assertEquals(RomPrefs.OWN, RomPrefs.applied(resolution, "retroarch", listOf("system:ps1"), RomPrefs.OWN))
+    }
+
+    @Test fun aGameLeftToTheEmulatorsOwnSettingSendsNothingAndHidesItsSystemsValue() {
+        val saved = mapOf("resolution.system:ps1" to "2", "resolution.rom:psx/Doom.chd" to RomPrefs.OWN, "widescreen.rom:psx/Doom.chd" to RomPrefs.OWN,
+            "widescreen.system:ps1" to "true")
+        assertEquals(emptyList<String>(), RomPrefs.env(saved::get, keys))
+        assertEquals(listOf("DROIDDECK_RESOLUTION=2", "DROIDDECK_WIDESCREEN=true"), RomPrefs.env(saved::get, listOf("rom:psx/Quake.chd", "system:ps1")))
+        RomPrefs.set(app, RomPrefs.Setting.WIDESCREEN, "system:ps1", "true")
+        RomPrefs.set(app, RomPrefs.Setting.WIDESCREEN, "rom:psx/Doom.chd", RomPrefs.OWN)
+        assertFalse(RomPrefs.wide(app, keys, "/usr/bin/retroarch", emptyList()))
+    }
+
+    @Test fun anAppImageEmulatorAddedAsAnAppGetsAWideOutputToo() {
+        val n64 = listOf("rom:n64/Mario.z64", "system:n64")
+        RomPrefs.set(app, RomPrefs.Setting.WIDESCREEN, "system:n64", "true")
+        assertTrue(RomPrefs.wide(app, n64, "/root/Applications/RMG-Portable.AppImage", listOf("--nogui", "-q", "/root/ROMs/n64/Mario.z64")))
+        assertFalse(RomPrefs.wide(app, n64, "/root/Applications/Tool.AppImage", listOf("/root/ROMs/n64/RMG Mario.z64")))
     }
 
     @Test fun aGamesResolutionReachesItsEmulatorAndItsSystemsIsTheFallback() {

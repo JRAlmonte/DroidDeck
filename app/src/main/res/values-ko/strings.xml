@@ -4235,11 +4235,31 @@
     <string name="emu_files_copy_failed">파일을 복사하지 못했습니다.</string>
     <string name="emu_files_too_large">파일이 너무 커서 필요한 파일이 아닙니다.</string>
     <string name="emu_files_wrong_file">필요한 파일이 아닙니다. 아무것도 복사되지 않았습니다.</string>
+    <string name="emu_files_no_space">이 파일을 복사할 공간이 부족합니다.</string>
+    <string name="emu_files_no_access">DroidDeck이 이 파일을 읽을 수 없습니다. DroidDeck의 모든 파일 액세스를 켠 다음 다시 시도하세요.</string>
+    <string name="emu_files_more">폴더</string>
+    <string name="emu_files_from_folder">폴더에서 복사</string>
+    <string name="emu_files_from_folder_hint">압축을 푼 BIOS 팩처럼 한 폴더에서 이름으로 찾은 누락 파일을 모두 복사합니다.</string>
+    <string name="emu_files_choose_folder">폴더 선택</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="other">누락된 파일 %2$d개 중 %1$d개를 복사했습니다.</item>
+    </plurals>
+    <string name="emu_files_open_folder">폴더 열기</string>
+    <string name="emu_files_open">열기</string>
+    <string name="emu_files_check_again">다시 확인</string>
+    <string name="emu_files_check_again_hint">다른 방법으로 추가한 파일과 게임을 찾습니다.</string>
+    <string name="emu_files_check">확인</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="other">%2$s의 게임 %1$d개가 %3$s 에뮬레이터를 기다리고 있습니다. Flathub에서 Linux 데스크톱에 에뮬레이터를 설치합니다.</item>
+    </plurals>
+    <string name="emu_settings_shared">이 설정은 %1$s 게임을 플레이하는 모든 에뮬레이터에 공통으로 적용됩니다.</string>
     <string name="emu_settings_scope">설정 대상</string>
     <string name="emu_settings_scope_rows">시스템</string>
     <string name="rom_controls_emulator">에뮬레이터 내</string>
     <string name="rom_controls_unset">설정 안 함</string>
     <string name="rom_controls_hint">설정 안 함은 에뮬레이터 자체 설정을 그대로 둡니다.</string>
+    <string name="rom_controls_put_back">여기서 고른 값이 게임을 시작할 때마다 에뮬레이터 자체 값을 대체합니다.</string>
+    <string name="rom_controls_own">에뮬레이터 자체 설정</string>
     <string name="rom_controls_ps1_pad">PlayStation 컨트롤러</string>
     <string name="rom_controls_ps1_analog">아날로그(DualShock)</string>
     <string name="rom_controls_ps1_digital">디지털</string>
@@ -4256,6 +4276,7 @@
     <string name="rom_screen_resolution">해상도</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">FPS 표시</string>
+    <string name="rom_screen_show_fps_window">Eden은 이를 별도 창에 표시하며, 이 창이 게임 뒤에 있을 수 있습니다.</string>
     <string name="rom_screen_widescreen">와이드스크린</string>
     <string name="rom_screen_wide_hack">16:9 와이드스크린 핵</string>
     <string name="rom_controls_console_mode">콘솔 모드</string>

@@ -4235,11 +4235,31 @@
     <string name="emu_files_copy_failed">Không thể sao chép tệp đó.</string>
     <string name="emu_files_too_large">Tệp đó quá lớn, không thể là tệp cần dùng.</string>
     <string name="emu_files_wrong_file">Đó không phải tệp cần dùng. Chưa sao chép gì.</string>
+    <string name="emu_files_no_space">Không đủ dung lượng để sao chép tệp đó.</string>
+    <string name="emu_files_no_access">DroidDeck không đọc được tệp đó. Hãy bật Quyền truy cập mọi tệp cho DroidDeck rồi thử lại.</string>
+    <string name="emu_files_more">Thư mục</string>
+    <string name="emu_files_from_folder">Sao chép từ thư mục</string>
+    <string name="emu_files_from_folder_hint">Sao chép từng tệp còn thiếu tìm thấy theo tên trong một thư mục, chẳng hạn gói BIOS đã giải nén.</string>
+    <string name="emu_files_choose_folder">Chọn thư mục</string>
+    <plurals name="emu_files_copied_from_folder">
+        <item quantity="other">Đã sao chép %1$d trên %2$d tệp còn thiếu.</item>
+    </plurals>
+    <string name="emu_files_open_folder">Mở thư mục</string>
+    <string name="emu_files_open">Mở</string>
+    <string name="emu_files_check_again">Kiểm tra lại</string>
+    <string name="emu_files_check_again_hint">Tìm các tệp và game bạn đã thêm bằng cách khác.</string>
+    <string name="emu_files_check">Kiểm tra</string>
+    <plurals name="emu_store_waiting">
+        <item quantity="other">%1$d game trong %2$s đang chờ trình giả lập %3$s. Thao tác này cài một trình giả lập từ Flathub vào desktop Linux.</item>
+    </plurals>
+    <string name="emu_settings_shared">Các cài đặt này dùng chung cho mọi trình giả lập chơi game %1$s.</string>
     <string name="emu_settings_scope">Cài đặt cho</string>
     <string name="emu_settings_scope_rows">Hệ máy</string>
     <string name="rom_controls_emulator">Trong trình giả lập</string>
     <string name="rom_controls_unset">Chưa đặt</string>
     <string name="rom_controls_hint">Chưa đặt sẽ giữ nguyên cài đặt riêng của trình giả lập.</string>
+    <string name="rom_controls_put_back">Giá trị chọn ở đây sẽ thay giá trị riêng của trình giả lập mỗi khi game khởi động.</string>
+    <string name="rom_controls_own">Của trình giả lập</string>
     <string name="rom_controls_ps1_pad">Tay cầm PlayStation</string>
     <string name="rom_controls_ps1_analog">Analog (DualShock)</string>
     <string name="rom_controls_ps1_digital">Kỹ thuật số</string>
@@ -4256,6 +4276,7 @@
     <string name="rom_screen_resolution">Độ phân giải</string>
     <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_show_fps">Hiện FPS</string>
+    <string name="rom_screen_show_fps_window">Eden hiện số này trong cửa sổ riêng, có thể nằm sau game.</string>
     <string name="rom_screen_widescreen">Màn hình rộng</string>
     <string name="rom_screen_wide_hack">Hack màn hình rộng 16:9</string>
     <string name="rom_controls_console_mode">Chế độ máy</string>

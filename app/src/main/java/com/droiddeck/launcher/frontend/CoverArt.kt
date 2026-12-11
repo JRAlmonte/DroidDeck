@@ -16,7 +16,7 @@ object CoverArt {
     private const val TAG = "CoverArt"
     private const val MISS_RETRY_MS = 3L * 24 * 3600 * 1000
     private const val INDEX_TTL_MS = 14L * 24 * 3600 * 1000
-    private const val MAX_PER_PASS = 40
+    private const val BATCH = 40
 
     // Tried before the name list, which costs GitHub API calls (60 an hour for each network address).
     private val REGIONS = listOf("USA", "USA, Europe", "World", "Europe", "Japan", "Japan, USA")
@@ -45,8 +45,12 @@ object CoverArt {
     private fun retroArchSystem(guestPath: String) =
         RetroArchCores.listed(guestPath.removePrefix(RomScope.ROMS).substringBefore('/', ""))
 
-    internal fun collectionsOf(rom: Library.Rom): List<String> =
-        if (rom.emulatorId == "retroarch") listOfNotNull(retroArchSystem(rom.guestPath)?.covers) else collections[rom.emulatorId].orEmpty()
+    internal fun collectionsOf(rom: Library.Rom): List<String> = when (rom.emulatorId) {
+        "retroarch" -> listOfNotNull(retroArchSystem(rom.guestPath)?.covers)
+        in collections -> collections.getValue(rom.emulatorId)
+        else -> rom.guestPath.removePrefix(RomScope.ROMS).substringBefore('/', "").lowercase()
+            .let { folder -> EmulatorCatalog.all.firstOrNull { folder in it.folders }?.covers.orEmpty() }
+    }
 
     private fun coverFile(context: Context, rom: Library.Rom) = File(root(context), "${rom.emulatorId}/${keyOf(rom)}.img")
     private fun missFile(context: Context, rom: Library.Rom) = File(root(context), "${rom.emulatorId}/${keyOf(rom)}.miss")
@@ -66,17 +70,19 @@ object CoverArt {
         context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
     }.getOrDefault(0L).also { updated = it }
 
-    fun fetchMissing(context: Context, roms: List<Library.Rom>): Boolean {
+    fun fetchMissing(context: Context, roms: List<Library.Rom>, onBatch: () -> Unit = {}): Boolean {
         var found = false
+        var unshown = false
         var tries = 0
         for (rom in roms) {
             if (!wanted(context, rom)) continue
-            if (++tries > MAX_PER_PASS) break
+            if (++tries % BATCH == 0 && unshown) { onBatch(); unshown = false }
             val target = coverFile(context, rom)
             if (rom.emulatorId == "rpcs3" && try { copyPs3Icon(rom.hostPath, target) } catch (e: Exception) { false }) {
                 Log.i(TAG, "${rom.name}: ICON0.PNG from the disc")
                 missFile(context, rom).delete()
                 found = true
+                unshown = true
                 continue
             }
             val url = try { findUrl(context, rom) } catch (e: Exception) { Log.w(TAG, "${rom.name}: $e"); null }
@@ -84,6 +90,7 @@ object CoverArt {
                 Log.i(TAG, "${rom.name}: $url")
                 missFile(context, rom).delete()
                 found = true
+                unshown = true
             } else {
                 runCatching { missFile(context, rom).apply { parentFile?.mkdirs(); writeText(url ?: "") } }
                     .onFailure { Log.w(TAG, "${rom.name}: miss marker not written: $it") }
@@ -139,9 +146,14 @@ object CoverArt {
         return same.firstOrNull { region in tags(it) } ?: same.firstOrNull { "usa" in tags(it) } ?: same.first()
     }
 
+    private val nameLists = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<String>>>()
+
     private fun names(context: Context, collection: String): List<String> {
         val cache = File(root(context), "index-$collection.txt")
-        if (cache.isFile && System.currentTimeMillis() - cache.lastModified() < INDEX_TTL_MS) return cache.readLines()
+        if (cache.isFile && System.currentTimeMillis() - cache.lastModified() < INDEX_TTL_MS) {
+            nameLists[collection]?.takeIf { it.first == cache.lastModified() }?.let { return it.second }
+            return cache.readLines().also { nameLists[collection] = cache.lastModified() to it }
+        }
         val list = try {
             val top = JSONArray(get("https://api.github.com/repos/libretro-thumbnails/$collection/contents/") ?: return cachedOr(cache))
             val sha = (0 until top.length()).map { top.getJSONObject(it) }.firstOrNull { it.optString("name") == "Named_Boxarts" }
@@ -154,7 +166,9 @@ object CoverArt {
             Log.w(TAG, "index $collection: $e"); return cachedOr(cache)
         }
         cache.parentFile?.mkdirs()
-        cache.writeText(list.joinToString("\n"))
+        val part = File(cache.path + ".part")
+        part.writeText(list.joinToString("\n"))
+        if (!part.renameTo(cache)) part.delete()
         return list
     }
 
@@ -164,6 +178,7 @@ object CoverArt {
     private const val FBNEO_DAT = "https://raw.githubusercontent.com/libretro/FBNeo/master/dats/" +
         "FinalBurn%20Neo%20(ClrMame%20Pro%20XML%2C%20Arcade%20only).dat"
     @Volatile private var arcadeTitleCache: Map<String, String>? = null
+    @Volatile private var keptArcadeTitles: Map<String, String>? = null
     @Volatile private var arcadeTitlesMissedAt = 0L
     private const val ARCADE_RETRY_MS = 10 * 60 * 1000L
     private const val DAT_LIMIT = 96L shl 20
@@ -201,7 +216,7 @@ object CoverArt {
     }
 
     fun knownArcadeTitles(context: Context): Map<String, String> =
-        arcadeTitleCache ?: keptTitles(File(root(context), "index-fbneo-titles.txt"))
+        arcadeTitleCache ?: keptArcadeTitles ?: keptTitles(File(root(context), "index-fbneo-titles.txt")).also { if (it.isNotEmpty()) keptArcadeTitles = it }
 
     private fun keptTitles(cache: File): Map<String, String> =
         cachedOr(cache).mapNotNull { line -> line.split('\t', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
