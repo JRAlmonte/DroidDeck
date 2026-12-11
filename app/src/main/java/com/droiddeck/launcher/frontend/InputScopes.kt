@@ -131,6 +131,45 @@ internal fun closeScopeEdit(context: Context, scope: String, role: InputRole, wa
     }
 }
 
+// An editor's close is written down when it opens, so one whose process was killed is closed when a game page next opens.
+internal object ScopeEditJournal {
+    private val process = UUID.randomUUID().toString()
+
+    private fun dir(context: Context) = File(context.filesDir, "input-scope-edits")
+
+    private fun file(context: Context, scope: String, role: InputRole) =
+        File(dir(context), UUID.nameUUIDFromBytes("$scope\n${role.name}".toByteArray(Charsets.UTF_8)).toString() + ".json")
+
+    fun opened(context: Context, scope: String, role: InputRole, wasInherited: Boolean, adopted: InputLibrary?) {
+        val doc = JSONObject().put("process", process).put("scope", scope).put("role", role.name).put("wasInherited", wasInherited)
+        adopted?.let { doc.put("adopted", InputLibraries.encode(it)) }
+        val target = file(context, scope, role)
+        target.parentFile?.mkdirs()
+        val temp = File(target.path + ".tmp")
+        temp.writeText(doc.toString())
+        if (!temp.renameTo(target)) temp.delete()
+    }
+
+    fun closed(context: Context, scope: String, role: InputRole) {
+        file(context, scope, role).delete()
+    }
+
+    fun finishInterrupted(context: Context, current: String = process): Boolean {
+        var finished = false
+        for (entry in dir(context).listFiles { f -> f.name.endsWith(".json") }.orEmpty()) {
+            val doc = runCatching { JSONObject(entry.readText()) }.getOrNull()
+            if (doc?.optString("process") == current) continue
+            if (doc != null) runCatching {
+                val adopted = doc.optString("adopted").takeIf { it.isNotEmpty() }?.let { InputLibraries.decode(it) ?: return@runCatching }
+                closeScopeEdit(context, doc.getString("scope"), InputRole.valueOf(doc.getString("role")), doc.getBoolean("wasInherited"), adopted)
+                finished = true
+            }
+            entry.delete()
+        }
+        return finished
+    }
+}
+
 internal fun InputLibrary.dropUnchangedAdoption(scope: String, adopted: InputLibrary): InputLibrary {
     val key = inputScopeKey(scope)
     val entry = games[key] ?: return this

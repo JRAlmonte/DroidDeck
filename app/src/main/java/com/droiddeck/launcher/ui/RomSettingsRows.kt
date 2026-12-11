@@ -39,6 +39,7 @@ import com.droiddeck.launcher.R
 import com.droiddeck.launcher.frontend.Library
 import com.droiddeck.launcher.frontend.adoptForEdit
 import com.droiddeck.launcher.frontend.closeScopeEdit
+import com.droiddeck.launcher.frontend.ScopeEditJournal
 import com.droiddeck.launcher.frontend.governing
 import com.droiddeck.launcher.frontend.inputScopeKey
 import com.droiddeck.launcher.frontend.inputScopeName
@@ -106,6 +107,9 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
         }
     }
     var saved by remember { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (kotlinx.coroutines.withContext(scopeEditDispatcher) { ScopeEditJournal.finishInterrupted(context.applicationContext) }) saved++
+    }
     val key = chain.first()
     androidx.compose.runtime.key(chain, presets) {
         SettingsGroup(stringResource(R.string.drawer_page_controller)) {
@@ -223,11 +227,13 @@ private fun openScopeEdit(context: Context, chain: List<String>, role: InputRole
     val name = inputScopeName(scope)
     val edit = ScopeEdit(scope, InputEditorTarget(role, library.activeId(false, key), part.bindings, part.layout, name,
         GameInputEdit(false, key, name, role), wasInherited = library.games[key]?.parts?.containsKey(role) != true), adopted)
+    ScopeEditJournal.opened(context, scope, role, edit.target.wasInherited, adopted)
     if (role == InputRole.PHYSICAL || library.layouts.firstOrNull { it.id == part.layout }?.editable == true) edit else null.also { edit.close(context) }
 }
 
 private fun ScopeEdit.close(context: Context) {
     runCatching { closeScopeEdit(context, scope, target.role, target.wasInherited, adopted) }
+    ScopeEditJournal.closed(context, scope, target.role)
 }
 
 private fun ScopeEdit.closeLater(context: Context) = scopeEdits.execute { close(context) }

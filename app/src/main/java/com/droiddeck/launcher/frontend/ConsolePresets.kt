@@ -113,13 +113,16 @@ object ConsolePresets {
 
     @Volatile private var shippedLayouts: List<SavedInputLayout>? = null
 
-    // Copies of a preset carry the gamepad's origin, so a copy is known by the preset's own tint and buttons.
+    // Copies of a preset carry the gamepad's origin, so a copy is known by the preset's own tint and buttons, or, once its
+    // colour was changed, by buttons and pictures that only one preset has.
     fun shippedLayout(context: Context, layout: SavedInputLayout): SavedInputLayout? {
         val layouts = shippedLayouts ?: runCatching { InputLibraries.decode(asset(context, "presets.json"))?.layouts }.getOrNull()
             ?.filter { it.id.startsWith(PREFIX) }?.also { shippedLayouts = it } ?: return null
         val ids = layout.elements.map { it.id }.toSet()
+        val art = layout.elements.map { it.id to it.image }.toSet()
         return layouts.firstOrNull { it.id == layout.id }
             ?: layouts.firstOrNull { it.style.tint == layout.style.tint && it.elements.map { e -> e.id }.toSet() == ids }
+            ?: layouts.singleOrNull { it.elements.map { e -> e.id to e.image }.toSet() == art }
     }
 
     private fun records(saved: Set<String>) = saved.associate { it.substringBeforeLast('=') to it.substringAfterLast('=') }

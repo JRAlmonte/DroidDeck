@@ -56,6 +56,17 @@ class InputScopesTest {
         assertNull(adoptForEdit(context, listOf("rom:snes/Zelda.sfc", "system:snes")).second)
     }
 
+    @Test fun anEditorWhoseProcessWasKilledIsClosedWhenAGamePageNextOpens() {
+        val before = InputLibraries.update(context) { it.duplicateProfile("game", "PlayStation", "ps").withScopeProfile(psx, "ps") }
+        val (_, adopted) = adoptForEdit(context, listOf(doom, psx))
+        ScopeEditJournal.opened(context, doom, InputRole.PRIMARY, wasInherited = false, adopted = adopted)
+        assertFalse(ScopeEditJournal.finishInterrupted(context))
+        assertEquals(doom, InputLibraries.read(context).governing(listOf(doom, psx)))
+        assertTrue(ScopeEditJournal.finishInterrupted(context, current = "a later process"))
+        assertEquals(before, InputLibraries.read(context))
+        assertFalse(ScopeEditJournal.finishInterrupted(context, current = "a later process"))
+    }
+
     @Test fun aPartChosenForOneGameIsItsOwnCopyAndStartsFromWhatTheGameInherited() {
         val library = InputLibraries.read(context).duplicateProfile("game", "PlayStation", "ps").withScopeProfile(psx, "ps")
         val mixed = library.withScopePart(doom, listOf(psx), InputRole.SECONDARY, InputStockLayouts.TRACKPAD).validate()

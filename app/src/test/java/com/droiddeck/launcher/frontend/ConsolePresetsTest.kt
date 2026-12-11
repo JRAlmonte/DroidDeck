@@ -524,6 +524,7 @@ class ConsolePresetsTest {
         val copy = shipped.withLayout(dragged).copyLayout(snes.id, "Mine", "mine").layouts.first { it.id == "mine" }
         assertEquals(InputLibraries.OVERLAY, copy.origin)
         assertEquals(snes, ConsolePresets.shippedLayout(app, copy))
+        assertEquals(snes, ConsolePresets.shippedLayout(app, copy.copy(style = copy.style.copy(tint = 0x12345678))))
         assertNull(ConsolePresets.shippedLayout(app, shipped.layouts.first { it.id == InputLibraries.OVERLAY }))
     }
 }

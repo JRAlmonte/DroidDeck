@@ -21,9 +21,11 @@ class EmulatorCatalogTest {
             listOf("io.github.ryubing.Ryujinx"), listOf("--fullscreen"), appKey = "flatpak:io.github.ryubing.Ryujinx", catalog = "ryujinx")
         assertEquals(listOf("--command=env", "io.github.ryubing.Ryujinx", "DDNATV_BECOME=app", "ryujinx-wrapper", "--fullscreen", "/root/ROMs/switch/a.nsp"),
             Library.romLaunchArgs(e, "/root/ROMs/switch/a.nsp"))
+        assertEquals(listOf("--command=env", "io.github.ryubing.Ryujinx", "DDNATV_BECOME=app", "ryujinx-wrapper"), Library.openArgs(e))
         val flycast = Library.Emulator("app-flatpak-org.flycast.Flycast", "Flycast", "Dreamcast", "/usr/local/bin/droiddeck-flatpak-run", true, emptyList(),
             listOf("org.flycast.Flycast"), appKey = "flatpak:org.flycast.Flycast", catalog = "flycast")
         assertEquals(listOf("org.flycast.Flycast", "/root/ROMs/dc/a.gdi"), Library.romLaunchArgs(flycast, "/root/ROMs/dc/a.gdi"))
+        assertEquals(listOf("org.flycast.Flycast"), Library.openArgs(flycast))
     }
 
     @Test fun aScriptIsNeverTakenForAnEmulatorByItsName() {
