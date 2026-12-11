@@ -4827,6 +4827,8 @@
     <string name="rom_screen_swap">Swap screens</string>
     <string name="rom_screen_aspect">Aspect ratio</string>
     <string name="rom_screen_integer">Integer scaling</string>
+    <string name="rom_screen_resolution">Resolution</string>
+    <string name="rom_screen_times">%1$dx</string>
     <string name="rom_screen_natural">Natural</string>
     <string name="rom_screen_stacked">Top above bottom</string>
     <string name="rom_screen_side_by_side">Side by side</string>

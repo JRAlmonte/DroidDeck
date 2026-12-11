@@ -101,6 +101,29 @@ all settings" clears with the game profiles.
 | melonDS | Screen layout, sizes, swap | `melonDS.toml` `[Instance0.Window0]` |
 | Azahar | Screen layout, swap, screens arranged by hand | `qt-config.ini` `[Layout]`, `custom_*`, `[UI] fullscreen` |
 
+**Resolution** (1x to 4x the console's picture) is offered by each emulator that has a key for it, and is written only
+when that emulator is the one starting; a game's value goes before the tier tuning and the tuned value comes back after.
+simple64 and the RetroArch cores step 1x, 2x, 4x (a 3x becomes 2x). RetroArch offers it for PS1 and N64 only. A RetroArch
+core's own `.opt` is written, because a game's `.opt` would replace every option of the core's; Ryujinx's
+`games/<id>/Config.json` files are written beside `Config.json`, because a game with one plays with it in its place.
+
+| Emulator | Resolution key |
+|---|---|
+| DuckStation | `settings.ini` `[GPU] ResolutionScale` |
+| ARMSX2 | `PCSX2.ini` `[EmuCore/GS] upscale_multiplier` |
+| PPSSPP | `ppsspp.ini` `[Graphics] InternalResolution` |
+| Flycast | `emu.cfg` `[config] rend.Resolution` (480 lines a step) |
+| Dolphin | `GFX.ini` `[Settings] InternalResolution` |
+| RPCS3 | `config.yml` `Video: Resolution Scale` (100 % a step) |
+| xemu | `xemu.toml` `[display.quality] surface_scale` |
+| Azahar | `qt-config.ini` `[Renderer] resolution_factor` |
+| Ryujinx | `Config.json` `res_scale` |
+| Eden | `qt-config.ini` `[Renderer] resolution_setup` (3, 6, 7, 8 for 1x to 4x) |
+| RMG | `mupen64plus.cfg` `[Video-GLideN64] UseNativeResolutionFactor` |
+| simple64 | `mupen64plus.cfg` `[Video-Parallel] Upscaling` |
+| RetroArch PS1 | `Beetle PSX.opt` `beetle_psx_internal_resolution` |
+| RetroArch N64 | `Mupen64Plus-Next.opt` `mupen64plus-parallel-rdp-upscaling` |
+
 **Arrange screens** (Azahar) drags and resizes the two 3DS screens over the faded on-screen buttons and saves
 `ScreenRects` in display pixels; `droiddeck-pad-defaults` fits them into `DD_WIDTH` x `DD_HEIGHT`.
 

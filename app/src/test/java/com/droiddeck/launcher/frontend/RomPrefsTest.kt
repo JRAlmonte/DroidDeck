@@ -57,9 +57,28 @@ class RomPrefsTest {
     }
 
     @Test fun eachEmulatorIsOfferedItsOwnSettings() {
-        assertEquals(listOf(RomPrefs.Setting.PS1_PAD, RomPrefs.Setting.PS1_ASPECT), RomPrefs.settings("duckstation"))
-        assertEquals(listOf(RomPrefs.Setting.N3DS_LAYOUT, RomPrefs.Setting.N3DS_SWAP, RomPrefs.Setting.N3DS_SCREENS), RomPrefs.settings("azahar"))
-        assertTrue(RomPrefs.settings("dolphin").isEmpty())
+        assertEquals(listOf(RomPrefs.Setting.PS1_PAD, RomPrefs.Setting.PS1_ASPECT, RomPrefs.Setting.RESOLUTION), RomPrefs.settings("duckstation"))
+        assertEquals(listOf(RomPrefs.Setting.N3DS_LAYOUT, RomPrefs.Setting.N3DS_SWAP, RomPrefs.Setting.N3DS_SCREENS, RomPrefs.Setting.RESOLUTION),
+            RomPrefs.settings("azahar"))
+        assertEquals(listOf(RomPrefs.Setting.RESOLUTION), RomPrefs.settings("dolphin"))
+        assertTrue(RomPrefs.settings("melonds").none { it == RomPrefs.Setting.RESOLUTION })
+        assertTrue(RomPrefs.settings("cemu").isEmpty())
+    }
+
+    @Test fun retroArchOffersAResolutionOnlyForTheCoresThatHaveOneInTheirOwnSteps() {
+        val resolution = RomPrefs.Setting.RESOLUTION
+        assertEquals(listOf("1", "2", "4"), RomPrefs.values(resolution, "retroarch", listOf("rom:psx/Doom.chd", "system:ps1")))
+        assertEquals(listOf("1", "2", "4"), RomPrefs.values(resolution, "retroarch", listOf("system:n64")))
+        assertTrue(RomPrefs.values(resolution, "retroarch", listOf("system:snes")).isEmpty())
+        assertTrue(resolution !in RomPrefs.settings("retroarch", listOf("system:snes")))
+        assertEquals(listOf("1", "2", "4"), RomPrefs.values(resolution, "simple64", listOf("system:n64")))
+        assertEquals(listOf("1", "2", "3", "4"), RomPrefs.values(resolution, "rmg", listOf("system:n64")))
+    }
+
+    @Test fun aGamesResolutionReachesItsEmulatorAndItsSystemsIsTheFallback() {
+        val saved = mapOf("resolution.system:ps1" to "2", "resolution.rom:psx/Doom.chd" to "4", "resolution.rom:psx/Quake.chd" to "8")
+        assertEquals(listOf("DROIDDECK_RESOLUTION=4"), RomPrefs.env(saved::get, keys))
+        assertEquals(listOf("DROIDDECK_RESOLUTION=2"), RomPrefs.env(saved::get, listOf("rom:psx/Quake.chd", "system:ps1")))
     }
 
     @Test fun arrangedScreensReachAzaharOnlyInTheirOwnShape() {

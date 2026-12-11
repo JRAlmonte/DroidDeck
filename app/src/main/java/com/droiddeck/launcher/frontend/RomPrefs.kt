@@ -6,18 +6,21 @@ import com.droiddeck.launcher.session.SessionPrefs
 
 object RomPrefs {
     // Values are the ones each emulator keeps in its own settings file; droiddeck-pad-defaults writes them there for one game.
-    enum class Setting(val key: String, val env: String, val values: List<String>, val emulator: String, val screen: Boolean = false,
+    enum class Setting(val key: String, val env: String, val values: List<String>, val emulators: Set<String>, val screen: Boolean = false,
         val pattern: Regex? = null) {
-        PS1_PAD("ps1Pad", "DROIDDECK_PS1_PAD", listOf("AnalogController", "DigitalController"), "duckstation"),
-        ANALOG_DPAD("analogDpad", "DROIDDECK_RA_ANALOG_DPAD", listOf("0", "1", "2"), "retroarch"),
-        DS_LAYOUT("dsLayout", "DROIDDECK_DS_LAYOUT", listOf("0", "1", "2", "3"), "melonds", true),
-        DS_SIZING("dsSizing", "DROIDDECK_DS_SIZING", listOf("0", "1", "2", "4", "5"), "melonds", true),
-        DS_SWAP("dsSwap", "DROIDDECK_DS_SWAP", listOf("false", "true"), "melonds", true),
-        N3DS_LAYOUT("3dsLayout", "DROIDDECK_3DS_LAYOUT", listOf("0", "1", "2", "3", "5", ScreenRects.LAYOUT), "azahar", true),
-        N3DS_SWAP("3dsSwap", "DROIDDECK_3DS_SWAP", listOf("false", "true"), "azahar", true),
-        N3DS_SCREENS("3dsScreens", "DROIDDECK_3DS_CUSTOM", emptyList(), "azahar", true, ScreenRects.PATTERN),
-        PS1_ASPECT("ps1Aspect", "DROIDDECK_PS1_ASPECT", listOf("4:3", "16:9"), "duckstation", true),
-        RA_INTEGER("raInteger", "DROIDDECK_RA_INTEGER", listOf("false", "true"), "retroarch", true);
+        PS1_PAD("ps1Pad", "DROIDDECK_PS1_PAD", listOf("AnalogController", "DigitalController"), setOf("duckstation")),
+        ANALOG_DPAD("analogDpad", "DROIDDECK_RA_ANALOG_DPAD", listOf("0", "1", "2"), setOf(RETROARCH)),
+        DS_LAYOUT("dsLayout", "DROIDDECK_DS_LAYOUT", listOf("0", "1", "2", "3"), setOf("melonds"), true),
+        DS_SIZING("dsSizing", "DROIDDECK_DS_SIZING", listOf("0", "1", "2", "4", "5"), setOf("melonds"), true),
+        DS_SWAP("dsSwap", "DROIDDECK_DS_SWAP", listOf("false", "true"), setOf("melonds"), true),
+        N3DS_LAYOUT("3dsLayout", "DROIDDECK_3DS_LAYOUT", listOf("0", "1", "2", "3", "5", ScreenRects.LAYOUT), setOf("azahar"), true),
+        N3DS_SWAP("3dsSwap", "DROIDDECK_3DS_SWAP", listOf("false", "true"), setOf("azahar"), true),
+        N3DS_SCREENS("3dsScreens", "DROIDDECK_3DS_CUSTOM", emptyList(), setOf("azahar"), true, ScreenRects.PATTERN),
+        PS1_ASPECT("ps1Aspect", "DROIDDECK_PS1_ASPECT", listOf("4:3", "16:9"), setOf("duckstation"), true),
+        RA_INTEGER("raInteger", "DROIDDECK_RA_INTEGER", listOf("false", "true"), setOf(RETROARCH), true),
+        // Times the console's own picture; droiddeck-pad-defaults turns it into each emulator's own steps.
+        RESOLUTION("resolution", "DROIDDECK_RESOLUTION", listOf("1", "2", "3", "4"), setOf("duckstation", "armsx2", "ppsspp", "ppsspp-flatpak",
+            "flycast", "dolphin", "rpcs3", "rpcs3-flatpak", "xemu", "azahar", "ryujinx", "eden", "rmg", "simple64", RETROARCH), true);
 
         fun accepts(value: String) = pattern?.matches(value) ?: (value in values)
         val hasChooser get() = pattern == null
@@ -81,7 +84,20 @@ object RomPrefs {
             else -> null
         }
 
-    fun settings(emulator: String): List<Setting> = Setting.entries.filter { it.emulator == emulator }
+    private const val RETROARCH = "retroarch"
+    // RetroArch has these only through the cores that have their option.
+    private val RETROARCH_SYSTEMS = mapOf(Setting.RESOLUTION to setOf("system:ps1", "system:n64"))
+    private val DOUBLING = listOf("1", "2", "4")
+
+    fun values(setting: Setting, emulator: String, keys: List<String>): List<String> = when {
+        emulator !in setting.emulators -> emptyList()
+        emulator == RETROARCH && RETROARCH_SYSTEMS[setting]?.let { systems -> keys.none { it in systems } } == true -> emptyList()
+        setting == Setting.RESOLUTION && (emulator == RETROARCH || emulator == "simple64") -> DOUBLING
+        else -> setting.values
+    }
+
+    fun settings(emulator: String, keys: List<String> = emptyList()): List<Setting> =
+        Setting.entries.filter { emulator in it.emulators && (!it.hasChooser || values(it, emulator, keys).isNotEmpty()) }
 
     // "Top above bottom" and "Side by side" mean two equal screens until sizes are chosen; melonDS keeps whatever sizing it last had.
     fun env(lookup: (String) -> String?, keys: List<String>, default: (Setting) -> String? = { null }): List<String> =

@@ -1,0 +1,174 @@
+from pathlib import Path
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from typing import Any
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "linuxfs/overlay/usr/local/bin/droiddeck-pad-defaults"
+FLATPAK_RUN = "/usr/local/bin/droiddeck-flatpak-run"
+RETROARCH = ["/usr/bin/retroarch", "-f", "-L"]
+
+
+def script():
+    ns: dict[str, Any] = {"__name__": "pad_defaults"}
+    exec(compile(SCRIPT.read_text().split("sys.stdout.reconfigure", 1)[0], str(SCRIPT), "exec"), ns)
+    return ns
+
+
+NS = script()
+
+
+def ini(section, key):
+    return lambda p: NS["ini_get"](str(p), section, key)
+
+
+def cfg(key):
+    return lambda p: NS["cfg_get"](str(p), key)
+
+
+def toml(table, key):
+    return lambda p: NS["toml_file_get"](str(p), table, key)
+
+
+def yaml(*keys):
+    return lambda p: NS["yaml_get"](str(p), keys)
+
+
+def json_value(key):
+    return lambda p: json.loads(p.read_text()).get(key)
+
+
+# (launch, file under HOME, what it holds before, how its key reads, value for DROIDDECK_RESOLUTION=4)
+RESOLUTION = [
+    (["/opt/appimages/duckstation.AppImage"], ".config/duckstation/settings.ini", "[GPU]\nResolutionScale = 3\n",
+     ini("GPU", "ResolutionScale"), "4"),
+    (["/opt/appimages/armsx2.AppImage"], ".config/ARMSX2/inis/PCSX2.ini", "[EmuCore/GS]\nupscale_multiplier = 2\n",
+     ini("EmuCore/GS", "upscale_multiplier"), "4"),
+    (["/usr/local/bin/PPSSPPSDL"], ".config/ppsspp/PSP/SYSTEM/ppsspp.ini", "﻿[General]\nCurrentDirectory = /root/ROMs/psp\n\n[Graphics]\nInternalResolution = 3\n",
+     ini("Graphics", "InternalResolution"), "4"),
+    ([FLATPAK_RUN, "org.flycast.Flycast"], ".var/app/org.flycast.Flycast/config/flycast/emu.cfg", "[config]\nrend.Resolution = 960\n",
+     ini("config", "rend.Resolution"), "1920"),
+    (["/opt/appimages/dolphin.AppImage"], ".config/dolphin-emu/GFX.ini", "[Settings]\nInternalResolution = 2\n",
+     ini("Settings", "InternalResolution"), "4"),
+    (["/opt/appimages/rpcs3.AppImage"], ".config/rpcs3/config.yml", "Core:\n  PPU Threads: 2\nVideo:\n  Renderer: Vulkan\n  Resolution Scale: 150\nAudio:\n  Renderer: Cubeb\n",
+     yaml("Video", "Resolution Scale"), "400"),
+    ([FLATPAK_RUN, "app.xemu.xemu"], ".var/app/app.xemu.xemu/data/xemu/xemu/xemu.toml", "[display.quality]\nsurface_scale = 2\n",
+     toml("display.quality", "surface_scale"), "4"),
+    ([FLATPAK_RUN, "org.azahar_emu.Azahar"], ".var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini",
+     "[Renderer]\nresolution_factor\\default=false\nresolution_factor=2\n", ini("Renderer", "resolution_factor"), "4"),
+    ([FLATPAK_RUN, "io.github.ryubing.Ryujinx"], ".var/app/io.github.ryubing.Ryujinx/config/Ryujinx/Config.json", '{"res_scale": 2, "docked_mode": true}\n',
+     json_value("res_scale"), 4),
+    ([FLATPAK_RUN, "dev.eden_emu.eden"], ".var/app/dev.eden_emu.eden/config/eden/qt-config.ini",
+     "[Renderer]\nresolution_setup\\default=false\nresolution_setup=6\n", ini("Renderer", "resolution_setup"), "8"),
+    ([FLATPAK_RUN, "com.github.Rosalie241.RMG"], ".var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg",
+     "[Video-GLideN64]\nUseNativeResolutionFactor = 2\n", ini("Video-GLideN64", "UseNativeResolutionFactor"), "4"),
+    ([FLATPAK_RUN, "io.github.simple64.simple64"], ".var/app/io.github.simple64.simple64/config/mupen64plus/mupen64plus.cfg",
+     "[CoreEvents]\nVersion = 1\n\n[Video-Parallel]\nUpscaling = 2\n", ini("Video-Parallel", "Upscaling"), "4"),
+    (RETROARCH + ["/usr/lib/libretro/mednafen_psx_libretro.so"], ".config/retroarch/config/Beetle PSX/Beetle PSX.opt",
+     'beetle_psx_internal_resolution = "2x"\n', cfg("beetle_psx_internal_resolution"), "4x"),
+    (RETROARCH + ["/root/.config/retroarch/cores/mupen64plus_next_libretro.so"], ".config/retroarch/config/Mupen64Plus-Next/Mupen64Plus-Next.opt",
+     'mupen64plus-rdp-plugin = "parallel"\nmupen64plus-parallel-rdp-upscaling = "2x"\n', cfg("mupen64plus-parallel-rdp-upscaling"), "4x"),
+]
+
+
+class PadDefaultsSettingsTest(unittest.TestCase):
+    def run_script(self, home, launch=None, **env):
+        full = {"PATH": "/usr/bin:/bin", "HOME": str(home), **env}
+        args = ["--launch", *launch, "/root/ROMs/game.iso"] if launch else []
+        out = subprocess.run([sys.executable, str(SCRIPT), *args], env=full, capture_output=True, text=True, timeout=60)
+        self.assertNotIn("Traceback", out.stdout + out.stderr)
+        return out
+
+    def place(self, home, path, text):
+        file = Path(home) / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text)
+        return file
+
+    def test_each_emulator_plays_the_game_at_its_resolution_and_gets_its_own_back(self):
+        for launch, path, text, read, wanted in RESOLUTION:
+            with self.subTest(path), tempfile.TemporaryDirectory() as home:
+                file = self.place(home, path, text)
+                before = read(file)
+                self.run_script(home, launch, DROIDDECK_RESOLUTION="4")
+                during = read(file)
+                self.run_script(home)
+                self.assertEqual((wanted, before), (during, read(file)))
+
+    def test_only_the_emulator_starting_takes_the_games_resolution(self):
+        with tempfile.TemporaryDirectory() as home:
+            duck = self.place(home, ".config/duckstation/settings.ini", "[GPU]\nResolutionScale = 3\n")
+            dolphin = self.place(home, ".config/dolphin-emu/GFX.ini", "[Settings]\nInternalResolution = 2\n")
+            self.run_script(home, ["/opt/appimages/duckstation.AppImage"], DROIDDECK_RESOLUTION="4")
+            self.assertEqual(("4", "2"), (ini("GPU", "ResolutionScale")(duck), ini("Settings", "InternalResolution")(dolphin)))
+
+    def test_steps_an_emulator_lacks_go_down_to_the_one_below(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".var/app/io.github.simple64.simple64/config/mupen64plus/mupen64plus.cfg", "[Video-Parallel]\nUpscaling = 1\n")
+            self.run_script(home, [FLATPAK_RUN, "io.github.simple64.simple64"], DROIDDECK_RESOLUTION="3")
+            self.assertEqual("2", ini("Video-Parallel", "Upscaling")(file))
+
+    def test_a_key_the_file_lacks_is_added_and_then_set_to_the_emulators_default(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/rpcs3/config.yml", "Video:\n  Renderer: Vulkan\nAudio:\n  Renderer: Cubeb\n")
+            self.run_script(home, ["/opt/appimages/rpcs3.AppImage"], DROIDDECK_RESOLUTION="2")
+            self.assertEqual("Video:\n  Renderer: Vulkan\n  Resolution Scale: 200\nAudio:\n  Renderer: Cubeb\n", file.read_text())
+            self.run_script(home)
+            self.assertEqual("100", yaml("Video", "Resolution Scale")(file))
+
+    def test_eden_and_azahar_keep_the_flag_that_says_the_value_is_their_own(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/azahar-emu/qt-config.ini", "[Renderer]\nresolution_factor\\default=true\nresolution_factor=1\n")
+            self.run_script(home, ["/usr/bin/azahar"], DROIDDECK_RESOLUTION="3")
+            self.assertEqual(("3", "false"), (ini("Renderer", "resolution_factor")(file), ini("Renderer", "resolution_factor\\default")(file)))
+            self.run_script(home)
+            self.assertEqual(("1", "true"), (ini("Renderer", "resolution_factor")(file), ini("Renderer", "resolution_factor\\default")(file)))
+
+    def test_a_ryujinx_game_with_its_own_config_gets_the_value_there_too(self):
+        with tempfile.TemporaryDirectory() as home:
+            main = self.place(home, ".config/Ryujinx/Config.json", '{"res_scale": 1}\n')
+            game = self.place(home, ".config/Ryujinx/games/0100f2c0115b6000/Config.json", '{"res_scale": 2, "game_dirs": []}\n')
+            self.run_script(home, ["/usr/bin/Ryujinx"], DROIDDECK_RESOLUTION="3")
+            self.assertEqual((3, 3), (json_value("res_scale")(main), json_value("res_scale")(game)))
+            self.run_script(home)
+            self.assertEqual((1, 2), (json_value("res_scale")(main), json_value("res_scale")(game)))
+            self.assertEqual([], json.loads(game.read_text())["game_dirs"])
+
+    def test_a_retroarch_core_without_an_options_file_gets_one_and_the_default_after(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = Path(home) / ".config/retroarch/config/Beetle PSX"
+            folder.mkdir(parents=True)
+            self.run_script(home, RETROARCH + ["/usr/lib/libretro/mednafen_psx_libretro.so"], DROIDDECK_RESOLUTION="2")
+            opt = folder / "Beetle PSX.opt"
+            self.assertEqual("2x", cfg("beetle_psx_internal_resolution")(opt))
+            self.run_script(home)
+            self.assertEqual("1x(native)", cfg("beetle_psx_internal_resolution")(opt))
+            self.assertEqual([], list(folder.glob("*.opt.droiddeck-*")))
+
+    def test_a_games_choice_beats_the_tier_tuning_and_the_tuning_comes_back(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/dolphin-emu/GFX.ini", "[Settings]\nInternalResolution = 1\n")
+            self.run_script(home, ["/opt/appimages/dolphin.AppImage"], DROIDDECK_RESOLUTION="3", DD_SOC_NAME="Snapdragon 8 Elite (SM8750)")
+            self.assertEqual("3", ini("Settings", "InternalResolution")(file))
+            self.run_script(home, DD_SOC_NAME="Snapdragon 8 Elite (SM8750)")
+            self.assertEqual("2", ini("Settings", "InternalResolution")(file))
+
+    def test_the_value_is_not_taken_back_while_the_emulator_runs_under_another_name(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".var/app/org.flycast.Flycast/config/flycast/emu.cfg", "[config]\nrend.Resolution = 960\n")
+            proc = Path(home) / "proc/4242"
+            proc.mkdir(parents=True)
+            (proc / "cmdline").write_bytes(b"/app/bin/flycast\0/root/ROMs/dc/game.chd\0")
+            self.run_script(home, [FLATPAK_RUN, "org.flycast.Flycast"], DROIDDECK_RESOLUTION="4")
+            self.run_script(home, DROIDDECK_PROC=str(Path(home) / "proc"))
+            held = ini("config", "rend.Resolution")(file)
+            (proc / "cmdline").write_bytes(b"/usr/bin/bash\0")
+            self.run_script(home, DROIDDECK_PROC=str(Path(home) / "proc"))
+            self.assertEqual(("1920", "960"), (held, ini("config", "rend.Resolution")(file)))
+
+
+if __name__ == "__main__":
+    unittest.main()

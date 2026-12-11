@@ -112,7 +112,7 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
     }
     val inherited = chain.drop(1)
     for (screen in listOf(false, true)) {
-        val settings = RomPrefs.settings(emulator).filter { it.screen == screen }
+        val settings = RomPrefs.settings(emulator, chain).filter { it.screen == screen }
         if (settings.isEmpty() && !screen) continue
         SettingsGroup(stringResource(if (screen) R.string.rom_controls_screen else R.string.rom_controls_emulator)) {
             if (screen) RomPicturePositionRow(host, chain, chain.first(), chain)
@@ -122,9 +122,9 @@ private fun RomSettingsRows(host: MenuHost, emulator: String, chain: List<String
                     RomPrefs.resolve(context, setting, inherited) ?: RomPrefs.unchosen(context, setting, chain)
                 }
                 val arranged = remember(saved, chain) { chain.any { ScreenRects.parse(RomPrefs.get(context, Setting.N3DS_SCREENS, it)) != null } }
-                val labels = setting.values.associateWith { stringResource(valueLabel(setting, it)) }
+                val labels = setting.values.associateWith { valueText(setting, it) }
                 val unset = "" to (parent?.let { stringResource(R.string.input_quick_inherit, labels[it] ?: it) } ?: stringResource(R.string.rom_controls_unset))
-                val options = listOf(unset) + setting.values.filter { it != ScreenRects.LAYOUT || setting != Setting.N3DS_LAYOUT || arranged }
+                val options = listOf(unset) + RomPrefs.values(setting, emulator, chain).filter { it != ScreenRects.LAYOUT || setting != Setting.N3DS_LAYOUT || arranged }
                     .map { it to labels.getValue(it) }
                 ChoiceRow(host, "rom-${setting.key}-$key", stringResource(settingLabel(setting)), null, options, chosen) { value ->
                     RomPrefs.set(context, setting, key, value.ifEmpty { null })
@@ -275,7 +275,12 @@ private fun settingLabel(setting: Setting): Int = when (setting) {
     Setting.PS1_ASPECT -> R.string.rom_screen_aspect
     Setting.RA_INTEGER -> R.string.rom_screen_integer
     Setting.N3DS_SCREENS -> R.string.rom_screen_arrange
+    Setting.RESOLUTION -> R.string.rom_screen_resolution
 }
+
+@Composable
+private fun valueText(setting: Setting, value: String): String =
+    if (setting == Setting.RESOLUTION) stringResource(R.string.rom_screen_times, value.toInt()) else stringResource(valueLabel(setting, value))
 
 private fun valueLabel(setting: Setting, value: String): Int = when (setting) {
     Setting.PS1_PAD -> if (value == "DigitalController") R.string.rom_controls_ps1_digital else R.string.rom_controls_ps1_analog
@@ -308,6 +313,7 @@ private fun valueLabel(setting: Setting, value: String): Int = when (setting) {
     Setting.PS1_ASPECT -> if (value == "16:9") R.string.rom_screen_wide else R.string.rom_screen_four_three
     Setting.N3DS_SCREENS -> R.string.rom_screen_custom
     Setting.DS_SWAP, Setting.N3DS_SWAP, Setting.RA_INTEGER -> if (value == "true") R.string.rom_screen_on else R.string.rom_screen_off
+    Setting.RESOLUTION -> R.string.rom_screen_resolution
 }
 
 @Composable
