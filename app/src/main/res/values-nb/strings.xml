@@ -54,6 +54,7 @@
     <string name="frame_gen_ddfg">DD-FG %1$d×</string>
     <string name="frame_gen_lsfg">LSFG %1$d×</string>
     <string name="frame_gen_lsfg_adaptive">LSFG Adaptiv %1$d</string>
+    <string name="frame_gen_adaptive">Adaptiv</string>
     <string name="lsfg_needs_steam">Krever Lossless Scaling på Steam</string>
     <string name="lsfg_problem_failed">LSFG kunne ikke forberede shaderne sine fra Lossless.dll</string>
     <string name="lsfg_npu_title">Bruk NPU-en</string>
@@ -1848,6 +1849,8 @@
     <string name="theme_gradient_detail">Dine egne primær- og sekundærfarger, blandet på knapper og uthevinger.</string>
     <string name="theme_gradient_primary">Primær</string>
     <string name="theme_gradient_secondary">Sekundær</string>
+    <string name="theme_gradient_system">Bruk fargene fra Android</string>
+    <string name="theme_gradient_system_hint">Begge fargene følger bakgrunnsbildet ditt og fargeinnstillingene i Android.</string>
     <string name="theme_color_hue">Fargetone</string>
     <string name="theme_color_saturation">Metning</string>
     <string name="theme_color_brightness">Lysstyrke</string>

@@ -54,6 +54,7 @@
     <string name="frame_gen_ddfg">DD-FG %1$d×</string>
     <string name="frame_gen_lsfg">LSFG %1$d×</string>
     <string name="frame_gen_lsfg_adaptive">LSFG Адаптивно %1$d</string>
+    <string name="frame_gen_adaptive">Адаптивно</string>
     <string name="lsfg_needs_steam">Изисква Lossless Scaling в Steam</string>
     <string name="lsfg_problem_failed">LSFG не можа да подготви шейдърите си от Lossless.dll</string>
     <string name="lsfg_npu_title">Използване на NPU</string>
@@ -1848,6 +1849,8 @@
     <string name="theme_gradient_detail">Вашите основен и вторичен цвят, смесени в бутоните и акцентите.</string>
     <string name="theme_gradient_primary">Основен</string>
     <string name="theme_gradient_secondary">Вторичен</string>
+    <string name="theme_gradient_system">Използване на цветовете на Android</string>
+    <string name="theme_gradient_system_hint">И двата цвята следват тапета ви и настройките за цвят на Android.</string>
     <string name="theme_color_hue">Нюанс</string>
     <string name="theme_color_saturation">Наситеност</string>
     <string name="theme_color_brightness">Яркост</string>

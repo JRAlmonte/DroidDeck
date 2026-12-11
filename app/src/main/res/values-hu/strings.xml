@@ -54,6 +54,7 @@
     <string name="frame_gen_ddfg">DD-FG %1$d×</string>
     <string name="frame_gen_lsfg">LSFG %1$d×</string>
     <string name="frame_gen_lsfg_adaptive">LSFG adaptív %1$d</string>
+    <string name="frame_gen_adaptive">Adaptív</string>
     <string name="lsfg_needs_steam">A Lossless Scaling szükséges a Steamen</string>
     <string name="lsfg_problem_failed">Az LSFG nem tudta előkészíteni a shadereket a Lossless.dll fájlból</string>
     <string name="lsfg_npu_title">NPU használata</string>
@@ -1848,6 +1849,8 @@
     <string name="theme_gradient_detail">Saját elsődleges és másodlagos színed, átmenettel a gombokon és a kiemeléseken.</string>
     <string name="theme_gradient_primary">Elsődleges</string>
     <string name="theme_gradient_secondary">Másodlagos</string>
+    <string name="theme_gradient_system">Az Android színeinek használata</string>
+    <string name="theme_gradient_system_hint">Mindkét szín a háttérképedet és az Android színbeállításait követi.</string>
     <string name="theme_color_hue">Színárnyalat</string>
     <string name="theme_color_saturation">Telítettség</string>
     <string name="theme_color_brightness">Fényerő</string>

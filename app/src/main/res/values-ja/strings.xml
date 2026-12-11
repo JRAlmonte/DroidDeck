@@ -54,6 +54,7 @@
     <string name="frame_gen_ddfg">DD-FG %1$d×</string>
     <string name="frame_gen_lsfg">LSFG %1$d×</string>
     <string name="frame_gen_lsfg_adaptive">LSFG アダプティブ %1$d</string>
+    <string name="frame_gen_adaptive">アダプティブ</string>
     <string name="lsfg_needs_steam">Steam版のLossless Scalingが必要です</string>
     <string name="lsfg_problem_failed">LSFGはこのLossless.dllからシェーダーを準備できませんでした</string>
     <string name="lsfg_npu_title">NPUを使用</string>
@@ -1830,6 +1831,8 @@
     <string name="theme_gradient_detail">自分で選んだプライマリとセカンダリの色を、ボタンやハイライトにグラデーションで使います。</string>
     <string name="theme_gradient_primary">プライマリ</string>
     <string name="theme_gradient_secondary">セカンダリ</string>
+    <string name="theme_gradient_system">Androidの色を使う</string>
+    <string name="theme_gradient_system_hint">どちらの色も、壁紙とAndroidの色の設定に合わせて変わります。</string>
     <string name="theme_color_hue">色相</string>
     <string name="theme_color_saturation">彩度</string>
     <string name="theme_color_brightness">明度</string>
