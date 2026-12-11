@@ -640,7 +640,8 @@ private fun EmulatorIcon(e: Library.Emulator, size: Int) {
 private fun systemLabel(e: Library.Emulator): String =
     if (e.systemRes != 0) stringResource(e.systemRes) else e.system.replaceFirstChar { it.uppercase() }
 
-private fun romSystem(rom: Library.Rom): String = rom.hostPath.parentFile?.name.orEmpty()
+private fun romSystem(rom: Library.Rom): String =
+    com.droiddeck.launcher.frontend.RomScope.folderOf(rom.guestPath) ?: rom.hostPath.parentFile?.name.orEmpty()
 
 private fun romsFolder(e: com.droiddeck.launcher.frontend.Library.Emulator): String =
     e.plays.firstOrNull()?.key ?: com.droiddeck.launcher.frontend.Library.systems.firstOrNull { it.name == e.system }?.folders?.first()

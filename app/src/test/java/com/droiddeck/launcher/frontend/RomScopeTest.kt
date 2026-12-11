@@ -52,4 +52,12 @@ class RomScopeTest {
         }
         assertEquals("rom:psx/Pokémon (日本).chd", RomScope.forGame("/root/ROMs/psx/Pokémon (日本).chd").game)
     }
+
+    @Test fun aGameInItsOwnFolderBelongsToTheFolderUnderRoms() {
+        assertEquals("psx", RomScope.folderOf("/root/ROMs/psx/The Legend of Dragoon (USA) (Disc 1)/Legend of Dragoon, The (USA) (Disc 1).cue"))
+        assertEquals("saturn", RomScope.folderOf("/root/ROMs/saturn/NiGHTS Into Dreams/NiGHTS.cue"))
+        assertEquals("snes", RomScope.folderOf("/root/ROMs/snes/Super Mario World.smc"))
+        assertNull(RomScope.folderOf("/root/ROMs/loose.iso"))
+        assertNull(RomScope.folderOf("/sdcard/Games/psx/a.cue"))
+    }
 }

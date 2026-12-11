@@ -23,10 +23,14 @@ data class RomScope(val game: String?, val system: String?) {
             if (it.mode == com.droiddeck.launcher.session.SessionService.MODE_RUN) of(it.program, it.programArgs)?.keys.orEmpty() else emptyList()
         }
 
+        /** The folder under ROMs a game sits in, however deep: a multi-disc game's own folder is not its system. */
+        fun folderOf(guestPath: String): String? =
+            guestPath.takeIf { it.startsWith(ROMS) }?.removePrefix(ROMS)?.takeIf { '/' in it }?.substringBefore('/')
+
         fun forGame(guestPath: String, emulatorSystem: String? = null): RomScope {
             val inside = guestPath.startsWith(ROMS)
             val path = if (inside) guestPath.removePrefix(ROMS) else guestPath
-            val folder = if (inside && '/' in path) path.substringBefore('/') else null
+            val folder = folderOf(guestPath)
             val system = folder?.takeIf { emulatorSystem == null || Library.systemFor(it) != null }?.let(Library::systemKey) ?: emulatorSystem.orEmpty()
             return RomScope(key(ROM, path), key(SYSTEM, system))
         }
