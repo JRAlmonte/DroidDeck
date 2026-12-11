@@ -552,6 +552,11 @@ object Library {
 
     fun systemOfProgram(program: String?): String? = specs.firstOrNull { it.program == program }?.folders?.firstOrNull()
 
+    // A Flatpak emulator starts through the Flatpak launcher with its app id among the arguments.
+    fun emulatorOfLaunch(program: String?, args: List<String>): String? =
+        specs.firstOrNull { it.program == program }?.id
+            ?: EmulatorCatalog.all.firstOrNull { program == com.droiddeck.launcher.runtime.FlatpakManager.LAUNCHER && it.flatpak in args }?.id
+
     private val firmwareFolders = setOf("bios", "firmware")
     private val sheetExts = setOf("cue", "gdi", "m3u")
 

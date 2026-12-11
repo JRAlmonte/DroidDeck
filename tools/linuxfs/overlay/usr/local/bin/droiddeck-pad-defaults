@@ -2823,8 +2823,12 @@ def game_screen():
                lambda v, p=qt: qt_set(p, "UI", "fullscreen", v, "false"), "Azahar full screen", ("azahar",))
     ini = duckstation_ini()
     if os.path.isfile(ini):
-        chosen(ini, "aspect", ini_get(ini, "Display", "AspectRatio"), wanted_env("DROIDDECK_PS1_ASPECT", ("4:3", "16:9")), "Auto (Game Native)",
+        # The widescreen hack takes its shape from the aspect ratio.
+        aspect = wanted_env("DROIDDECK_PS1_ASPECT", ("4:3", "16:9", "widescreen")) if launching("duckstation") else ""
+        chosen(ini, "aspect", ini_get(ini, "Display", "AspectRatio"), "16:9" if aspect == "widescreen" else aspect, "Auto (Game Native)",
                lambda v: ini_set(ini, "Display", "AspectRatio", v), "DuckStation aspect ratio", DUCKSTATION_PROGRAMS)
+        chosen(ini, "widescreen", ini_get(ini, "GPU", "WidescreenHack"), aspect and str(aspect == "widescreen").lower(), "false",
+               lambda v: ini_set(ini, "GPU", "WidescreenHack", v), "DuckStation widescreen hack", DUCKSTATION_PROGRAMS)
     cfg = os.path.join(CONFIG, "retroarch/retroarch.cfg")
     if os.path.isfile(cfg):
         chosen(cfg, "integer-scale", cfg_get(cfg, "video_scale_integer"), wanted_env("DROIDDECK_RA_INTEGER", ("false", "true")), "false",
@@ -2950,8 +2954,8 @@ def ppsspp_fps(on, current):
 
 
 # What a game page sets for its emulator (RomPrefs.Setting). Each row: the program as it is launched, its files, how its key
-# is read and written, the emulator's value for the one chosen (given the value now), its own default and the programs that
-# save it on close.
+# is read and written, the emulator's value for the one chosen (given the value now), its own default, the programs that
+# save it on close and, for a second key of one setting, a name for its marker.
 def setting_rows(name):
     same = lambda v, _: v
     doubled = {"1": "1", "2": "2", "3": "2", "4": "4"}
@@ -2996,12 +3000,27 @@ def setting_rows(name):
             ("rmg", rmg_files(), ini_key("Video-GLideN64", "ShowFPS"), word("True", "False"), "False", ("rmg",)),
             ("retroarch", retroarch, cfg_key("fps_show"), same, "false", ("retroarch",)),
         ]
+    # The hack draws more of the game's world; the second key gives it a 16:9 picture to draw into.
+    if name == "widescreen":
+        return [
+            ("armsx2", armsx2, ini_key("EmuCore", "EnableWideScreenPatches"), same, "false", ("armsx2", "pcsx2")),
+            ("armsx2", armsx2, ini_key("EmuCore/GS", "AspectRatio"), word("16:9", "Auto 4:3/3:2"), "Auto 4:3/3:2", ("armsx2", "pcsx2"), "aspect"),
+            ("flycast", flycast, ini_key("config", "rend.WidescreenGameHacks"), word("yes", "no"), "no", ("flycast",)),
+            ("flycast", flycast, ini_key("config", "rend.WideScreen"), word("yes", "no"), "no", ("flycast",), "aspect"),
+            ("dolphin", dolphin, ini_key("Settings", "wideScreenHack"), word("True", "False"), "False", ("dolphin-emu", "dolphin.appimage")),
+            ("dolphin", dolphin, ini_key("Settings", "AspectRatio"), word("1", "0"), "0", ("dolphin-emu", "dolphin.appimage"), "aspect"),
+            ("rmg", rmg_files(), ini_key("Video-GLideN64", "AspectRatio"), word("4", "1"), "1", ("rmg",)),
+            ("mednafen_psx", [retroarch_opt("Beetle PSX")], cfg_key("beetle_psx_widescreen_hack"), word("enabled", "disabled"), "disabled", ("retroarch",)),
+            ("mednafen_psx", [retroarch_opt("Beetle PSX")], cfg_key("beetle_psx_widescreen_hack_aspect_ratio"), lambda v, _: "16:9", "16:9",
+             ("retroarch",), "aspect"),
+        ]
     return []
 
 
 GAME_SETTINGS = (
     ("resolution", "DROIDDECK_RESOLUTION", ("1", "2", "3", "4"), "resolution"),
     ("show-fps", "DROIDDECK_SHOW_FPS", ("false", "true"), "frame rate shown"),
+    ("widescreen", "DROIDDECK_WIDESCREEN", ("false", "true"), "widescreen"),
 )
 
 
@@ -3009,7 +3028,7 @@ GAME_SETTINGS = (
 def game_settings():
     for name, env, allowed, what in GAME_SETTINGS:
         wanted = wanted_env(env, allowed)
-        for launch, files, key, value, default, programs in setting_rows(name):
+        for launch, files, key, value, default, programs, *part in setting_rows(name):
             mine = wanted and launching(launch)
             for path in files:
                 if mine and path.endswith(".opt") and os.path.isdir(os.path.dirname(path)):
@@ -3022,7 +3041,7 @@ def game_settings():
                 except (OSError, ValueError, ET.ParseError) as e:
                     print(f"droiddeck-pad-defaults: {launch} {what}: {path} left alone: {e}")
                     continue
-                chosen(path, name, current, value(wanted, current) if mine else "", default, put, f"{launch} {what}", programs)
+                chosen(path, "-".join([name] + part), current, value(wanted, current) if mine else "", default, put, f"{launch} {what}", programs)
 
 
 def run_all():

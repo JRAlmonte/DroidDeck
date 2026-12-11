@@ -61,11 +61,14 @@ class RomPrefsTest {
             RomPrefs.settings("duckstation"))
         assertEquals(listOf(RomPrefs.Setting.N3DS_LAYOUT, RomPrefs.Setting.N3DS_SWAP, RomPrefs.Setting.N3DS_SCREENS, RomPrefs.Setting.RESOLUTION),
             RomPrefs.settings("azahar"))
-        assertEquals(listOf(RomPrefs.Setting.RESOLUTION, RomPrefs.Setting.SHOW_FPS), RomPrefs.settings("dolphin"))
+        assertEquals(listOf(RomPrefs.Setting.RESOLUTION, RomPrefs.Setting.SHOW_FPS, RomPrefs.Setting.WIDESCREEN), RomPrefs.settings("dolphin"))
         assertTrue(RomPrefs.settings("melonds").none { it == RomPrefs.Setting.RESOLUTION || it == RomPrefs.Setting.SHOW_FPS })
         assertEquals(listOf(RomPrefs.Setting.SHOW_FPS), RomPrefs.settings("cemu"))
         assertEquals(listOf(RomPrefs.Setting.RESOLUTION), RomPrefs.settings("simple64"))
         assertTrue(RomPrefs.Setting.SHOW_FPS in RomPrefs.settings("retroarch", listOf("system:snes")))
+        assertTrue(RomPrefs.Setting.WIDESCREEN !in RomPrefs.settings("retroarch", listOf("system:snes")))
+        assertTrue(RomPrefs.Setting.WIDESCREEN in RomPrefs.settings("retroarch", listOf("system:ps1")))
+        assertTrue(RomPrefs.Setting.WIDESCREEN !in RomPrefs.settings("duckstation"))
     }
 
     @Test fun retroArchOffersAResolutionOnlyForTheCoresThatHaveOneInTheirOwnSteps() {
@@ -92,15 +95,35 @@ class RomPrefsTest {
         assertFalse(RomPrefs.Setting.N3DS_SCREENS.hasChooser)
     }
 
-    @Test fun aWidePs1PictureGetsAWideOutputFromDuckStationOnly() {
+    @Test fun aWidePs1PictureGetsAWideOutputFromDuckStationsAspectSetting() {
         val display = com.droiddeck.launcher.session.SessionDisplay
-        assertEquals(1440 to 1080, display.gameSize(keys, null, RomPrefs.ps1Wide(app, keys, "/opt/appimages/duckstation.AppImage")))
+        val duck = "/opt/appimages/duckstation.AppImage"
+        assertEquals(1440 to 1080, display.gameSize(keys, null, RomPrefs.wide(app, keys, duck, emptyList())))
         RomPrefs.set(app, RomPrefs.Setting.PS1_ASPECT, "system:ps1", "16:9")
-        assertEquals(1920 to 1080, display.gameSize(keys, null, RomPrefs.ps1Wide(app, keys, "/opt/appimages/duckstation.AppImage")))
-        assertEquals(1440 to 1080, display.gameSize(keys, null, RomPrefs.ps1Wide(app, keys, "/usr/bin/retroarch")))
-        assertEquals(1440 to 1080, display.gameSize(listOf("system:n64"), null, true))
+        assertEquals(1920 to 1080, display.gameSize(keys, null, RomPrefs.wide(app, keys, duck, emptyList())))
+        assertEquals(1440 to 1080, display.gameSize(keys, null, RomPrefs.wide(app, keys, "/usr/bin/retroarch", emptyList())))
+        RomPrefs.set(app, RomPrefs.Setting.PS1_ASPECT, "rom:psx/Doom.chd", "widescreen")
+        assertEquals(1920 to 1080, display.gameSize(keys, null, RomPrefs.wide(app, keys, duck, emptyList())))
         RomPrefs.set(app, RomPrefs.Setting.PS1_ASPECT, "rom:psx/Doom.chd", "4:3")
-        assertEquals(1440 to 1080, display.gameSize(keys, null, RomPrefs.ps1Wide(app, keys, "/opt/appimages/duckstation.AppImage")))
+        assertEquals(1440 to 1080, display.gameSize(keys, null, RomPrefs.wide(app, keys, duck, emptyList())))
+    }
+
+    @Test fun aWidescreenGameGetsAWideOutputOnlyFromAnEmulatorThatDrawsItWide() {
+        val display = com.droiddeck.launcher.session.SessionDisplay
+        val n64 = listOf("rom:n64/Mario.z64", "system:n64")
+        val flatpak = com.droiddeck.launcher.runtime.FlatpakManager.LAUNCHER
+        val rmg = listOf("com.github.Rosalie241.RMG", "--nogui", "-q", "/root/ROMs/n64/Mario.z64")
+        val simple64 = listOf("io.github.simple64.simple64", "--nogui", "/root/ROMs/n64/Mario.z64")
+        RomPrefs.set(app, RomPrefs.Setting.WIDESCREEN, "system:n64", "true")
+        assertEquals(1920 to 1080, display.gameSize(n64, null, RomPrefs.wide(app, n64, flatpak, rmg)))
+        assertEquals(1440 to 1080, display.gameSize(n64, null, RomPrefs.wide(app, n64, flatpak, simple64)))
+        assertEquals(1440 to 1080, display.gameSize(n64, null, RomPrefs.wide(app, n64, "/usr/bin/retroarch", emptyList())))
+        RomPrefs.set(app, RomPrefs.Setting.WIDESCREEN, "system:ps1", "true")
+        assertTrue(RomPrefs.wide(app, keys, "/usr/bin/retroarch", emptyList()))
+        assertFalse(RomPrefs.wide(app, keys, "/opt/appimages/duckstation.AppImage", emptyList()))
+        RomPrefs.set(app, RomPrefs.Setting.WIDESCREEN, "system:wii", "true")
+        assertEquals(1920 to 1080, display.gameSize(listOf("system:wii"), null, true))
+        assertEquals(1620 to 1080, display.gameSize(listOf("system:gba"), null, true))
     }
 
     @Test fun twoDsScreensAreEvenUnlessSizesAreChosen() {

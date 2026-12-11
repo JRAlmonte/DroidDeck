@@ -140,6 +140,19 @@ file sets, so they do not offer it.
 | RMG | `mupen64plus.cfg` `[Video-GLideN64] ShowFPS` |
 | RetroArch | `retroarch.cfg` `fps_show` |
 
+**Widescreen** turns on the emulator's widescreen hack together with a 16:9 picture for it to draw into; Off turns the
+hack off and gives the console's own shape back. DuckStation has it as a third **Aspect ratio**, "16:9 widescreen hack".
+PPSSPP, xemu, melonDS, Azahar, Cemu, Beetle Saturn and simple64 (whose paraLLEl renderer only stretches) have no such key.
+
+| Emulator | Widescreen keys |
+|---|---|
+| DuckStation | `settings.ini` `[GPU] WidescreenHack`, `[Display] AspectRatio = 16:9` |
+| ARMSX2 | `PCSX2.ini` `[EmuCore] EnableWideScreenPatches`, `[EmuCore/GS] AspectRatio = 16:9` |
+| Flycast | `emu.cfg` `[config] rend.WidescreenGameHacks`, `rend.WideScreen` |
+| Dolphin | `GFX.ini` `[Settings] wideScreenHack`, `AspectRatio = 1` |
+| RMG | `mupen64plus.cfg` `[Video-GLideN64] AspectRatio = 4` (adjust to 16:9) |
+| RetroArch PS1 | `Beetle PSX.opt` `beetle_psx_widescreen_hack`, `beetle_psx_widescreen_hack_aspect_ratio` |
+
 **Arrange screens** (Azahar) drags and resizes the two 3DS screens over the faded on-screen buttons and saves
 `ScreenRects` in display pixels; `droiddeck-pad-defaults` fits them into `DD_WIDTH` x `DD_HEIGHT`.
 
@@ -150,7 +163,9 @@ file sets, so they do not offer it.
 
 A game of a one-screen system gets an output of its picture's shape, 1080 lines tall (`SessionDisplay.gameSize`), unless
 a resolution was chosen: 16:9 for Switch, PS3, Wii, Wii U and PSP, 4:3 for the other home consoles, 3:2 for the GBA,
-10:9 for the Game Boy and Game Gear, 14:9 for the WonderSwan and 12:7 for the Virtual Boy (`GAME_ASPECTS`). Arcade games
+10:9 for the Game Boy and Game Gear, 14:9 for the WonderSwan and 12:7 for the Virtual Boy (`GAME_ASPECTS`). A 4:3 game
+the emulator draws wide (DuckStation's 16:9 aspect ratios, or Widescreen on an emulator that has it) gets a 16:9 output
+(`RomPrefs.wide`). Arcade games
 keep the session's own shape. The emulator's window keeps that shape when the phone folds, and the picture position can place
 it. The session follows the orientation setting like any other: sideways until one is chosen, and with Portrait or
 Follow rotation the picture is full width at the top of an upright phone, above the preset's upright controls.

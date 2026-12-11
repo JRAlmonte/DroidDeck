@@ -277,6 +277,7 @@ private fun settingLabel(setting: Setting): Int = when (setting) {
     Setting.N3DS_SCREENS -> R.string.rom_screen_arrange
     Setting.RESOLUTION -> R.string.rom_screen_resolution
     Setting.SHOW_FPS -> R.string.rom_screen_show_fps
+    Setting.WIDESCREEN -> R.string.rom_screen_widescreen
 }
 
 @Composable
@@ -311,11 +312,15 @@ private fun valueLabel(setting: Setting, value: String): Int = when (setting) {
         ScreenRects.LAYOUT -> R.string.rom_screen_custom
         else -> R.string.rom_screen_stacked
     }
-    Setting.PS1_ASPECT -> if (value == "16:9") R.string.rom_screen_wide else R.string.rom_screen_four_three
+    Setting.PS1_ASPECT -> when (value) {
+        "16:9" -> R.string.rom_screen_wide
+        "widescreen" -> R.string.rom_screen_wide_hack
+        else -> R.string.rom_screen_four_three
+    }
     Setting.N3DS_SCREENS -> R.string.rom_screen_custom
-    Setting.DS_SWAP, Setting.N3DS_SWAP, Setting.RA_INTEGER, Setting.SHOW_FPS -> if (value == "true") R.string.rom_screen_on else R.string.rom_screen_off
+    Setting.DS_SWAP, Setting.N3DS_SWAP, Setting.RA_INTEGER, Setting.SHOW_FPS, Setting.WIDESCREEN ->
+        if (value == "true") R.string.rom_screen_on else R.string.rom_screen_off
     Setting.RESOLUTION -> R.string.rom_screen_resolution
-    Setting.SHOW_FPS -> R.string.rom_screen_show_fps
 }
 
 @Composable

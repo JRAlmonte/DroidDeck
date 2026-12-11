@@ -99,6 +99,21 @@ SHOW_FPS = [
 ]
 
 
+# (launch, file under HOME, what it holds before, how its keys read, values for DROIDDECK_WIDESCREEN=true)
+WIDESCREEN = [
+    (["/opt/appimages/armsx2.AppImage"], ".config/ARMSX2/inis/PCSX2.ini", "[EmuCore]\nEnableWideScreenPatches = false\n\n[EmuCore/GS]\nAspectRatio = Auto 4:3/3:2\n",
+     [ini("EmuCore", "EnableWideScreenPatches"), ini("EmuCore/GS", "AspectRatio")], ["true", "16:9"]),
+    ([FLATPAK_RUN, "org.flycast.Flycast"], ".var/app/org.flycast.Flycast/config/flycast/emu.cfg", "[config]\nrend.WideScreen = no\n",
+     [ini("config", "rend.WidescreenGameHacks"), ini("config", "rend.WideScreen")], ["yes", "yes"]),
+    (["/opt/appimages/dolphin.AppImage"], ".config/dolphin-emu/GFX.ini", "[Settings]\nAspectRatio = 2\n",
+     [ini("Settings", "wideScreenHack"), ini("Settings", "AspectRatio")], ["True", "1"]),
+    ([FLATPAK_RUN, "com.github.Rosalie241.RMG"], ".var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg", "[Video-GLideN64]\nAspectRatio = 1\n",
+     [ini("Video-GLideN64", "AspectRatio")], ["4"]),
+    (RETROARCH + ["/usr/lib/libretro/mednafen_psx_libretro.so"], ".config/retroarch/config/Beetle PSX/Beetle PSX.opt", 'beetle_psx_widescreen_hack = "disabled"\n',
+     [cfg("beetle_psx_widescreen_hack"), cfg("beetle_psx_widescreen_hack_aspect_ratio")], ["enabled", "16:9"]),
+]
+
+
 class PadDefaultsSettingsTest(unittest.TestCase):
     def run_script(self, home, launch=None, **env):
         full = {"PATH": "/usr/bin:/bin", "HOME": str(home), **env}
@@ -132,6 +147,37 @@ class PadDefaultsSettingsTest(unittest.TestCase):
                 during = read(file)
                 self.run_script(home)
                 self.assertEqual((wanted, before), (during, read(file)))
+
+    def test_each_emulator_draws_the_game_wide_and_gets_its_own_back(self):
+        for launch, path, text, reads, wanted in WIDESCREEN:
+            with self.subTest(path), tempfile.TemporaryDirectory() as home:
+                file = self.place(home, path, text)
+                before = [read(file) for read in reads]
+                self.run_script(home, launch, DROIDDECK_WIDESCREEN="true")
+                during = [read(file) for read in reads]
+                self.run_script(home)
+                after = [read(file) for read in reads]
+                self.assertEqual(wanted, during)
+                self.assertEqual([b for b in before if b is not None], [a for a, b in zip(after, before) if b is not None])
+
+    def test_duckstations_widescreen_hack_comes_with_a_16_9_picture_and_goes_with_it(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/duckstation/settings.ini", "[GPU]\nWidescreenHack = false\n\n[Display]\nAspectRatio = 4:3\n")
+            self.run_script(home, ["/opt/appimages/duckstation.AppImage"], DROIDDECK_PS1_ASPECT="widescreen")
+            during = (ini("Display", "AspectRatio")(file), ini("GPU", "WidescreenHack")(file))
+            self.run_script(home, ["/opt/appimages/duckstation.AppImage"], DROIDDECK_PS1_ASPECT="16:9")
+            stretched = (ini("Display", "AspectRatio")(file), ini("GPU", "WidescreenHack")(file))
+            self.run_script(home)
+            after = (ini("Display", "AspectRatio")(file), ini("GPU", "WidescreenHack")(file))
+        self.assertEqual(("16:9", "true"), during)
+        self.assertEqual(("16:9", "false"), stretched)
+        self.assertEqual(("4:3", "false"), after)
+
+    def test_a_ps1_game_retroarch_plays_leaves_duckstation_alone(self):
+        with tempfile.TemporaryDirectory() as home:
+            file = self.place(home, ".config/duckstation/settings.ini", "[Display]\nAspectRatio = 4:3\n")
+            self.run_script(home, RETROARCH + ["/usr/lib/libretro/mednafen_psx_libretro.so"], DROIDDECK_PS1_ASPECT="widescreen")
+            self.assertEqual(("4:3", None), (ini("Display", "AspectRatio")(file), ini("GPU", "WidescreenHack")(file)))
 
     def test_hiding_the_frame_rate_keeps_ppsspps_other_counters(self):
         with tempfile.TemporaryDirectory() as home:

@@ -84,6 +84,13 @@ class RomSettingsRowsTest {
         }
     }
 
+    @Test fun duckStationsWidescreenIsAThirdAspectRatioNotARowOfItsOwn() {
+        gamePage(emulator("duckstation", "/opt/appimages/duckstation.AppImage"), "/root/ROMs/psx/Doom.chd")
+        pick("rom-ps1Aspect-rom:psx/Doom.chd", context.getString(R.string.rom_screen_wide_hack))
+        compose.onAllNodesWithTag("setting-rom-widescreen-rom:psx/Doom.chd").assertCountEquals(0)
+        compose.runOnIdle { assertEquals("widescreen", RomPrefs.get(context, Setting.PS1_ASPECT, "rom:psx/Doom.chd")) }
+    }
+
     @Test fun aSystemWhoseCoreHasNoResolutionShowsNoRow() {
         gamePage(emulator("retroarch", "/usr/bin/retroarch"), "/root/ROMs/snes/Mario.sfc")
         compose.onAllNodesWithTag("setting-rom-resolution-rom:snes/Mario.sfc").assertCountEquals(0)

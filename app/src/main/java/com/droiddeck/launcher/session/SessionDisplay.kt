@@ -97,16 +97,17 @@ object SessionDisplay {
         put("virtualboy", 12 to 7)
     }
     private const val GAME_HEIGHT = 1080
-    private const val PS1 = "ps1"
+    private val STANDARD = 4 to 3
+    private val WIDE = 16 to 9
     // Two DS screens of 256x192, one above the other or side by side.
     enum class DsPair(val size: Pair<Int, Int>) { STACKED(720 to 1080), BESIDE(2880 to 1080) }
 
     // An output of the picture's own shape keeps the emulator's window when the phone folds, and lets the picture position place it.
-    fun gameSize(romScope: List<String>, ds: DsPair? = null, ps1Wide: Boolean = false): Pair<Int, Int>? =
+    fun gameSize(romScope: List<String>, ds: DsPair? = null, wide: Boolean = false): Pair<Int, Int>? =
         if (ds != null && com.droiddeck.launcher.frontend.RomPrefs.DS_SYSTEM in romScope) ds.size
         else romScope.firstNotNullOfOrNull { key ->
             key.removePrefix(com.droiddeck.launcher.frontend.RomScope.SYSTEM).takeIf { it != key }
-                ?.let { if (ps1Wide && it == PS1) 16 to 9 else GAME_ASPECTS[it] }
+                ?.let { GAME_ASPECTS[it]?.let { aspect -> if (wide && aspect == STANDARD) WIDE else aspect } }
         }?.let { (w, h) -> (GAME_HEIGHT * w / h + 1) / 2 * 2 to GAME_HEIGHT }
 
     fun foldable(context: Context): Boolean =

@@ -16,13 +16,14 @@ object RomPrefs {
         N3DS_LAYOUT("3dsLayout", "DROIDDECK_3DS_LAYOUT", listOf("0", "1", "2", "3", "5", ScreenRects.LAYOUT), setOf("azahar"), true),
         N3DS_SWAP("3dsSwap", "DROIDDECK_3DS_SWAP", listOf("false", "true"), setOf("azahar"), true),
         N3DS_SCREENS("3dsScreens", "DROIDDECK_3DS_CUSTOM", emptyList(), setOf("azahar"), true, ScreenRects.PATTERN),
-        PS1_ASPECT("ps1Aspect", "DROIDDECK_PS1_ASPECT", listOf("4:3", "16:9"), setOf("duckstation"), true),
+        PS1_ASPECT("ps1Aspect", "DROIDDECK_PS1_ASPECT", listOf("4:3", "16:9", "widescreen"), setOf("duckstation"), true),
         RA_INTEGER("raInteger", "DROIDDECK_RA_INTEGER", listOf("false", "true"), setOf(RETROARCH), true),
         // Times the console's own picture; droiddeck-pad-defaults turns it into each emulator's own steps.
         RESOLUTION("resolution", "DROIDDECK_RESOLUTION", listOf("1", "2", "3", "4"), setOf("duckstation", "armsx2", "ppsspp", "ppsspp-flatpak",
             "flycast", "dolphin", "rpcs3", "rpcs3-flatpak", "xemu", "azahar", "ryujinx", "eden", "rmg", "simple64", RETROARCH), true),
         SHOW_FPS("showFps", "DROIDDECK_SHOW_FPS", listOf("false", "true"), setOf("duckstation", "armsx2", "ppsspp", "ppsspp-flatpak", "flycast",
-            "dolphin", "rpcs3", "rpcs3-flatpak", "cemu", "eden", "rmg", RETROARCH), true);
+            "dolphin", "rpcs3", "rpcs3-flatpak", "cemu", "eden", "rmg", RETROARCH), true),
+        WIDESCREEN("widescreen", "DROIDDECK_WIDESCREEN", listOf("false", "true"), setOf("armsx2", "flycast", "dolphin", "rmg", RETROARCH), true);
 
         fun accepts(value: String) = pattern?.matches(value) ?: (value in values)
         val hasChooser get() = pattern == null
@@ -33,7 +34,7 @@ object RomPrefs {
     private const val DS_BESIDE = "2"
     private const val DS_EVEN = "0"
     const val DS_SYSTEM = "system:ds"
-    private const val PS1_WIDE = "16:9"
+    private val PS1_WIDE = setOf("16:9", "widescreen")
 
     fun picturePosition(context: Context, keys: List<String>, shapeOf: List<String> = keys): String =
         resolve(context, PICTURE, keys) { it in SessionPrefs.picturePositions }
@@ -60,9 +61,13 @@ object RomPrefs {
     fun dsPair(context: Context, keys: List<String>, program: String?): SessionDisplay.DsPair? =
         if (Library.isRetroArch(program)) null else dsPair(context, keys)
 
-    // Only DuckStation takes the aspect setting; RetroArch's PS1 core keeps its own.
-    fun ps1Wide(context: Context, keys: List<String>, program: String?): Boolean =
-        !Library.isRetroArch(program) && resolve(context, Setting.PS1_ASPECT, keys) == PS1_WIDE
+    // The picture is as wide as the emulator playing the game was told to draw it: DuckStation by its aspect setting.
+    fun wide(context: Context, keys: List<String>, program: String?, args: List<String>): Boolean =
+        when (val emulator = Library.emulatorOfLaunch(program, args)) {
+            null -> false
+            "duckstation" -> resolve(context, Setting.PS1_ASPECT, keys) in PS1_WIDE
+            else -> values(Setting.WIDESCREEN, emulator, keys).isNotEmpty() && resolve(context, Setting.WIDESCREEN, keys) == "true"
+        }
 
     private var started: Pair<List<String>, SessionDisplay.DsPair?>? = null
 
@@ -88,7 +93,7 @@ object RomPrefs {
 
     private const val RETROARCH = "retroarch"
     // RetroArch has these only through the cores that have their option.
-    private val RETROARCH_SYSTEMS = mapOf(Setting.RESOLUTION to setOf("system:ps1", "system:n64"))
+    private val RETROARCH_SYSTEMS = mapOf(Setting.RESOLUTION to setOf("system:ps1", "system:n64"), Setting.WIDESCREEN to setOf("system:ps1"))
     private val DOUBLING = listOf("1", "2", "4")
 
     fun values(setting: Setting, emulator: String, keys: List<String>): List<String> = when {
