@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -3184,10 +3185,86 @@ def app_user_display():
         print(f"droiddeck-pad-defaults: display {os.environ['DISPLAY']} open to the app's user")
 
 
+def proc_stat(pid):
+    try:
+        with open(os.path.join(PROC, str(pid), "stat"), encoding="ascii", errors="replace") as f:
+            fields = f.read().rsplit(")", 1)[1].split()
+        return fields[0], fields[1], int(fields[19])
+    except (OSError, IndexError, ValueError):
+        return None
+
+
+def proc_words(pid):
+    try:
+        with open(os.path.join(PROC, str(pid), "cmdline"), "rb") as f:
+            return f.read(4096).decode("utf-8", "replace").split("\0")
+    except OSError:
+        return []
+
+
+# When droiddeck-session started, in clock ticks since boot, or None outside a session.
+def session_started(pid=None):
+    pid, seen = str(pid or os.getpid()), set()
+    while pid not in seen and pid not in ("0", "1"):
+        seen.add(pid)
+        stat = proc_stat(pid)
+        if stat is None:
+            return None
+        if any(os.path.basename(w) == "droiddeck-session" for w in proc_words(pid)):
+            return stat[2]
+        pid = stat[1]
+    return None
+
+
+def setting_programs():
+    return {p.lower() for name, *_ in GAME_SETTINGS for row in setting_rows(name) for p in row[5]}
+
+
+# An emulator that hangs on its way out (Flycast's threads deadlock on exit now and then) keeps running inside its
+# sandbox, which the app's session cleanup spares, and while it runs its settings are never put back. A session
+# starts after every process of the last one was asked to stop, so an emulator older than this session is left over.
+def leftover_emulators(started=None, wait=5.0):
+    started = started if started is not None else session_started()
+    if LAUNCH is None or started is None or not os.path.isdir(PROC):
+        return
+    needles = tuple(setting_programs())
+    found = {}
+    for pid in os.listdir(PROC):
+        if not pid.isdigit():
+            continue
+        stat = proc_stat(pid)
+        words = proc_words(pid)
+        if stat is None or stat[0] == "Z" or stat[2] >= started or not words or not words[0]:
+            continue
+        try:
+            exe = os.path.basename(os.readlink(os.path.join(PROC, pid, "exe"))).lower()
+        except OSError:
+            exe = ""
+        first = os.path.basename(words[0]).lower()
+        if exe in needles or first.startswith(needles):
+            found[int(pid)] = first
+    for pid, name in found.items():
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            continue
+        print(f"droiddeck-pad-defaults: {name} ({pid}) left over from an earlier session: stopped")
+    deadline = time.monotonic() + wait
+    while found and time.monotonic() < deadline:
+        found = {pid: name for pid, name in found.items() if (proc_stat(pid) or ("Z",))[0] != "Z"}
+        if found:
+            time.sleep(0.2)
+    for pid in found:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+
 def run_all():
     global reported, reported_now
     reported_now = set()
-    run_steps(app_user_display, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_msx,
+    run_steps(app_user_display, leftover_emulators, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_msx,
               retroarch_keys, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen,
               game_settings)
     reported = reported_now

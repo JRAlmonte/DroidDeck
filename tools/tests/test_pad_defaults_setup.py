@@ -187,6 +187,52 @@ class PadDefaultsSetupTest(unittest.TestCase):
         (self.home / "proc/4244/cmdline").write_bytes(b"/usr/bin/retroarch\0-f\0")
         self.assertTrue(ns["emulator_up"](("retroarch",)))
 
+    def proc_entry(self, pid, ppid, start, cmdline, exe=None, state="S"):
+        d = self.home / "proc" / str(pid)
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "cmdline").write_bytes(cmdline)
+        (d / "stat").write_text(f"{pid} (x) {state} {ppid} " + " ".join(["0"] * 17) + f" {start} 0\n")
+        if exe and not (d / "exe").is_symlink():
+            (d / "exe").symlink_to(exe)
+
+    def test_an_emulator_left_over_from_an_earlier_session_is_stopped_at_a_launch(self):
+        ns = script(self.home, "--launch", "/usr/local/bin/droiddeck-flatpak-run", "org.ppsspp.PPSSPP")
+        ns["PROC"] = str(self.home / "proc")
+        self.proc_entry(100, 1, 500, b"/bin/sh\0/usr/local/bin/droiddeck-session\0run\0")
+        self.proc_entry(101, 100, 510, b"python3\0/usr/local/bin/droiddeck-pad-defaults\0--launch\0")
+        self.proc_entry(200, 50, 300, b"/app/bin/flycast\0/root/ROMs/dreamcast/a.gdi\0", exe="/app/bin/flycast")
+        self.proc_entry(201, 50, 300, b"/usr/bin/steam\0")
+        self.proc_entry(202, 100, 520, b"/app/bin/ppsspp\0", exe="/app/bin/PPSSPPSDL")
+        self.proc_entry(203, 50, 300, b"/app/bin/flycast\0", state="Z")
+        self.assertEqual(500, ns["session_started"](101))
+        signals = []
+        def kill(pid, sig):
+            signals.append((pid, sig))
+            if sig == ns["signal"].SIGTERM and pid == 200:
+                (self.home / "proc/200/stat").write_text("200 (x) Z 50 " + " ".join(["0"] * 17) + " 300 0\n")
+        with mock.patch("os.kill", kill), contextlib.redirect_stdout(io.StringIO()) as out:
+            ns["leftover_emulators"](500, wait=1)
+        self.assertEqual([(200, ns["signal"].SIGTERM)], signals)
+        self.assertIn("flycast (200) left over", out.getvalue())
+
+    def test_a_left_over_emulator_that_ignores_the_request_is_killed(self):
+        ns = script(self.home, "--launch", "/usr/bin/retroarch")
+        ns["PROC"] = str(self.home / "proc")
+        self.proc_entry(200, 50, 300, b"/app/bin/flycast\0", exe="/app/bin/flycast")
+        signals = []
+        with mock.patch("os.kill", lambda pid, sig: signals.append((pid, sig))), contextlib.redirect_stdout(io.StringIO()):
+            ns["leftover_emulators"](500, wait=0.3)
+        self.assertEqual([(200, ns["signal"].SIGTERM), (200, ns["signal"].SIGKILL)], signals)
+
+    def test_the_desktops_repeating_run_and_a_run_outside_a_session_stop_nothing(self):
+        for argv in (("--every",), ("--launch", "/usr/bin/retroarch")):
+            ns = script(self.home, *argv)
+            ns["PROC"] = str(self.home / "proc")
+            self.proc_entry(200, 50, 300, b"/app/bin/flycast\0", exe="/app/bin/flycast")
+            with mock.patch("os.kill") as kill:
+                ns["leftover_emulators"](500 if argv[0] == "--every" else None, wait=0)
+            kill.assert_not_called()
+
     def test_a_program_is_named_by_whole_words_of_its_files(self):
         def launching(name, *argv):
             return script(self.home, "--launch", *argv)["launching"](name)
