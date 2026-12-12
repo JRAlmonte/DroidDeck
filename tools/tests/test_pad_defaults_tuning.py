@@ -123,6 +123,19 @@ class PadDefaultsTuningTest(unittest.TestCase):
             self.run_script(home, ELITE)
             self.assertEqual("/sdcard/Pictures", self.section(own, "UI")["Paths\\screenshotPath"])
 
+    def test_azahar_shows_no_save_state_warning_unless_the_user_turned_it_back_on(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.flatpak(home, "org.azahar_emu.Azahar")
+            qt = Path(home) / ".var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini"
+            qt.parent.mkdir(parents=True)
+            qt.write_text("[UI]\nsaveStateWarning=true\nsaveStateWarning\\default=true\n")
+            self.run_script(home, ELITE)
+            ui = self.section(qt, "UI")
+            self.assertEqual(("false", "false"), (ui["saveStateWarning"], ui["saveStateWarning\\default"]))
+            qt.write_text("[UI]\nsaveStateWarning=true\nsaveStateWarning\\default=false\n")
+            self.run_script(home, ELITE)
+            self.assertEqual("true", self.section(qt, "UI")["saveStateWarning"])
+
     def test_a_game_list_of_the_users_own_is_left_alone(self):
         with tempfile.TemporaryDirectory() as home:
             qt = Path(home) / ".config/azahar-emu/qt-config.ini"

@@ -1880,6 +1880,18 @@ def azahar_screenshots():
         mark(marker)
 
 
+# The first Load State opens a warning over the game, and its OK button is out of the pad's reach.
+def azahar_state_warning():
+    for qt in azahar_files():
+        marker = once(qt, "azahar-state-warning")
+        if not marker:
+            continue
+        touch(qt)
+        if tune_qt(qt, "UI", "saveStateWarning", "false", "true"):
+            print(f"droiddeck-pad-defaults: Azahar: no save state warning ({qt})")
+        mark(marker)
+
+
 SWITCH_FORKS = (("eden", "dev.eden_emu.eden"), ("citron", None), ("sudachi", None), ("suyu", None), ("yuzu", None))
 # resolution_setup is an index into each fork's ResolutionSetup (src/common/settings_enums.h). Eden's adds ¼x and 1.25x
 # (3 is 1x); yuzu, suyu, sudachi and citron keep yuzu's (2 is 1x). Keys here are Eden's, values the fork's own.
@@ -2065,7 +2077,7 @@ def rpcs3_decoders():
 
 
 def tuning():
-    run_steps(tuning_duckstation, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, azahar_screenshots, tuning_switch_forks,
+    run_steps(tuning_duckstation, tuning_armsx2, tuning_dolphin, tuning_ppsspp, tuning_azahar, azahar_screenshots, azahar_state_warning, tuning_switch_forks,
                  tuning_flycast, tuning_rmg, tuning_xemu, tuning_rpcs3, rpcs3_decoders)
 
 
