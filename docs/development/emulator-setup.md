@@ -108,7 +108,12 @@ core's own `.opt` is written, because a game's `.opt` would replace every option
 `games/<id>/Config.json` files are written beside `Config.json`, because a game with one plays with it in its place. An
 Eden-family `custom/<title id>.ini` is written beside `qt-config.ini` where it carries `<key>\use_global=false`, because
 that key overrides the main file's. A file that cannot be read or written is named in the log, and the rows after it
-still run.
+still run. A value is not put back while its emulator runs. So at a game launch, any emulator that started before the
+session is stopped first (SIGTERM, then SIGKILL after five seconds). Such an emulator hung on its way out, and its
+sandbox outlived the session cleanup.
+
+A program started as the app's user (Ryujinx's games, `DDNATV_BECOME=app`) needs Gamescope's Xwayland, which lets in
+only root. The launch step runs `xhost +local:` first.
 
 | Emulator | Resolution key |
 |---|---|
