@@ -1477,6 +1477,14 @@ def ryujinx():
         if small_address_space and data.get("memory_manager_mode") in ("HostMapped", "HostMappedUnsafe"):
             data["memory_manager_mode"] = "SoftwarePageTable"
             done.append("memory in a software page table")
+        # The startup update prompt opens over the game, out of the pad's reach, and its update rewrites the Flatpak's
+        # own files. Ryubing 1.3 reads update_checker_type; older builds check_updates_on_start.
+        quiet = os.path.join(folder, ".droiddeck-updates")
+        updates = not os.path.exists(quiet) and (data.get("update_checker_type", "Off") != "Off" or data.get("check_updates_on_start") is True)
+        if updates:
+            data["update_checker_type"] = "Off"
+            data["check_updates_on_start"] = False
+            done.append("no update check at startup")
         if not done:
             continue
         with open(cfg + ".tmp", "w", encoding="utf-8") as f:
@@ -1485,6 +1493,8 @@ def ryujinx():
         os.replace(cfg + ".tmp", cfg)
         if listing:
             mark(listed)
+        if updates:
+            mark(quiet)
         if bound:
             with open(marker, "w", encoding="utf-8") as f:
                 f.write(wanted + "\n")

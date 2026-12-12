@@ -182,6 +182,20 @@ class PadDefaultsRyujinxTest(unittest.TestCase):
                   "7ffd3e1f2000-7ffd3e213000 rw-p 00000000 00:00 0 [stack]\n"
         self.assertEqual("HostMappedUnsafe", self.memory_mode("HostMappedUnsafe", desktop)[0])
 
+    def test_the_startup_update_prompt_is_turned_off_once(self):
+        cfg = self.config()
+        data = json.loads(cfg.read_text())
+        data.update(update_checker_type="PromptAtStartup", check_updates_on_start=True)
+        cfg.write_text(json.dumps(data))
+        out = self.run_script()
+        self.assertIn("Ryujinx: no update check at startup", out.stdout)
+        written = json.loads(cfg.read_text())
+        self.assertEqual(("Off", False), (written["update_checker_type"], written["check_updates_on_start"]))
+        data["update_checker_type"] = "CheckInBackground"
+        cfg.write_text(json.dumps(data))
+        self.run_script()
+        self.assertEqual("CheckInBackground", json.loads(cfg.read_text())["update_checker_type"])
+
     def test_other_players_are_kept(self):
         self.pad(0)
         second = dict(KEYBOARD, player_index="Player2", id="1")

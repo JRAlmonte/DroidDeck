@@ -277,7 +277,9 @@ BIOS folder, Vulkan and a resolution for the chip, only where the file has none 
 | RPCS3 | 150% / 100% / 100% | `config.yml Resolution Scale` |
 
 Ryujinx gets Player 1 on the session's pad (its SDL id worked out from `/sys/class/input`) and "Software page table" on
-a 39-bit address space.
+a 39-bit address space. Its startup update check is turned off once (`update_checker_type` `Off`, and the older
+`check_updates_on_start`): the prompt opens over the game out of the pad's reach, and the update rewrites the Flatpak's
+own files.
 
 Eden and the other yuzu forks start with Player 1 on the keyboard. Their `qt-config.ini`, in `~/.config/<name>` or a
 Flatpak's `~/.var/app/<id>/config/<name>`, gets Player 1 on the pad once, while it still shows the keyboard.
