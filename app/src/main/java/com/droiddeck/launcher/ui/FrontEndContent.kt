@@ -383,7 +383,7 @@ private fun Content(
                         }
                         else Rise(5, Modifier.fillMaxWidth()) {
                             Column {
-                                val systems = remember(e.games) { e.games.map { romSystem(it) }.distinct() }
+                                val systems = remember(e.games) { e.games.map { romSystem(it) }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
                                 var system by rememberSaveable(e.id) { mutableStateOf<String?>(null) }
                                 if (systems.size > 1) Box(Modifier.padding(top = 10.dp)) {
                                     val labels = listOf(stringResource(R.string.desktop_all_systems)) + systems
@@ -641,7 +641,8 @@ private fun systemLabel(e: Library.Emulator): String =
     if (e.systemRes != 0) stringResource(e.systemRes) else e.system.replaceFirstChar { it.uppercase() }
 
 private fun romSystem(rom: Library.Rom): String =
-    com.droiddeck.launcher.frontend.RomScope.folderOf(rom.guestPath) ?: rom.hostPath.parentFile?.name.orEmpty()
+    (com.droiddeck.launcher.frontend.RomScope.folderOf(rom.guestPath) ?: rom.hostPath.parentFile?.name.orEmpty())
+        .let { folder -> Library.systemFor(folder)?.name ?: folder }
 
 private fun romsFolder(e: com.droiddeck.launcher.frontend.Library.Emulator): String =
     e.plays.firstOrNull()?.key ?: com.droiddeck.launcher.frontend.Library.systems.firstOrNull { it.name == e.system }?.folders?.first()
