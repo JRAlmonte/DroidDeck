@@ -297,6 +297,23 @@ class SwitchFilesTest(unittest.TestCase):
         self.assertTrue(launching("eden", "/usr/local/bin/droiddeck-appimage-run", "/root/Applications/Eden.AppImage", "-f", "-g", "/root/ROMs/switch/a.nsp"))
         self.assertFalse(launching("rpcs3", "/usr/bin/retroarch", "-f", "/root/ROMs/psx/RPCS3 demo.chd"))
 
+    def test_a_program_run_as_the_apps_user_is_let_into_the_display(self):
+        source = SCRIPT.read_text().split("sys.stdout.reconfigure", 1)[0]
+        def calls(display, *argv):
+            ns = {"__name__": "pad_defaults"}
+            with mock.patch("sys.argv", ["droiddeck-pad-defaults", "--launch", *argv]):
+                exec(compile(source, str(SCRIPT), "exec"), ns)
+            run = mock.Mock(return_value=mock.Mock(returncode=0))
+            env = {"DISPLAY": display} if display else {}
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch("subprocess.run", run), \
+                    mock.patch("shutil.which", return_value="/usr/bin/xhost"):
+                ns["app_user_display"]()
+            return [c.args[0] for c in run.call_args_list]
+        ryujinx = ("/usr/local/bin/droiddeck-flatpak-run", "--command=env", "io.github.ryubing.Ryujinx", "DDNATV_BECOME=app", "ryujinx-wrapper")
+        self.assertEqual([["xhost", "+local:"]], calls(":0", *ryujinx))
+        self.assertEqual([], calls(None, *ryujinx))
+        self.assertEqual([], calls(":0", "/usr/local/bin/droiddeck-flatpak-run", "org.flycast.Flycast", "/root/ROMs/dreamcast/a.gdi"))
+
     def test_a_firmware_install_that_ran_out_of_time_is_tried_once_more_and_then_left_until_the_file_changes(self):
         pup = self.rpcs3("sleep 30\n")
         self.ns["RPCS3_FIRMWARE_SECONDS"] = 0.3

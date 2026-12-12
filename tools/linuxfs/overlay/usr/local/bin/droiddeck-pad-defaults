@@ -3170,10 +3170,24 @@ def game_setting(name, mine, wanted, path, key, value, default, programs, part, 
     chosen(path, "-".join([name] + part), current, value(wanted, current) if mine else "", default, put, what, programs)
 
 
+# Gamescope's Xwayland lets in only root, and the native hook reports a program run as the app's user
+# (DDNATV_BECOME=app) by that user's id, so Ryujinx could not open its window and crashed. Only the app's own
+# processes can reach this display.
+def app_user_display():
+    if LAUNCH is None or "DDNATV_BECOME=app" not in LAUNCH or not os.environ.get("DISPLAY") or not shutil.which("xhost"):
+        return
+    try:
+        done = subprocess.run(["xhost", "+local:"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return
+    if done.returncode == 0:
+        print(f"droiddeck-pad-defaults: display {os.environ['DISPLAY']} open to the app's user")
+
+
 def run_all():
     global reported, reported_now
     reported_now = set()
-    run_steps(rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_msx,
+    run_steps(app_user_display, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_msx,
               retroarch_keys, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen,
               game_settings)
     reported = reported_now
