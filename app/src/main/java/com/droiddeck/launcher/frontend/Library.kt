@@ -474,7 +474,11 @@ object Library {
 
     private const val ROMS = RomScope.ROMS
 
-    private fun gameTitle(f: File) = displayTitle(f.nameWithoutExtension.removeSuffix(".dec"))
+    // A Wii U game in folders keeps its program in <game>/code/<anything>.rpx.
+    internal fun gameTitle(f: File): String {
+        val folder = f.parentFile?.takeIf { f.extension.equals("rpx", true) && it.name.equals("code", true) }?.parentFile
+        return displayTitle(folder?.name ?: f.nameWithoutExtension.removeSuffix(".dec"))
+    }
 
     private fun flathubOffers(linked: List<AppEmulator>): List<Emulator> =
         EmulatorCatalog.all.filter { entry -> entry.offered && linked.none { it.catalogId == entry.id } && specs.none { it.name.equals(entry.name, ignoreCase = true) } }

@@ -29,6 +29,13 @@ class LibraryRomScanTest {
     private fun flatpak(id: String, name: String, plays: String? = null) = com.droiddeck.launcher.runtime.UserApps.App(
         "flatpak:$id", com.droiddeck.launcher.runtime.UserApps.Kind.FLATPAK, name, null, null, "/usr/local/bin/droiddeck-flatpak-run", listOf(id), plays = plays)
 
+    @Test fun aWiiUGameInFoldersIsNamedByItsFolder() {
+        put("wiiu/8Bit Hero [BH8E01]/code/Unity-master.rpx")
+        put("wiiu/8Bit Hero [BH8E01]/meta/meta.xml")
+        put("wiiu/Loose Game.wua")
+        assertEquals(listOf("8Bit Hero", "Loose Game"), games("cemu").map { it.name }.sorted())
+    }
+
     @Test fun aSystemFolderListsItsGamesAndSkipsBiosFolders() {
         put("psx/Game A (USA).chd")
         put("psx/Europe/Game B.cue")
