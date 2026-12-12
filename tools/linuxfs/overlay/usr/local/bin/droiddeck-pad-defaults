@@ -1543,11 +1543,14 @@ def gliden_key(key):
     return lambda p: (lambda: ini_get(p, gliden_profile(p), key), lambda v: ini_set(p, gliden_profile(p), key, v, "="))
 
 
-# GLideN64 draws at its window's size and fits the picture to the window's shape, so a wide picture needs a wide window.
-def gliden_width(path, wide):
-    height = ini_get(path, gliden_profile(path), "video\\windowedHeight") or ""
-    lines = int(height) if height.isdigit() else 480
+# GLideN64 and Flycast fit the picture to their window's shape, so a wide picture needs a window as wide, at its height.
+def window_width(height, wide):
+    lines = int(height) if (height or "").isdigit() else 480
     return str(lines * 16 // 9 if wide == "true" else lines * 4 // 3)
+
+
+def gliden_width(path, wide):
+    return window_width(ini_get(path, gliden_profile(path), "video\\windowedHeight"), wide)
 
 
 def rmg_player1():
@@ -3080,6 +3083,8 @@ def setting_rows(name):
             # Flycast's cheat stretches its games 4:3 to 16:9 itself, and on top of rend.WideScreen gives 2.4:1, so it stays off.
             ("flycast", flycast, ini_key("config", "rend.WidescreenGameHacks"), lambda v, _: "no", "no", ("flycast",)),
             ("flycast", flycast, ini_key("config", "rend.WideScreen"), word("yes", "no"), "no", ("flycast",), "aspect"),
+            *(("flycast", [p], ini_key("window", "width"), lambda v, _, p=p: window_width(ini_get(p, "window", "height"), v), "640", ("flycast",),
+               "window") for p in flycast),
             ("dolphin", dolphin, ini_key("Settings", "wideScreenHack"), word("True", "False"), "False", ("dolphin-emu", "dolphin.appimage")),
             ("dolphin", dolphin, ini_key("Settings", "AspectRatio"), word("1", "0"), "0", ("dolphin-emu", "dolphin.appimage"), "aspect"),
             ("rmg", rmg_files(), ini_key("Video-GLideN64", "AspectRatio"), word("4", "1"), "1", ("rmg",)),

@@ -154,7 +154,7 @@ PPSSPP, xemu, melonDS, Azahar, Cemu, Beetle Saturn and simple64 (whose paraLLEl 
 |---|---|
 | DuckStation | `settings.ini` `[GPU] WidescreenHack`, `[Display] AspectRatio = 16:9` |
 | ARMSX2 | `PCSX2.ini` `[EmuCore] EnableWideScreenPatches`, `[EmuCore/GS] AspectRatio = 16:9` |
-| Flycast | `emu.cfg` `[config] rend.WideScreen`, with `rend.WidescreenGameHacks` off: its cheat stretches the picture itself |
+| Flycast | `emu.cfg` `[config] rend.WideScreen`, with `rend.WidescreenGameHacks` off (its cheat stretches the picture itself), and a 16:9 `[window] width`, since Flycast fits the picture to its window |
 | Dolphin | `GFX.ini` `[Settings] wideScreenHack`, `AspectRatio = 1` |
 | RMG | `mupen64plus.cfg` `[Video-GLideN64] AspectRatio = 4` (adjust to 16:9); in `GLideN64.ini` `frameBufferEmulation\aspect = 4` and a 16:9 `video\windowedWidth`, since GLideN64 fits the picture to its window |
 | RetroArch PS1 | `Beetle PSX.opt` `beetle_psx_widescreen_hack`, `beetle_psx_widescreen_hack_aspect_ratio` |

@@ -104,7 +104,7 @@ WIDESCREEN = [
     (["/opt/appimages/armsx2.AppImage"], ".config/ARMSX2/inis/PCSX2.ini", "[EmuCore]\nEnableWideScreenPatches = false\n\n[EmuCore/GS]\nAspectRatio = Auto 4:3/3:2\n",
      [ini("EmuCore", "EnableWideScreenPatches"), ini("EmuCore/GS", "AspectRatio")], ["true", "16:9"]),
     ([FLATPAK_RUN, "org.flycast.Flycast"], ".var/app/org.flycast.Flycast/config/flycast/emu.cfg", "[config]\nrend.WideScreen = no\nrend.WidescreenGameHacks = yes\n",
-     [ini("config", "rend.WidescreenGameHacks"), ini("config", "rend.WideScreen")], ["no", "yes"]),
+     [ini("config", "rend.WidescreenGameHacks"), ini("config", "rend.WideScreen"), ini("window", "width")], ["no", "yes", "853"]),
     (["/opt/appimages/dolphin.AppImage"], ".config/dolphin-emu/GFX.ini", "[Settings]\nAspectRatio = 2\n",
      [ini("Settings", "wideScreenHack"), ini("Settings", "AspectRatio")], ["True", "1"]),
     ([FLATPAK_RUN, "com.github.Rosalie241.RMG"], ".var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg", "[Video-GLideN64]\nAspectRatio = 1\n",
