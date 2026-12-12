@@ -273,8 +273,11 @@ BIOS folder, Vulkan and a resolution for the chip, only where the file has none 
 | Azahar | Vulkan, 3x / 2x / 1x | `[Renderer] graphics_api`, `resolution_factor` |
 | Eden family | 1x / 1x / 0.75x (in each fork's own numbers) | `[Renderer] resolution_setup` |
 | Flycast | Vulkan, 1440 / 960 / 720 lines | `pvr.rend`, `rend.Resolution` |
-| xemu | Vulkan, 2x / 1x / 1x | `[display.quality] surface_scale` |
+| xemu | 2x / 1x / 1x, its own OpenGL renderer | `[display.quality] surface_scale` |
 | RPCS3 | 150% / 100% / 100% | `config.yml Resolution Scale` |
+
+xemu keeps OpenGL: its Vulkan renderer loses the device on Adreno (Turnip). A file that an earlier build set to
+Vulkan goes back to OpenGL once (marker `.droiddeck-tuned-xemu-opengl`).
 
 Ryujinx gets Player 1 on the session's pad (its SDL id worked out from `/sys/class/input`) and "Software page table" on
 a 39-bit address space. Its startup update check is turned off once (`update_checker_type` `Off`, and the older

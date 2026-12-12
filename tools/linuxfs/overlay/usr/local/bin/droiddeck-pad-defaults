@@ -1992,8 +1992,24 @@ def xemu_tomls():
     return config_files(os.path.join(HOME, ".local/share/xemu/xemu/xemu.toml"), "app.xemu.xemu", "xemu/xemu/xemu.toml", data=True)
 
 
+# Earlier builds set Vulkan, which loses the device on Adreno (Turnip); xemu's own OpenGL runs there.
+def xemu_back_to_opengl(toml):
+    marker = once(toml, "xemu-opengl", "xemu")
+    if not marker:
+        return
+    if os.path.exists(os.path.join(os.path.dirname(toml), ".droiddeck-tuned-xemu")):
+        lines = read_lines(toml)
+        if toml_get(lines, "display", "renderer") == '"VULKAN"':
+            toml_set(lines, "display", "renderer", '"OPENGL"')
+            save_lines(toml, lines)
+            print(f"droiddeck-pad-defaults: xemu: OpenGL instead of Vulkan ({toml})")
+    mark(marker)
+
+
 def tuning_xemu():
     for toml in xemu_tomls():
+        if os.path.exists(toml):
+            xemu_back_to_opengl(toml)
         marker = once(toml, "xemu")
         if not marker:
             continue
@@ -2005,13 +2021,12 @@ def tuning_xemu():
                 toml_set(lines, table, key, value)
         put("general", "games_dir", toml_str(games))
         put("general", "show_welcome", "false")
-        put("display", "renderer", '"VULKAN"')
         put("display.quality", "surface_scale", tuned("xemu_scale"))
         files = xemu_bios(bios_folder(games))
         for key, path in files.items():
             put("sys.files", key, toml_str(path))
         save_lines(toml, lines)
-        print(f"droiddeck-pad-defaults: xemu: games from {games}, Vulkan, {tuned('xemu_scale')}x for {soc_tier()} tier"
+        print(f"droiddeck-pad-defaults: xemu: games from {games}, {tuned('xemu_scale')}x for {soc_tier()} tier"
               + (f", {', '.join(sorted(files))} from the BIOS folder" if files else "") + f" ({toml})")
         mark(marker)
 

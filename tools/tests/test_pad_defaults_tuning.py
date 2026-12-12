@@ -184,8 +184,31 @@ class PadDefaultsTuningTest(unittest.TestCase):
             xemu = (Path(home) / ".var/app/app.xemu.xemu/data/xemu/xemu/xemu.toml").read_text()
         self.assertEqual(("/root/ROMs/dreamcast", "4", "1440"), (fly["Dreamcast.ContentPath"], fly["pvr.rend"], fly["rend.Resolution"]))
         self.assertEqual('"/root/ROMs/n64"', rmg["Directory"])
-        for line in ('games_dir = "/root/ROMs/xbox"', "show_welcome = false", 'renderer = "VULKAN"', "surface_scale = 2"):
+        for line in ('games_dir = "/root/ROMs/xbox"', "show_welcome = false", "surface_scale = 2"):
             self.assertIn(line, xemu)
+        self.assertNotIn("renderer", xemu)
+
+    def test_xemu_set_to_vulkan_by_an_earlier_build_goes_back_to_opengl_once(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.flatpak(home, "app.xemu.xemu")
+            toml = Path(home) / ".var/app/app.xemu.xemu/data/xemu/xemu/xemu.toml"
+            toml.parent.mkdir(parents=True)
+            toml.write_text('[display]\nrenderer = "VULKAN"\n')
+            (toml.parent / ".droiddeck-tuned-xemu").touch()
+            self.run_script(home, ELITE)
+            self.assertEqual('"OPENGL"', self.section(toml, "display")["renderer"])
+            toml.write_text('[display]\nrenderer = "VULKAN"\n')
+            self.run_script(home, ELITE)
+            self.assertEqual('"VULKAN"', self.section(toml, "display")["renderer"])
+
+    def test_xemu_vulkan_the_user_chose_on_a_new_install_is_kept(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.flatpak(home, "app.xemu.xemu")
+            toml = Path(home) / ".var/app/app.xemu.xemu/data/xemu/xemu/xemu.toml"
+            toml.parent.mkdir(parents=True)
+            toml.write_text('[display]\nrenderer = "VULKAN"\n')
+            self.run_script(home, ELITE)
+            self.assertEqual('"VULKAN"', self.section(toml, "display")["renderer"])
 
     def test_rpcs3_scales_up_on_a_fast_chip_and_lists_the_ps3_folder(self):
         with tempfile.TemporaryDirectory() as home:
