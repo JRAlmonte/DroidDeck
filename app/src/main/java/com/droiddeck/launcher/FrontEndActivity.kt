@@ -1632,7 +1632,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                             startSession(Intent(this, SessionActivity::class.java)
                                 .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_DESKTOP))
                         },
-                        onEmulator = { e -> if (e.appKey != null) launchUserApp(e.name, e.program, Library.openArgs(e)) else launchProgram(e.program) },
+                        onEmulator = { e -> if (e.appKey != null) launchUserApp(e.name, e.program, e.args) else launchProgram(e.program) },
                         onUserApp = { app -> launchUserApp(app.name, app.program, app.args) },
                         onBattleNet = { openBattleNet() },
                         onFlatpakApp = { id, name ->

@@ -621,14 +621,13 @@ object Library {
     fun romLaunchArgs(e: Emulator, rom: Rom): List<String> =
         romLaunchArgs(e, if (e.id == "retroarch") RetroArchCores.contentPath(rom.hostPath, rom.guestPath, rom.core) else rom.guestPath, rom.core)
 
-    fun romLaunchArgs(e: Emulator, guestPath: String, core: String? = null): List<String> =
-        openArgs(e) + e.romArgs + launchArgs(e.id, guestPath, core)
-
-    // Ryubing exits when it runs as root. The sandbox drops DDNATV_* from the app's environment, so the
-    // runtime's env sets DDNATV_BECOME for the native hook inside it.
-    fun openArgs(e: Emulator): List<String> {
+    // Ryubing exits when it runs a game as root. The sandbox drops DDNATV_* from the app's environment, so the
+    // runtime's env sets DDNATV_BECOME for the native hook inside it. Opened without a game it runs as root, and as the
+    // app's user it crashes before its window opens.
+    fun romLaunchArgs(e: Emulator, guestPath: String, core: String? = null): List<String> {
         val user = EmulatorCatalog.all.firstOrNull { it.id == e.catalog }?.userCommand?.takeIf { e.appKey?.startsWith("flatpak:") == true }
-        return if (user == null) e.args else listOf("--command=env") + e.args + listOf("DDNATV_BECOME=app", user)
+        val head = if (user == null) e.args else listOf("--command=env") + e.args + listOf("DDNATV_BECOME=app", user)
+        return head + e.romArgs + launchArgs(e.id, guestPath, core)
     }
 
     fun launchArgs(emulatorId: String, guestPath: String, core: String? = null): List<String> = when (emulatorId) {
