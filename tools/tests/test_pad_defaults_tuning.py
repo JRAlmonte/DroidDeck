@@ -201,6 +201,16 @@ class PadDefaultsTuningTest(unittest.TestCase):
             self.run_script(home, ELITE)
             self.assertEqual('"VULKAN"', self.section(toml, "display")["renderer"])
 
+    def test_xemu_saved_by_xemu_itself_with_single_quotes_goes_back_to_opengl(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.flatpak(home, "app.xemu.xemu")
+            toml = Path(home) / ".var/app/app.xemu.xemu/data/xemu/xemu/xemu.toml"
+            toml.parent.mkdir(parents=True)
+            toml.write_text("[display]\nrenderer = 'VULKAN'\n")
+            (toml.parent / ".droiddeck-tuned-xemu").touch()
+            self.run_script(home, ELITE)
+            self.assertEqual('"OPENGL"', self.section(toml, "display")["renderer"])
+
     def test_xemu_vulkan_the_user_chose_on_a_new_install_is_kept(self):
         with tempfile.TemporaryDirectory() as home:
             self.flatpak(home, "app.xemu.xemu")

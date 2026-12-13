@@ -2000,7 +2000,7 @@ def xemu_back_to_opengl(toml):
         return
     if os.path.exists(os.path.join(os.path.dirname(toml), ".droiddeck-tuned-xemu")):
         lines = read_lines(toml)
-        if toml_get(lines, "display", "renderer") == '"VULKAN"':
+        if (toml_get(lines, "display", "renderer") or "").strip("'\"") == "VULKAN":
             toml_set(lines, "display", "renderer", '"OPENGL"')
             save_lines(toml, lines)
             print(f"droiddeck-pad-defaults: xemu: OpenGL instead of Vulkan ({toml})")
