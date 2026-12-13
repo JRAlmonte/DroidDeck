@@ -79,7 +79,8 @@ class InputSurfaceSource(private val pad: PadBridge, private val role: InputRole
             if (!down) latchBlocked = false
             if (down && !fingerDown && !latchBlocked) latched = !latched
             fingerDown = down
-            if (latched) 1f else 0f
+            if ((route?.action as? InputAction.Keys)?.tap == true) value
+            else if (latched) 1f else 0f
         } else value
         if (element.turbo && pulses) {
             turboY = y; turboTouching = touching

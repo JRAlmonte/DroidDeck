@@ -26,7 +26,8 @@ enum class InputCommand { MENU, KEYBOARD, STEAM, QUICK_ACCESS, GAME_ZOOM_IN, GAM
 sealed interface InputAction {
     data class Native(val target: InputControl? = null) : InputAction
     data object Disabled : InputAction
-    data class Keys(val codes: List<Int>) : InputAction
+    /** [tap]: the guest switches something at each press, so a toggle button sends a whole press each time it is switched. */
+    data class Keys(val codes: List<Int>, val tap: Boolean = false) : InputAction
     data class MouseButton(val code: Int) : InputAction
     data class Command(val command: InputCommand) : InputAction
     data class Directions(val up: Int, val right: Int, val down: Int, val left: Int, val diagonals: List<Int>? = null) : InputAction

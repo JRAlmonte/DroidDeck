@@ -114,7 +114,7 @@ object InputProfiles {
         when (action) {
             is InputAction.Native -> { put("type", "native"); action.target?.let { put("target", it.id) } }
             InputAction.Disabled -> put("type", "disabled")
-            is InputAction.Keys -> { put("type", "keys"); put("codes", JSONArray(action.codes)) }
+            is InputAction.Keys -> { put("type", "keys"); put("codes", JSONArray(action.codes)); if (action.tap) put("tap", true) }
             is InputAction.MouseButton -> { put("type", "button"); put("code", action.code) }
             is InputAction.Command -> { put("type", "command"); put("command", action.command.name) }
             is InputAction.Directions -> { put("type", "directions"); put("codes", JSONArray(listOf(action.up, action.right, action.down, action.left))); action.diagonals?.let { put("diagonals", JSONArray(it)) } }
@@ -127,7 +127,7 @@ object InputProfiles {
         when (json.getString("type")) {
             "native" -> InputAction.Native(if (json.has("target")) InputControl.fromId(json.getString("target")) ?: return null else null)
             "disabled" -> InputAction.Disabled
-            "keys" -> InputAction.Keys(json.getJSONArray("codes").let { a -> (0 until a.length()).map { a.getInt(it) } })
+            "keys" -> InputAction.Keys(json.getJSONArray("codes").let { a -> (0 until a.length()).map { a.getInt(it) } }, json.optBoolean("tap", false))
             "button" -> InputAction.MouseButton(json.getInt("code"))
             "command" -> InputAction.Command(InputCommand.valueOf(json.getString("command")))
             "directions" -> json.getJSONArray("codes").let { InputAction.Directions(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3), json.optJSONArray("diagonals")?.let { d -> (0 until d.length()).map { d.getInt(it) } }) }

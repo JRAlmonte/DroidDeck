@@ -440,7 +440,8 @@ def upright():
 
 # evdev key codes of each emulator's save state, load state, fast forward and screenshot keys. droiddeck-pad-defaults
 # binds the ones an emulator does not have by itself (its hotkeys step); tools/tests/test_console_presets.py compares
-# the two. "latch" marks a fast-forward key the emulator wants held: its button stays down until tapped again.
+# the two. Every fast-forward button stays lit while on. "latch" marks a key the emulator wants held: the button holds it
+# until tapped again. Other emulators switch fast forward at each press, so their button sends a whole press each tap.
 KEY = {"insert": 110, "end": 107, "tab": 15, "space": 57, "shift": 42, "ctrl": 29, "p": 25, "f1": 59, "f2": 60, "f3": 61, "f4": 62, "f5": 63, "f7": 65,
        "f8": 66, "f9": 67, "f10": 68, "f12": 88}
 
@@ -477,8 +478,8 @@ def extras():
         for (id, name, kind), cx in zip(EXTRAS, (0.36, 0.43, 0.57, 0.64)):
             if kind not in hotkeys:
                 continue
-            p.add("a", cx, 0.045, 0.055, name=name, image=icon(kind), id=id, toggle=kind == "ff" and hotkeys.get("latch", False))
-            p.actions[id] = {"type": "keys", "codes": hotkeys[kind]}
+            p.add("a", cx, 0.045, 0.055, name=name, image=icon(kind), id=id, toggle=kind == "ff")
+            p.actions[id] = {"type": "keys", "codes": hotkeys[kind], **({"tap": True} if kind == "ff" and not hotkeys.get("latch") else {})}
 
 
 # Sideways layouts, in units of the screen's short side, each cluster tied to its screen edge. The app ties an element to

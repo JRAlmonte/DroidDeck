@@ -120,6 +120,16 @@ class InputSurfaceSourceTest {
         assertEquals(count, events.size)
     }
 
+    @Test fun aTapToggleStaysLitWhileItSendsAWholePressEachTap() {
+        bind("first" to InputAction.Keys(listOf(57), tap = true))
+        val a = source(button("first").copy(toggle = true))
+        a.update(1f); a.update(0f)
+        assertTrue(a.latched)
+        a.update(1f); a.update(0f)
+        assertFalse(a.latched)
+        assertEquals(listOf("key:57:true", "key:57:false", "key:57:true", "key:57:false"), events)
+    }
+
     @Test fun nativeToggleReleasesWithoutRepressingAcrossProfileChange() {
         bind("first" to InputAction.Native(InputControl.B))
         val a = source(button("first").copy(toggle = true))
