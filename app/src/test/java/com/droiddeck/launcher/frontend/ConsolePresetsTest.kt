@@ -393,6 +393,13 @@ class ConsolePresetsTest {
         assertEquals(edited, InputLibraries.read(app))
     }
 
+    @Test fun aFieldTheFormatGainsAtItsDefaultLeavesTheFingerprintAsItWas() {
+        val before = org.json.JSONObject("""{"id":"x.ff","x":0.5,"toggle":true,"codes":[57]}""")
+        val after = org.json.JSONObject("""{"toggle":true,"turbo":false,"id":"x.ff","x":0.5,"codes":[57],"extra":{},"label":""}""")
+        assertEquals(ConsolePresets.canonical(before), ConsolePresets.canonical(after))
+        assertFalse(ConsolePresets.canonical(before) == ConsolePresets.canonical(org.json.JSONObject("""{"id":"x.ff","x":0.5,"toggle":false,"codes":[57]}""")))
+    }
+
     @Test fun anAppThatAddedPresetsBeforeTheyWereRecordedRecordsThemOnItsNextStart() {
         ConsolePresets.ensure(app)
         val recorded = prefs.getStringSet("consolePresetsShipped", null)!!.toSet()

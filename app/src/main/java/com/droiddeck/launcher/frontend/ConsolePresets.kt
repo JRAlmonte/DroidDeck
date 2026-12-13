@@ -9,6 +9,7 @@ import com.droiddeck.launcher.input.InputProfile
 import com.droiddeck.launcher.input.InputRole
 import com.droiddeck.launcher.input.SavedInputLayout
 import com.droiddeck.launcher.input.GameInput
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -136,8 +137,21 @@ object ConsolePresets {
         val layout = library.layouts.firstOrNull { it.id == part.layout } ?: return null
         val bindings = library.bindings.firstOrNull { it.id == part.bindings } ?: return null
         val encoded = JSONObject(InputLibraries.encode(InputLibrary(emptyList(), listOf(layout), listOf(bindings))))
-        return hash((encoded.getJSONArray("layouts").toString() + encoded.getJSONArray("bindings").toString()).toByteArray())
+        return hash((canonical(encoded.getJSONArray("layouts")) + canonical(encoded.getJSONArray("bindings"))).toByteArray())
     }
+
+    // A field the library format gains later is written at its default, so values that are off, empty or zero are left
+    // out: otherwise every preset would read as changed by the user after such an update and stop taking new revisions.
+    internal fun canonical(value: Any?): String = when (value) {
+        is JSONObject -> value.keys().asSequence().sorted().filterNot { idle(value.opt(it)) }
+            .joinToString(",", "{", "}") { JSONObject.quote(it) + ":" + canonical(value.opt(it)) }
+        is JSONArray -> (0 until value.length()).joinToString(",", "[", "]") { canonical(value.opt(it)) }
+        is String -> JSONObject.quote(value)
+        else -> value.toString()
+    }
+
+    private fun idle(value: Any?) = value == null || value == JSONObject.NULL || value == false || value == "" ||
+        value is Number && value.toDouble() == 0.0 || value is JSONObject && value.length() == 0 || value is JSONArray && value.length() == 0
 
     // A preset still as the app last wrote it takes the new revision's layout and buttons; one the user changed stays theirs.
     private fun refresh(library: InputLibrary, shipped: InputLibrary, records: Map<String, String>): InputLibrary {
