@@ -140,4 +140,6 @@
     <string name="input_scope_all">Wszystkie gry</string>
     <string name="input_scope_system">Wszystkie gry %1$s</string>
     <string name="input_scope_game">Ta gra</string>
+    <string name="input_adaptive_capture">Adaptacyjny obszar dotyku</string>
+    <string name="input_library_recovery_saved">Poprzednie ustawienia kontrolera zapisano w kopii zapasowej. Możesz dalej edytować bieżące profile.</string>
 </resources>

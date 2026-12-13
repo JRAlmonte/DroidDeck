@@ -2,6 +2,7 @@ package com.droiddeck.launcher.frontend
 
 import android.content.Context
 import com.droiddeck.launcher.input.GameInput
+import com.droiddeck.launcher.input.InputAction
 import com.droiddeck.launcher.input.InputLibraries
 import com.droiddeck.launcher.input.InputLibrary
 import com.droiddeck.launcher.input.InputPart
@@ -62,7 +63,7 @@ internal fun InputLibrary.adoptScope(scope: String, inherited: List<String>): In
     if (key in games) return this
     val source = governing(inherited)?.let(games::getValue) ?: return this
     var result = withRoomFor(key)
-    var entry = GameInput(inputScopeName(scope), source.profile)
+    var entry = source.copy(name = inputScopeName(scope), parts = emptyMap())
     for ((role, part) in source.parts) {
         val (next, copy) = result.ownedCopy(part)
         result = next
@@ -78,6 +79,14 @@ internal fun InputLibrary.withScopePart(scope: String, inherited: List<String>, 
     val cleared = withRoomFor(key).adoptScope(scope, inherited).resetGame(key, role)
     if (cleared.activePart(false, role, key).bindings == bindingsId) return cleared
     val picked = cleared.preset(bindingsId)
+    if (role == InputRole.PHYSICAL) {
+        require(picked.physical)
+        val base = cleared.preset(cleared.activePart(false, role, key).bindings).controls
+        val controls = (picked.controls.keys + base.keys).filter { (picked.controls[it] ?: InputAction.Native()) != (base[it] ?: InputAction.Native()) }
+            .associateWith { picked.controls[it] ?: InputAction.Native() }
+        val entry = (cleared.games[key] ?: GameInput(inputScopeName(scope))).copy(controls = controls)
+        return cleared.copy(games = if (entry.empty) cleared.games - key else cleared.games + (key to entry))
+    }
     val (result, part) = cleared.ownedCopy(InputPart(picked.id, picked.layoutId))
     val entry = result.games[key] ?: GameInput(inputScopeName(scope))
     return result.copy(games = result.games + (key to entry.copy(parts = entry.parts + (role to part))))
@@ -87,8 +96,13 @@ internal fun InputLibrary.saveScopeCombination(scope: String, inherited: List<St
     val key = inputScopeKey(scope)
     val adopted = withRoomFor(key).adoptScope(scope, inherited)
     val base = adopted.profile(adopted.activeId(false, key)).base
-    var result = adopted.withProfile(SavedInputProfile(id, inputName(name), base, InputRole.entries.associateWith { adopted.activePart(false, it, key) }))
-    for (role in InputRole.entries) result = result.usePart(id, role, id, shared = false)
+    val own = adopted.games[key]?.controls.orEmpty()
+    val buttons = if (own.isEmpty()) null else adopted.activeBindings(false, InputRole.PHYSICAL, key).copy(id = newInputId(), name = inputName(name))
+    val parts = InputRole.entries.associateWith { role ->
+        if (role == InputRole.PHYSICAL && buttons != null) InputPart(buttons.id) else adopted.activePart(false, role, key)
+    }
+    var result = (if (buttons == null) adopted else adopted.withPreset(buttons)).withProfile(SavedInputProfile(id, inputName(name), base, parts))
+    for (role in InputRole.entries) if (role != InputRole.PHYSICAL || buttons == null) result = result.usePart(id, role, id, shared = false)
     return result.resetGame(key).withGameProfile(key, inputScopeName(scope), id)
 }
 
@@ -225,7 +239,7 @@ internal object LegacyInputScopes {
             if (entry.profile == null && entry.parts.isNotEmpty()) entry = entry.copy(profile = systemOf(scope)?.let { result.games[it]?.profile })
             if (entry.profile != null || entry.parts.isNotEmpty()) result = result.copy(games = result.games + (key to entry))
         }
-        return result
+        return result.withGameControlOverrides()
     }
 
     private fun systemOf(scope: String): String? {

@@ -98,9 +98,28 @@ class InputScopesTest {
         assertEquals(listOf("doom"), saved.usersOfBindings(saved.profile("doom").binding(InputRole.SECONDARY)).map { it.id })
     }
 
+    @Test fun aControllerMappingPickedForAScopeIsKeptAsItsButtonChanges() {
+        val library = InputLibraries.read(context)
+        val base = library.preset(library.profile("game").binding(InputRole.PHYSICAL))
+        val swapped = base.copy(id = "swapped", name = "Swapped", controls = base.controls + (InputControl.A to InputAction.Keys(listOf(18))))
+        val withMapping = library.withPreset(swapped)
+
+        val picked = withMapping.withScopePart(psx, emptyList(), InputRole.PHYSICAL, "swapped").validate()
+        assertEquals(mapOf(InputControl.A to InputAction.Keys(listOf(18))), picked.games.getValue(psx).controls)
+        assertEquals(emptySet<InputRole>(), picked.games.getValue(psx).parts.keys)
+        assertEquals(swapped.controls, picked.activeBindings(false, InputRole.PHYSICAL, psx).controls)
+        assertEquals(withMapping.bindings, picked.bindings)
+        assertEquals(withMapping.games, picked.withScopePart(psx, emptyList(), InputRole.PHYSICAL, base.id).validate().games)
+
+        val saved = picked.saveScopeCombination(doom, listOf(psx), "Doom mix", "doom").validate()
+        assertEquals(GameInput("Doom", "doom"), saved.games[doom])
+        assertEquals(swapped.controls, saved.preset(saved.profile("doom").binding(InputRole.PHYSICAL)).controls)
+        assertEquals(listOf("doom"), saved.usersOfBindings(saved.profile("doom").binding(InputRole.PHYSICAL)).map { it.id })
+    }
+
     @Test fun aGameEditedFromItsPageStartsFromItsSystemsControlsAndAnUntouchedCopyIsDropped() {
         val library = InputLibraries.read(context).duplicateProfile("game", "Handheld", "handheld").withScopeProfile(psx, "handheld")
-            .withGamePart(false, psx, "PlayStation", InputRole.PHYSICAL).validate()
+            .withGameControl(false, psx, "PlayStation", InputControl.A, InputAction.Keys(listOf(18))).validate()
         assertSame(library, library.adoptScope(doom, emptyList()))
         assertSame(library, library.adoptScope(psx, emptyList()))
 
@@ -108,8 +127,8 @@ class InputScopesTest {
         val own = adopted.games.getValue(doom)
         val system = adopted.games.getValue(psx)
         assertEquals("handheld", own.profile)
-        assertEquals(setOf(InputRole.PHYSICAL), own.parts.keys)
-        assertNotEquals(system.parts.getValue(InputRole.PHYSICAL).bindings, own.parts.getValue(InputRole.PHYSICAL).bindings)
+        assertEquals(emptySet<InputRole>(), own.parts.keys)
+        assertEquals(system.controls, own.controls)
         assertEquals(adopted.compileActive(false, game = psx).bindings, adopted.compileActive(false, game = doom).bindings)
         assertEquals(library.games.getValue(psx), system)
 
@@ -117,8 +136,7 @@ class InputScopesTest {
         assertEquals(library.games, dropped.games)
         assertEquals(library.ids(), dropped.ids())
 
-        val copy = adopted.preset(own.parts.getValue(InputRole.PHYSICAL).bindings)
-        val changed = adopted.withPreset(copy.copy(controls = copy.controls + (InputControl.A to InputAction.Keys(listOf(18)))))
+        val changed = adopted.withGameControl(false, doom, "Doom", InputControl.B, InputAction.Keys(listOf(19)))
         assertSame(changed, changed.dropUnchangedAdoption(doom, adopted))
         val pinned = adopted.withGameProfile(doom, "Doom", "game")
         assertSame(pinned, pinned.dropUnchangedAdoption(doom, adopted))

@@ -140,4 +140,6 @@
     <string name="input_scope_all">Tất cả game</string>
     <string name="input_scope_system">Tất cả game %1$s</string>
     <string name="input_scope_game">Game này</string>
+    <string name="input_adaptive_capture">Vùng chạm thích ứng</string>
+    <string name="input_library_recovery_saved">Cài đặt tay cầm trước đó đã được lưu trong một bản sao khôi phục. Bạn có thể tiếp tục chỉnh sửa hồ sơ hiện tại.</string>
 </resources>

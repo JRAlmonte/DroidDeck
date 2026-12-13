@@ -140,4 +140,6 @@
     <string name="input_scope_all">Semua permainan</string>
     <string name="input_scope_system">Semua permainan %1$s</string>
     <string name="input_scope_game">Permainan ini</string>
+    <string name="input_adaptive_capture">Kawasan sentuhan adaptif</string>
+    <string name="input_library_recovery_saved">Tetapan pengawal terdahulu disimpan dalam salinan pemulihan. Anda boleh terus menyunting profil semasa.</string>
 </resources>

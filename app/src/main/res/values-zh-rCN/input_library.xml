@@ -140,4 +140,6 @@
     <string name="input_scope_all">所有游戏</string>
     <string name="input_scope_system">所有 %1$s 游戏</string>
     <string name="input_scope_game">此游戏</string>
+    <string name="input_adaptive_capture">自适应触控区域</string>
+    <string name="input_library_recovery_saved">之前的控制器设置已保存到恢复副本中。你可以继续编辑当前的配置。</string>
 </resources>

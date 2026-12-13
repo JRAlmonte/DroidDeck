@@ -140,4 +140,6 @@
     <string name="input_scope_all">Todos os jogos</string>
     <string name="input_scope_system">Todos os jogos de %1$s</string>
     <string name="input_scope_game">Este jogo</string>
+    <string name="input_adaptive_capture">Área tátil adaptável</string>
+    <string name="input_library_recovery_saved">As definições do comando anteriores foram guardadas numa cópia de recuperação. Pode continuar a editar os seus perfis atuais.</string>
 </resources>

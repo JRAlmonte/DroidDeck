@@ -140,4 +140,6 @@
     <string name="input_scope_all">ทุกเกม</string>
     <string name="input_scope_system">เกม %1$s ทั้งหมด</string>
     <string name="input_scope_game">เกมนี้</string>
+    <string name="input_adaptive_capture">พื้นที่สัมผัสแบบปรับได้</string>
+    <string name="input_library_recovery_saved">การตั้งค่าคอนโทรลเลอร์ก่อนหน้าถูกบันทึกไว้ในสำเนาสำรองแล้ว คุณยังแก้ไขโปรไฟล์ปัจจุบันได้</string>
 </resources>

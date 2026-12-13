@@ -140,4 +140,6 @@
     <string name="input_scope_all">सभी गेम</string>
     <string name="input_scope_system">सभी %1$s गेम</string>
     <string name="input_scope_game">यह गेम</string>
+    <string name="input_adaptive_capture">अनुकूली टच क्षेत्र</string>
+    <string name="input_library_recovery_saved">पिछली कंट्रोलर सेटिंग को रिकवरी कॉपी में सहेजा गया था। आप अपनी मौजूदा प्रोफ़ाइल में बदलाव जारी रख सकते हैं।</string>
 </resources>

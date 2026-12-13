@@ -25,6 +25,7 @@ import com.droiddeck.launcher.frontend.withScopeProfile
 import com.droiddeck.launcher.input.*
 
 private const val INHERIT = "inherit"
+private const val GAME_BUTTONS = "game-buttons"
 
 internal fun Throwable.inputFailure(context: Context): String =
     if (this is InputScopeLimit) context.getString(R.string.input_scope_limit, MAX_INPUT_SCOPES) else message ?: context.getString(R.string.input_save_failed)
@@ -64,7 +65,7 @@ internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixed
     val own = target?.let { library.games[inputScopeKey(it)] }
     val active = profileLabel(context, library.profile(library.activeId(false, viewKey)))
     val mixedId = quickMixedChoiceId(library)
-    val mixed = if (target == null) library.mixed(false) else own?.parts?.isNotEmpty() == true
+    val mixed = if (target == null) library.mixed(false) else own?.parts?.isNotEmpty() == true || own?.controls?.isNotEmpty() == true
     val first = if (target == null) InputProfiles.AUTO to stringResource(R.string.flow_default_profile, profileLabel(context, library.profile(library.defaultId(false))))
         else INHERIT to stringResource(R.string.input_quick_inherit, profileLabel(context, library.profile(library.activeId(false, library.governing(inherited)))))
     val profiles = listOf(first) + library.profiles.map { it.id to profileLabel(context, it) } +
@@ -87,11 +88,17 @@ internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixed
     if (expanded) {
         for (role in InputRole.entries) {
             val tag = "input-part-${role.name}"
-            val current = library.activePart(false, role, viewKey).bindings
             val shared = quickRoleChoices(library, role)
-            val choices = if (shared.any { it.first == current }) shared else shared + (current to library.preset(current).name)
+            val buttons = if (role == InputRole.PHYSICAL) library.games[viewKey]?.controls.orEmpty() else emptyMap()
+            val current = if (buttons.isEmpty()) library.activePart(false, role, viewKey).bindings else {
+                val effective = library.activeBindings(false, role, viewKey).controls
+                shared.firstOrNull { (id, _) -> library.preset(id).controls.let { c -> (c.keys + effective.keys).all {
+                    (c[it] ?: InputAction.Native()) == (effective[it] ?: InputAction.Native()) } } }?.first ?: GAME_BUTTONS
+            }
+            val label = if (current == GAME_BUTTONS) stringResource(R.string.flow_game_changes, buttons.size) else library.bindings.firstOrNull { it.id == current }?.name
+            val choices = if (shared.any { it.first == current }) shared else shared + (current to label.orEmpty())
             ChoiceRow(host, tag, roleLabel(role), null, choices, current, chipModifier = track(tag)) { id ->
-                if (id != current) update(role) { if (target == null) it.selectPart(false, role, id) else it.withScopePart(target, inherited, role, id) }
+                if (id != current && id != GAME_BUTTONS) update(role) { if (target == null) it.selectPart(false, role, id) else it.withScopePart(target, inherited, role, id) }
             }
         }
         if (mixed && !(inWindow && naming)) ActionRow(stringResource(R.string.input_save_combination), null, stringResource(R.string.gesture_save_changes),
@@ -155,7 +162,7 @@ internal fun InputSystemsGroup(host: MenuHost, library: InputLibrary, update: ((
     val mixedId = quickMixedChoiceId(library)
     SettingsGroup(stringResource(R.string.input_default_profiles)) {
         for ((key, chosen) in systems) {
-            val mixed = chosen.parts.isNotEmpty()
+            val mixed = chosen.parts.isNotEmpty() || chosen.controls.isNotEmpty()
             ChoiceRow(host, "auto-$key", scopeLabel(key), null,
                 listOf("" to stringResource(R.string.input_quick_inherit, profileLabel(context, library.profile(library.activeId(false))))) +
                     library.profiles.map { it.id to profileLabel(context, it) } +

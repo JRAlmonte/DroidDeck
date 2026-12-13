@@ -140,4 +140,6 @@
     <string name="input_scope_all">Tüm oyunlar</string>
     <string name="input_scope_system">Tüm %1$s oyunları</string>
     <string name="input_scope_game">Bu oyun</string>
+    <string name="input_adaptive_capture">Uyarlanabilir dokunma alanı</string>
+    <string name="input_library_recovery_saved">Önceki denetleyici ayarları bir kurtarma kopyasına kaydedildi. Mevcut profillerinizi düzenlemeye devam edebilirsiniz.</string>
 </resources>

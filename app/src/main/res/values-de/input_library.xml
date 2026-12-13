@@ -140,4 +140,6 @@
     <string name="input_scope_all">Alle Spiele</string>
     <string name="input_scope_system">Alle %1$s-Spiele</string>
     <string name="input_scope_game">Dieses Spiel</string>
+    <string name="input_adaptive_capture">Adaptiver Touchbereich</string>
+    <string name="input_library_recovery_saved">Die bisherigen Controller-Einstellungen wurden in einer Wiederherstellungskopie gesichert. Du kannst deine aktuellen Profile weiter bearbeiten.</string>
 </resources>

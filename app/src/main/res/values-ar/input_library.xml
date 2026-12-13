@@ -140,4 +140,6 @@
     <string name="input_scope_all">كل الألعاب</string>
     <string name="input_scope_system">كل ألعاب %1$s</string>
     <string name="input_scope_game">هذه اللعبة</string>
+    <string name="input_adaptive_capture">منطقة لمس تكيفية</string>
+    <string name="input_library_recovery_saved">تم حفظ إعدادات وحدة التحكم السابقة في نسخة استرداد. يمكنك متابعة تحرير ملفاتك الشخصية الحالية.</string>
 </resources>

@@ -140,4 +140,6 @@
     <string name="input_scope_all">Всички игри</string>
     <string name="input_scope_system">Всички игри за %1$s</string>
     <string name="input_scope_game">Тази игра</string>
+    <string name="input_adaptive_capture">Адаптивна сензорна зона</string>
+    <string name="input_library_recovery_saved">Предишните настройки на контролера бяха запазени в копие за възстановяване. Можете да продължите да редактирате текущите си профили.</string>
 </resources>

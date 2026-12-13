@@ -140,4 +140,6 @@
     <string name="input_scope_all">Todos los juegos</string>
     <string name="input_scope_system">Todos los juegos de %1$s</string>
     <string name="input_scope_game">Este juego</string>
+    <string name="input_adaptive_capture">Área táctil adaptable</string>
+    <string name="input_library_recovery_saved">Los ajustes del control anteriores se guardaron en una copia de recuperación. Puedes seguir editando tus perfiles actuales.</string>
 </resources>

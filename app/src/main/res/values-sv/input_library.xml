@@ -140,4 +140,6 @@
     <string name="input_scope_all">Alla spel</string>
     <string name="input_scope_system">Alla %1$s-spel</string>
     <string name="input_scope_game">Det här spelet</string>
+    <string name="input_adaptive_capture">Adaptivt pekområde</string>
+    <string name="input_library_recovery_saved">De tidigare handkontrollsinställningarna sparades i en återställningskopia. Du kan fortsätta redigera dina nuvarande profiler.</string>
 </resources>

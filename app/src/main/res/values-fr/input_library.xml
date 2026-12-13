@@ -140,4 +140,6 @@
     <string name="input_scope_all">Tous les jeux</string>
     <string name="input_scope_system">Tous les jeux %1$s</string>
     <string name="input_scope_game">Ce jeu</string>
+    <string name="input_adaptive_capture">Zone tactile adaptative</string>
+    <string name="input_library_recovery_saved">Les réglages de manette précédents ont été conservés dans une copie de récupération. Vous pouvez continuer à modifier vos profils actuels.</string>
 </resources>

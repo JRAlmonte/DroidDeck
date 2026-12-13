@@ -140,4 +140,6 @@
     <string name="input_scope_all">Toate jocurile</string>
     <string name="input_scope_system">Toate jocurile %1$s</string>
     <string name="input_scope_game">Acest joc</string>
+    <string name="input_adaptive_capture">Zonă tactilă adaptivă</string>
+    <string name="input_library_recovery_saved">Setările anterioare ale controllerului au fost salvate într-o copie de recuperare. Poți continua să editezi profilele actuale.</string>
 </resources>

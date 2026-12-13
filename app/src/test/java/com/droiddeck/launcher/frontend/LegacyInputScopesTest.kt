@@ -60,7 +60,8 @@ class LegacyInputScopesTest {
         assertEquals(setOf(InputRole.SECONDARY), quake.parts.keys)
         val zelda = library.games.getValue("rom:snes/Zelda.sfc")
         assertEquals("ps", zelda.profile)
-        assertEquals(setOf(InputRole.PHYSICAL, InputRole.SECONDARY), zelda.parts.keys)
+        assertEquals(setOf(InputRole.SECONDARY), zelda.parts.keys)
+        assertEquals(emptyMap<Any, Any>(), zelda.controls)
         assertNotEquals(quake.parts.getValue(InputRole.SECONDARY), zelda.parts.getValue(InputRole.SECONDARY))
         for (game in listOf("rom:psx/Quake.chd", "rom:snes/Zelda.sfc")) {
             val part = library.activePart(false, InputRole.SECONDARY, game)
@@ -68,8 +69,8 @@ class LegacyInputScopesTest {
             assertEquals(library.preset(InputStockLayouts.TRACKPAD).elements, library.preset(part.bindings).elements)
             assertEquals(InputLibraries.TRACKPAD, library.activeLayout(false, InputRole.SECONDARY, game)!!.let { it.origin ?: it.id })
         }
-        val physical = library.preset(library.activePart(false, InputRole.PHYSICAL, "rom:snes/Zelda.sfc").bindings)
-        assertEquals(library.preset(library.profile("game").binding(InputRole.PHYSICAL)).copy(id = physical.id), physical)
+        assertEquals(library.preset(library.profile("game").binding(InputRole.PHYSICAL)).controls,
+            library.activeBindings(false, InputRole.PHYSICAL, "rom:snes/Zelda.sfc").controls)
         assertEquals("ps", library.activeId(false, library.governing(listOf("rom:psx/Wipeout.chd", "system:ps1"))))
 
         val saved = InputLibraries.encode(library)
