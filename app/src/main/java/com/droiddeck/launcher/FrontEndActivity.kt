@@ -1432,7 +1432,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
             val userApps = com.droiddeck.launcher.store.UserAppsState.items
             val scannedApps = userApps.map { listOf(it.key, it.kind, it.name, it.program, it.args, it.plays, it.icon) }
             androidx.compose.runtime.LaunchedEffect(scannedApps) { if (userApps.isNotEmpty() || emulatorList.any { it.appKey != null }) rescanEmulators() }
-            val romPageOpen = com.droiddeck.launcher.ui.RomPage.open > 0
+            val romPageOpen = com.droiddeck.launcher.ui.RomPage.isOpen(window.decorView)
             androidx.compose.runtime.LaunchedEffect(romPageOpen) { if (!romPageOpen) heldEmulators?.let { showEmulators(it) } }
             val frostShown = frostShown()
             androidx.compose.runtime.LaunchedEffect(frostShown) { frost.show(frostShown) }
@@ -2954,7 +2954,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
 
     // A game page is addressed by its index in its emulator's list, so a new list waits until the page closes.
     private fun showEmulators(list: List<Library.Emulator>) {
-        if (com.droiddeck.launcher.ui.RomPage.open > 0) { heldEmulators = list; return }
+        if (com.droiddeck.launcher.ui.RomPage.isOpen(window.decorView)) { heldEmulators = list; return }
         heldEmulators = null
         emulatorList = list
     }

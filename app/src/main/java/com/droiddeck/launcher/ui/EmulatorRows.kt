@@ -78,15 +78,18 @@ internal fun FlathubEmulatorGet(e: Library.Emulator, s: FrontEndState) {
     if (UserAppsState.working != null || UserAppsState.lastError != null) Rise(4) { UserAppsProgress() }
 }
 
+// Counted per window: a settings link opens a second launcher activity while the first can still show a game page.
 object RomPage {
-    var open by mutableIntStateOf(0)
-        private set
+    private val open = androidx.compose.runtime.mutableStateMapOf<android.view.View, Int>()
+
+    fun isOpen(window: android.view.View): Boolean = (open[window] ?: 0) > 0
 
     @Composable
     fun Mark() {
-        androidx.compose.runtime.DisposableEffect(Unit) {
-            open++
-            onDispose { open-- }
+        val window = androidx.compose.ui.platform.LocalView.current.rootView
+        androidx.compose.runtime.DisposableEffect(window) {
+            open[window] = (open[window] ?: 0) + 1
+            onDispose { (open[window] ?: 1).minus(1).let { if (it > 0) open[window] = it else open.remove(window) } }
         }
     }
 }
