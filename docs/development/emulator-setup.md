@@ -99,7 +99,7 @@ all settings" clears with the game profiles.
 | DuckStation | PlayStation controller, aspect ratio | `settings.ini` `[Pad1] Type`, `[Display] AspectRatio` |
 | RetroArch | Stick as D-pad, integer scaling | `retroarch.cfg` `input_player1_analog_dpad_mode`, `video_scale_integer` |
 | melonDS | Screen layout, sizes, swap | `melonDS.toml` `[Instance0.Window0]` |
-| Azahar | Screen layout, swap, screens arranged by hand | `qt-config.ini` `[Layout]`, `custom_*`, `[UI] fullscreen` |
+| Azahar | Screen layout, swap, screens arranged by hand, full screen for a game | `qt-config.ini` `[Layout]`, `custom_*`, `[UI] fullscreen` |
 
 **Resolution** (1x to 4x the console's picture) is offered by each emulator that has a key for it, and is written only
 when that emulator is the one starting; a game's value goes before the tier tuning and the tuned value comes back after.

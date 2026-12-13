@@ -91,6 +91,20 @@ class PadDefaultsScreenTest(unittest.TestCase):
         self.assertEqual(("800", "true"), (after["custom_top_width"], after["custom_top_width\\default"]))
         self.assertEqual(("false", "true"), (ui_after["fullscreen"], ui_after["fullscreen\\default"]))
 
+    def test_a_3ds_game_plays_in_full_screen_and_azahar_opened_alone_keeps_its_window(self):
+        with tempfile.TemporaryDirectory() as home:
+            qt = Path(home) / ".var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini"
+            qt.parent.mkdir(parents=True)
+            qt.write_text("[UI]\nfullscreen\\default=true\nfullscreen=false\n")
+            run = lambda *args: subprocess.run([sys.executable, str(SCRIPT), "--launch", *args],
+                                               env={"PATH": "/usr/bin:/bin", "HOME": home}, capture_output=True, text=True, timeout=60)
+            run("/usr/local/bin/droiddeck-flatpak-run", "org.azahar_emu.Azahar", "/root/ROMs/3ds/game.3ds")
+            during = self.section(qt, "UI")
+            run("/usr/local/bin/droiddeck-flatpak-run", "org.azahar_emu.Azahar")
+            alone = self.section(qt, "UI")
+        self.assertEqual("true", during["fullscreen"])
+        self.assertEqual(("false", "true"), (alone["fullscreen"], alone["fullscreen\\default"]))
+
     def test_a_custom_3ds_layout_without_its_screens_is_not_written(self):
         with tempfile.TemporaryDirectory() as home:
             qt = Path(home) / ".config/azahar-emu/qt-config.ini"

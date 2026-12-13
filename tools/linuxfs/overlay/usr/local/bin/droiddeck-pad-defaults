@@ -19,6 +19,7 @@ CONFIG = os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config"))
 EVERY = sys.argv[1:2] == ["--every"]
 # The program and its arguments but for the game: a Flatpak's id follows its options, and a game's name is no emulator.
 LAUNCH = sys.argv[2:3] + [w for w in sys.argv[3:] if "/ROMs/" not in w] if sys.argv[1:2] == ["--launch"] else None
+GAME_LAUNCH = sys.argv[1:2] == ["--launch"] and any("/ROMs/" in w for w in sys.argv[3:])
 
 
 # The names a program's file goes by beyond its own: PPSSPP's launcher is PPSSPPSDL.
@@ -2913,7 +2914,9 @@ def game_screen():
         ) + tuple((key, custom.get(key, ""), default, f"Azahar {key.replace('_', ' ')}") for key, default in AZAHAR_CUSTOM_DEFAULTS):
             row(what, qt, lambda: chosen(qt, f"screen-{key}", ini_get(qt, "Layout", key), wanted, default,
                                          lambda v, k=key, d=default, p=qt: qt_set(p, "Layout", k, v, d), what, ("azahar",)))
-        row("Azahar full screen", qt, lambda: chosen(qt, "screen-fullscreen", ini_get(qt, "UI", "fullscreen"), "true" if custom else "", "false",
+        # Windowed, Azahar's menu and status bars take part of the session's picture.
+        full = "true" if custom or GAME_LAUNCH and launching("azahar") else ""
+        row("Azahar full screen", qt, lambda: chosen(qt, "screen-fullscreen", ini_get(qt, "UI", "fullscreen"), full, "false",
                                                      lambda v, p=qt: qt_set(p, "UI", "fullscreen", v, "false"), "Azahar full screen", ("azahar",)))
     ini = duckstation_ini()
     if os.path.isfile(ini):
