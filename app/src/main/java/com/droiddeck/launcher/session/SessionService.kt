@@ -488,6 +488,7 @@ class SessionService : Service() {
                 SessionState.steamClientArch = null
                 SessionState.gameZoom = 1.0f
                 SessionState.running = true
+                com.droiddeck.launcher.frontend.RomPrefs.startedWith(null, null)
                 // where the generation is taken: an older generation's startup thread can no longer clear a newer session's record
                 com.droiddeck.launcher.gpu.VkBridgeComponent.newSession()
                 ++sessionGen
@@ -764,8 +765,11 @@ class SessionService : Service() {
             val scope = NoSteamLaunch.scopeOf(SessionState.program, SessionState.programArgs) { NoSteamLaunch.battleNetTitleScope(this, it) }
             NoSteamLaunch.resolution(GameEnvironmentStore.read(this), scope, size)
         }.onFailure { Log.w(TAG, "game resolution", it) }.getOrNull() else null
-        (chosenSize ?: SessionDisplay.gameSize(romScope, com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, romScope, SessionState.program),
-            com.droiddeck.launcher.frontend.RomPrefs.wide(this, romScope, SessionState.program, SessionState.programArgs)))?.let { (w, h) ->
+        val dsPair = com.droiddeck.launcher.frontend.RomPrefs.dsPair(this, romScope, SessionState.program)
+        com.droiddeck.launcher.frontend.RomPrefs.startedWith(romScope, dsPair)
+        (chosenSize ?: SessionDisplay.gameSize(romScope, dsPair,
+            com.droiddeck.launcher.frontend.RomPrefs.wide(this, romScope, SessionState.program, SessionState.programArgs))
+            ?.let { SessionDisplay.fitWithin(it, size) })?.let { (w, h) ->
             guest.add("DD_GAME_WIDTH=$w")
             guest.add("DD_GAME_HEIGHT=$h")
             Log.i(TAG, "game resolution: ${w}x$h on a ${size.first}x${size.second} output")

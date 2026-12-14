@@ -229,7 +229,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     private fun applyGameAlignment() {
         if (!CompositorHost.isStarted) return
         val shared = SessionState.mode == SessionService.MODE_STEAM || SessionState.mode == SessionService.MODE_DESKTOP
-        val placed = (shared || SessionState.mode == SessionService.MODE_RUN) &&
+        val placed = (shared || (SessionState.mode == SessionService.MODE_RUN && romScope().isNotEmpty())) &&
             !pipUi && !isInPictureInPictureMode && !activeCardboard.enabled
         val alignment = if (!placed) ALIGN_CENTER else when (if (shared) picturePosition else runPicturePosition) {
             "top" -> ALIGN_PICTURE_TOP

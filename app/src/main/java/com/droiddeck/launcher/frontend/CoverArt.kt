@@ -17,6 +17,9 @@ object CoverArt {
     private const val MISS_RETRY_MS = 3L * 24 * 3600 * 1000
     private const val INDEX_TTL_MS = 14L * 24 * 3600 * 1000
     private const val BATCH = 40
+    // Each try costs up to eight requests; the rest wait for the next library refresh.
+    private const val MAX_PER_PASS = 400
+    private val fetching = java.util.concurrent.atomic.AtomicBoolean(false)
 
     // Tried before the name list, which costs GitHub API calls (60 an hour for each network address).
     private val REGIONS = listOf("USA", "USA, Europe", "World", "Europe", "Japan", "Japan, USA")
@@ -71,12 +74,22 @@ object CoverArt {
     }.getOrDefault(0L).also { updated = it }
 
     fun fetchMissing(context: Context, roms: List<Library.Rom>, onBatch: () -> Unit = {}): Boolean {
+        if (!fetching.compareAndSet(false, true)) return false
+        try {
+            return fetchPass(context, roms, onBatch)
+        } finally {
+            fetching.set(false)
+        }
+    }
+
+    private fun fetchPass(context: Context, roms: List<Library.Rom>, onBatch: () -> Unit): Boolean {
         var found = false
         var unshown = false
         var tries = 0
         for (rom in roms) {
             if (!wanted(context, rom)) continue
-            if (++tries % BATCH == 0 && unshown) { onBatch(); unshown = false }
+            if (++tries > MAX_PER_PASS) break
+            if (tries % BATCH == 0 && unshown) { onBatch(); unshown = false }
             val target = coverFile(context, rom)
             if (rom.emulatorId == "rpcs3" && try { copyPs3Icon(rom.hostPath, target) } catch (e: Exception) { false }) {
                 Log.i(TAG, "${rom.name}: ICON0.PNG from the disc")

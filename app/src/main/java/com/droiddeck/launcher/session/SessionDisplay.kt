@@ -110,6 +110,15 @@ object SessionDisplay {
                 ?.let { GAME_ASPECTS[it]?.let { aspect -> if (wide && aspect == STANDARD) WIDE else aspect } }
         }?.let { (w, h) -> (GAME_HEIGHT * w / h + 1) / 2 * 2 to GAME_HEIGHT }
 
+    // A chosen output smaller than the game's picture gets the picture scaled down to it, in the picture's own shape.
+    fun fitWithin(game: Pair<Int, Int>, output: Pair<Int, Int>): Pair<Int, Int> {
+        val (w, h) = game
+        if (output.first <= 0 || output.second <= 0 || (w <= output.first && h <= output.second)) return game
+        return if (w.toLong() * output.second > h.toLong() * output.first)
+            output.first / 2 * 2 to (h.toLong() * output.first / w).toInt() / 2 * 2
+        else (w.toLong() * output.second / h).toInt() / 2 * 2 to output.second / 2 * 2
+    }
+
     fun foldable(context: Context): Boolean =
         context.packageManager.hasSystemFeature("android.hardware.sensor.hinge_angle")
 

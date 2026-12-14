@@ -73,12 +73,16 @@ object RomPrefs {
             else -> values(Setting.WIDESCREEN, emulator, keys).isNotEmpty() && resolve(context, Setting.WIDESCREEN, keys) == "true"
         }
 
-    private var started: Pair<List<String>, SessionDisplay.DsPair?>? = null
+    @Volatile private var started: Pair<List<String>, SessionDisplay.DsPair?>? = null
 
     // melonDS keeps the arrangement it started with, so a fold or a turn during a game must not reshape the output.
+    fun startedWith(keys: List<String>?, pair: SessionDisplay.DsPair?) {
+        started = keys?.let { it to pair }
+    }
+
     fun sessionDsPair(context: Context, keys: List<String>, program: String?, running: Boolean): SessionDisplay.DsPair? {
         started?.takeIf { running && it.first == keys }?.let { return it.second }
-        return dsPair(context, keys, program).also { started = keys to it }
+        return dsPair(context, keys, program)
     }
 
     fun keptDsPair(context: Context, keys: List<String>, program: String?, running: Boolean): SessionDisplay.DsPair? =

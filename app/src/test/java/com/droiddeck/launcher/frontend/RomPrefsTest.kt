@@ -173,6 +173,20 @@ class RomPrefsTest {
         assertNull(RomPrefs.dsPair(app, keys))
     }
 
+    @Test fun aRunningDsGameKeepsThePairItStartedWithAndARelaunchTakesTheNewOne() {
+        val keys = listOf("rom:nds/Mario.nds", "system:ds")
+        RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, "system:ds", "1")
+        RomPrefs.startedWith(keys, RomPrefs.dsPair(app, keys))
+        RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, "system:ds", "2")
+        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.sessionDsPair(app, keys, null, running = true))
+        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.keptDsPair(app, keys, null, running = true))
+        RomPrefs.startedWith(null, null)
+        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.BESIDE, RomPrefs.sessionDsPair(app, keys, null, running = true))
+        assertNull(RomPrefs.keptDsPair(app, keys, null, running = true))
+        RomPrefs.startedWith(keys, RomPrefs.dsPair(app, keys))
+        assertNull(RomPrefs.keptDsPair(app, keys, null, running = true))
+    }
+
     // Sideways the stacked pair sits between the left and right controls; side by side it would run under them.
     @Test fun aPhoneStacksDsScreensUntilALayoutIsChosen() {
         val keys = listOf("rom:nds/Mario.nds", "system:ds")

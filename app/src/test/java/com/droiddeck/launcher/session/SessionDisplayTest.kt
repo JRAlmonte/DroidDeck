@@ -246,6 +246,13 @@ class SessionDisplayTest {
         }
     }
 
+    @Test fun aChosenOutputSmallerThanTheGameGetsTheGameScaledDownInItsShape() {
+        assertEquals(960 to 720, SessionDisplay.fitWithin(1440 to 1080, 1280 to 720))
+        assertEquals(1920 to 720, SessionDisplay.fitWithin(2880 to 1080, 1920 to 1080))
+        assertEquals(1440 to 1080, SessionDisplay.fitWithin(1440 to 1080, 1440 to 1080))
+        assertEquals(1440 to 1080, SessionDisplay.fitWithin(1440 to 1080, 2560 to 1600))
+    }
+
     @Test fun aOneScreenSystemRunsOnAScreenOfItsPictureShape() {
         assertEquals(1920 to 1080, SessionDisplay.gameSize(listOf("rom:switch/Ikaruga.nsp", "system:switch")))
         assertEquals(1440 to 1080, SessionDisplay.gameSize(com.droiddeck.launcher.frontend.RomScope.forGame("/root/ROMs/psx/Crisis.chd").keys))
