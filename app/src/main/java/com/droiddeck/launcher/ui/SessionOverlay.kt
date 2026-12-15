@@ -1062,7 +1062,8 @@ private fun DrawerDisplayPage(host: MenuHost, a: DrawerActions, track: (String) 
     val integer = stringResource(if (a.integerScaling) R.string.display_scaling_integer else R.string.display_scaling_fit)
     SettingsGroup(stringResource(R.string.display_image_scaling), key = "display-scaling",
         detail = summary(filters.labelOf(a.upscaler), integer.takeIf { a.steam })) {
-        if (!a.steam && !a.desktop) RunPicturePositionRows(host, com.droiddeck.launcher.frontend.RomScope.running(), track)
+        val romScopes = if (a.steam || a.desktop) emptyList() else com.droiddeck.launcher.frontend.RomScope.running()
+        if (romScopes.isNotEmpty()) RunPicturePositionRows(host, romScopes, track)
         if (a.steam) SettingsRow(stringResource(R.string.display_integer_scaling), null) {
             PadTextButton(onClick = { a.onIntegerScaling(!a.integerScaling) }, modifier = track("integer-scaling")) { Text(integer) }
         }

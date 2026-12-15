@@ -154,6 +154,8 @@ object SessionState {
     @Volatile var inputGame: String? = null
     /** Whether control edits made in a game go to the shared profile; every session starts with edits for the game alone. */
     @Volatile var inputForAllGames = false
+    /** The ROM scope the drawer's controls apply to: "" for all games, null until one is picked (then the scope that governs). */
+    @Volatile var inputRomScope: String? = null
     @Volatile var secondScreenAutoOpened = false
     @Volatile var secondScreenProvisional = false
     @Volatile var secondScreenAutomatic = false

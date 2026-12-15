@@ -979,7 +979,10 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.SessionTheme)
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) SessionState.inputForAllGames = false
+        if (savedInstanceState == null) {
+            SessionState.inputForAllGames = false
+            SessionState.inputRomScope = null
+        }
         com.droiddeck.launcher.session.xr.XrPanels.setMenuHost(this)
         AgentGuest.readyListener = agentReadyListener
         com.droiddeck.launcher.agent.AgentAttachments.gameFrame = gameFrame
@@ -5187,8 +5190,11 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
      */
     private fun openInputEditor(role: InputRole) {
         val desktop = activeSessionMode() == SessionService.MODE_DESKTOP
-        val game = inputGameKey()?.takeUnless { SessionState.inputForAllGames }
-        val name = inputGameName()
+        val rom = romScope()
+        val romTarget = rom.takeIf { it.isNotEmpty() }?.let(::romEditScope)
+        val game = if (rom.isEmpty()) inputGameKey()?.takeUnless { SessionState.inputForAllGames }
+            else romTarget?.let { com.droiddeck.launcher.frontend.inputScopeKey(it) }
+        val name = romTarget?.let(::romScopeName) ?: inputGameName()
         val opened = runCatching {
             val library = com.droiddeck.launcher.input.InputLibraries.read(this)
             val part = library.activePart(desktop, role, game)
@@ -5231,9 +5237,19 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     private fun romInputName(): String? {
         val key = romScope().takeIf { it.isNotEmpty() }?.let { com.droiddeck.launcher.frontend.InputScopes.sessionKey(this, it) } ?: return null
-        val scope = romScope().firstOrNull { com.droiddeck.launcher.frontend.inputScopeKey(it) == key } ?: return null
+        return romScope().firstOrNull { com.droiddeck.launcher.frontend.inputScopeKey(it) == key }?.let(::romScopeName)
+    }
+
+    private fun romScopeName(scope: String): String {
         val name = com.droiddeck.launcher.frontend.inputScopeName(scope)
         return if (com.droiddeck.launcher.frontend.RomScope.isSystem(scope)) getString(R.string.input_scope_system, name) else name
+    }
+
+    /** What the drawer's "Applies to" row shows for this ROM; null is all games. */
+    private fun romEditScope(rom: List<String>): String? = when (val picked = SessionState.inputRomScope) {
+        "" -> null
+        in rom -> picked
+        else -> com.droiddeck.launcher.frontend.InputScopes.sessionKey(this, rom)?.let { key -> rom.firstOrNull { com.droiddeck.launcher.frontend.inputScopeKey(it) == key } }
     }
 
     private fun settleDualScreenControls() {

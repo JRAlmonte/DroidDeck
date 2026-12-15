@@ -45,7 +45,7 @@ internal fun scopeLabel(key: String): String =
 
 @Composable
 internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixedScope: Boolean = false, onChanged: (InputRole?) -> Unit = {},
-    inWindow: Boolean = false, track: (String) -> Modifier = { Modifier }) {
+    inWindow: Boolean = false, track: (String) -> Modifier = { Modifier }, selection: MutableState<String?>? = null) {
     val context = LocalContext.current
     val library by rememberInputLibrary()
     var failure by remember { mutableStateOf<String?>(null) }
@@ -58,7 +58,8 @@ internal fun ScopedInputQuickSettings(host: MenuHost, scope: List<String>, fixed
                 .onSuccess { onChanged(role) }.onFailure { failure = it.inputFailure(context) }
         }
     }
-    var picked by remember(scope) { mutableStateOf(scope.firstOrNull { inputScopeKey(it) in library.games }) }
+    val ownSelection = remember(scope) { mutableStateOf(scope.firstOrNull { inputScopeKey(it) in library.games }) }
+    var picked by selection ?: ownSelection
     val target = if (fixedScope) scope.firstOrNull() else picked
     val inherited = target?.let { scope.drop(scope.indexOf(it) + 1) }.orEmpty()
     val viewKey = target?.let { library.governing(listOf(it) + inherited) }
@@ -135,9 +136,15 @@ internal fun RomControlsGroup(host: MenuHost, a: DrawerActions, scope: List<Stri
     val library by rememberInputLibrary()
     val key = library.governing(scope)
     val active = profileLabel(context, library.profile(library.activeId(false, key)))
+    val selection = remember(scope) {
+        mutableStateOf(com.droiddeck.launcher.session.SessionState.inputRomScope.let { picked ->
+            if (picked == "") null else picked?.takeIf { it in scope } ?: scope.firstOrNull { inputScopeKey(it) == key }
+        })
+    }
+    LaunchedEffect(selection.value) { com.droiddeck.launcher.session.SessionState.inputRomScope = selection.value ?: "" }
     SettingsGroup(stringResource(R.string.flow_controls), key = "controller-input", detail = active) {
-        ScopedInputQuickSettings(host, scope, onChanged = a.onInputSelection, inWindow = true, track = track)
-        ActionRow(stringResource(R.string.flow_buttons), key?.let { scopeLabel(it) } ?: active, stringResource(R.string.flow_remap), a.onEditButtons,
+        ScopedInputQuickSettings(host, scope, onChanged = a.onInputSelection, inWindow = true, track = track, selection = selection)
+        ActionRow(stringResource(R.string.flow_buttons), selection.value?.let { scopeLabel(it) } ?: active, stringResource(R.string.flow_remap), a.onEditButtons,
             modifier = track("input-buttons").testTag("input-edit-buttons"))
         a.onEditLayout?.let { edit ->
             val configuration = LocalConfiguration.current
