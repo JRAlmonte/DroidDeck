@@ -13,15 +13,32 @@ PROBE = r"""
 #include <stdio.h>
 #include <string.h>
 
-int main(int argc, char **argv) {
-  void *libc = dlopen(argv[1], argc > 3 ? RTLD_LAZY | RTLD_NOLOAD : RTLD_NOW);
+#ifdef LIBRARY
+int make_through(const char *library, char *name) {
+#else
+int make_through(const char *library, char *name);
+#endif
+#ifdef LIBRARY
+  void *libc = dlopen(library, RTLD_NOW);
   int (*make)(char *) = libc ? (int (*)(char *))dlsym(libc, "mkstemp") : NULL;
+  return make ? make(name) : -1;
+}
+#else
+int main(int argc, char **argv) {
   char name[64];
   snprintf(name, sizeof name, "/dev/shm/ddmk-%s-XXXXXX", argv[2]);
-  int fd = make ? make(name) : -1;
+  int fd;
+  if (argc > 3 && strcmp(argv[3], "library") == 0) {
+    fd = make_through(argv[1], name);
+  } else {
+    void *libc = dlopen(argv[1], argc > 3 ? RTLD_LAZY | RTLD_NOLOAD : RTLD_NOW);
+    int (*make)(char *) = libc ? (int (*)(char *))dlsym(libc, "mkstemp") : NULL;
+    fd = make ? make(name) : -1;
+  }
   printf("%d\t%s\n", fd >= 0, strrchr(name, '/') + 1);
   return 0;
 }
+#endif
 """
 
 
@@ -37,7 +54,10 @@ class NativeHookDlopenLibcTest(unittest.TestCase):
         subprocess.run(["bash", str(HOOK_BUILD), str(cls.hook), cls.cc], check=True, capture_output=True)
         (tmp / "probe.c").write_text(PROBE)
         cls.probe = tmp / "probe"
-        subprocess.run([cls.cc, "-O1", "-o", str(cls.probe), str(tmp / "probe.c"), "-ldl"], check=True)
+        subprocess.run([cls.cc, "-O1", "-shared", "-fPIC", "-DLIBRARY", "-o", str(tmp / "libprobe.so"), str(tmp / "probe.c"), "-ldl"],
+                       check=True)
+        subprocess.run([cls.cc, "-O1", "-o", str(cls.probe), str(tmp / "probe.c"), f"-L{tmp}", "-lprobe", f"-Wl,-rpath,{tmp}", "-ldl"],
+                       check=True)
         cls.shm = tmp / "root/tmp/shm"
         cls.shm.mkdir(parents=True)
 
@@ -72,6 +92,11 @@ class NativeHookDlopenLibcTest(unittest.TestCase):
 
     def test_the_libc_already_loaded_is_given_to_code_that_asks_past_the_preloads(self):
         inside, outside = self.make_through("libc.so.6", "noload")
+        self.assertTrue(outside.exists())
+        self.assertFalse(inside.exists())
+
+    def test_a_library_that_asks_for_libc_gets_libc_itself(self):
+        inside, outside = self.make_through("libc.so.6", "library")
         self.assertTrue(outside.exists())
         self.assertFalse(inside.exists())
 

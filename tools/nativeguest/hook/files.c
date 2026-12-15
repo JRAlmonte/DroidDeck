@@ -66,6 +66,16 @@ static int names_libc(const char *filename) {
     return strcmp(base, "libc.so.6") == 0 || strcmp(base, "libc.so") == 0;
 }
 
+// .NET's native loader lives in libcoreclr.so, or in the program itself when it is built as one file.
+static int called_from_program_or_coreclr(const void *caller, void *(*orig_dlopen)(const char *, int)) {
+    Dl_info info;
+    void *object = NULL;
+    if (!dladdr1(caller, &info, &object, RTLD_DL_LINKMAP) || !object) return 0;
+    if (object == orig_dlopen(NULL, RTLD_LAZY | RTLD_NOLOAD)) return 1;
+    const char *base = info.dli_fname ? strrchr(info.dli_fname, '/') : NULL;
+    return base && strcmp(base + 1, "libcoreclr.so") == 0;
+}
+
 // Hook dlopen and dlmopen
 void *dlopen(const char *filename, int flags) {
     static void *(*orig_dlopen)(const char *, int) = NULL;
@@ -74,8 +84,10 @@ void *dlopen(const char *filename, int flags) {
     if (!orig_dlopen) return NULL;
     // .NET binds [DllImport("libc")] to dlopen("libc.so.6") and looks its functions up in that handle,
     // which skips the hook. The program's own handle looks symbols up in the global scope, where the
-    // hook comes first. RTLD_NOLOAD asks for the libc already loaded, to reach its functions past the preloads.
-    if (names_libc(filename) && !(flags & RTLD_NOLOAD)) return orig_dlopen(NULL, flags);
+    // hook comes first. RTLD_NOLOAD asks for the libc already loaded, to reach its functions past the preloads, as
+    // preloaded interposers do whatever they ask: from them the global scope would give back their own wrappers.
+    if (names_libc(filename) && !(flags & RTLD_NOLOAD) && called_from_program_or_coreclr(__builtin_return_address(0), orig_dlopen))
+        return orig_dlopen(NULL, flags);
 
     char buf[PATH_MAX];
     const char *target = rewrite_path_follow(filename, buf, sizeof(buf));

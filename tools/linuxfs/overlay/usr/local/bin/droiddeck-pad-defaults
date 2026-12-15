@@ -3276,8 +3276,8 @@ def game_setting(name, mine, wanted, path, key, value, default, programs, part, 
 
 
 # Gamescope's Xwayland lets in only root, and the native hook reports a program run as the app's user
-# (DDNATV_BECOME=app) by that user's id, so Ryujinx could not open its window and crashed. Only the app's own
-# processes can reach this display.
+# (DDNATV_BECOME=app) by that user's id, so Ryujinx could not open its window and crashed. "localuser:deck" cannot
+# name it: Xwayland runs as root, where the hook does not list "deck". This lets in every local connection to the display.
 def app_user_display():
     if LAUNCH is None or "DDNATV_BECOME=app" not in LAUNCH or not os.environ.get("DISPLAY") or not shutil.which("xhost"):
         return
