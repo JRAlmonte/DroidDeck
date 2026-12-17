@@ -56,6 +56,17 @@ class InputScopesTest {
         assertNull(adoptForEdit(context, listOf("rom:snes/Zelda.sfc", "system:snes")).second)
     }
 
+    @Test fun anEditorOpenedInGameForARomStillOnItsSystemsControlsStartsFromThem() {
+        val before = InputLibraries.update(context) { it.withScopePart(psx, emptyList(), InputRole.SECONDARY, InputStockLayouts.TRACKPAD) }
+        val system = before.activePart(false, InputRole.SECONDARY, inputScopeKey(psx))
+        assertNotEquals(system, before.activePart(false, InputRole.SECONDARY, inputScopeKey(doom)))
+        val (opened, _) = adoptForEdit(context, listOf(doom, psx))
+        val part = opened.activePart(false, InputRole.SECONDARY, inputScopeKey(doom))
+        assertEquals(before.preset(system.bindings).elements, opened.preset(part.bindings).elements)
+        assertEquals(before.activeLayout(false, InputRole.SECONDARY, psx)?.let { it.origin ?: it.id },
+            opened.activeLayout(false, InputRole.SECONDARY, doom)?.let { it.origin ?: it.id })
+    }
+
     @Test fun anEditorWhoseProcessWasKilledIsClosedWhenAGamePageNextOpens() {
         val before = InputLibraries.update(context) { it.duplicateProfile("game", "PlayStation", "ps").withScopeProfile(psx, "ps") }
         val (_, adopted) = adoptForEdit(context, listOf(doom, psx))

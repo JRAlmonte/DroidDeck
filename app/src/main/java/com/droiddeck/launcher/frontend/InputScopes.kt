@@ -204,8 +204,8 @@ object InputScopes {
         if (chain.isEmpty()) return null
         val prefs = context.getSharedPreferences("input-profiles", Context.MODE_PRIVATE)
         if (stored == null || prefs.getString("library", null) !== stored) {
-            keys = InputLibraries.read(context).games.keys
             stored = prefs.getString("library", null)
+            keys = InputLibraries.read(context).games.keys
         }
         return chain.map(::inputScopeKey).firstOrNull { it in keys }
     }

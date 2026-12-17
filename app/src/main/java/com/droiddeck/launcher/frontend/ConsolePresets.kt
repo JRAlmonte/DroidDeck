@@ -32,7 +32,7 @@ object ConsolePresets {
     private const val MAX_ATTEMPTS = 3
 
     @Volatile private var settled: Set<String> = emptySet()
-    private var attempts = 0
+    private val attempts = HashMap<Set<String>, Int>()
     private var waiting = false
 
     val ready: Boolean get() = EVERY in settled
@@ -72,11 +72,14 @@ object ConsolePresets {
         synchronized(installing) {
             if (ready(wanted ?: setOf(EVERY))) return
             val added = runCatching { install(context.applicationContext, wanted) }.onFailure { Log.w(TAG, "console presets not added", it) }.isSuccess
-            if (added || ++attempts >= MAX_ATTEMPTS) settled = settled + (wanted ?: setOf(EVERY))
+            val key = wanted ?: setOf(EVERY)
+            val failures = if (added) 0 else (attempts[key] ?: 0) + 1
+            if (added) attempts.remove(key) else attempts[key] = failures
+            if (added || failures >= MAX_ATTEMPTS) settled = settled + key
         }
     }
 
-    internal fun forget() = synchronized(installing) { settled = emptySet(); attempts = 0 }
+    internal fun forget() = synchronized(installing) { settled = emptySet(); attempts.clear() }
 
     private fun asset(context: Context, name: String) = context.assets.open("$DIR/$name").bufferedReader().use { it.readText() }
 

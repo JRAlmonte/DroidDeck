@@ -1680,7 +1680,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                         onRom = { g ->
                             val e = emulatorList.first { it.id == g.emulatorId }
                             if (!SessionPrefs.soundtracksIngame(this)) com.droiddeck.launcher.playback.SoundtrackController.pause(this)
-                            if (e.appKey != null) e.args.firstOrNull()?.let { Library.flatpakNames[it] = e.name }
+                            if (e.appKey != null) e.args.firstOrNull { !it.startsWith("-") }?.let { Library.flatpakNames[it] = e.name }
                             if (!romLaunching) {
                                 romLaunching = true
                                 Thread({
@@ -3024,7 +3024,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
     }
 
     private fun launchUserApp(name: String, program: String, args: List<String>) {
-        args.firstOrNull()?.let { Library.flatpakNames[it] = name }
+        args.firstOrNull { !it.startsWith("-") }?.let { Library.flatpakNames[it] = name }
         startActivity(Intent(this, SessionActivity::class.java)
             .putExtra(SessionService.EXTRA_MODE, SessionService.MODE_RUN)
             .putExtra(SessionService.EXTRA_PROGRAM, program)

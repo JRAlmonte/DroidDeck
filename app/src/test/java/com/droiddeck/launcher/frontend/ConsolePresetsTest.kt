@@ -71,6 +71,17 @@ class ConsolePresetsTest {
         assertTrue(ConsolePresets.ready)
     }
 
+    @Test fun failuresForOneConsoleDoNotUseUpTheTriesOfAnother() {
+        val broken = object : android.content.ContextWrapper(app) {
+            override fun getApplicationContext(): Context = this
+            override fun getAssets(): android.content.res.AssetManager = throw java.io.IOException("no assets")
+        }
+        repeat(3) { ConsolePresets.ensure(broken, listOf("system:gb")) }
+        ConsolePresets.ensure(broken, listOf("system:gba"))
+        ConsolePresets.ensure(app, listOf("system:gba"))
+        assertEquals("console.gba", InputLibraries.read(app).games["system:gba"]?.profile)
+    }
+
     @Test fun onlyConsolesWithGamesGetTheirPresetsAndALaterConsoleGetsItsOwnThen() {
         ConsolePresets.ensure(app, listOf("system:gb"))
         var library = InputLibraries.read(app)

@@ -259,6 +259,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     private var inputSettingsOpen by mutableStateOf(false)
     /** Which editor the input window shows; none means the full controller settings. */
     private var inputEditor by mutableStateOf<com.droiddeck.launcher.ui.InputEditorTarget?>(null)
+    private class RomEdit(val scope: String, val adopted: com.droiddeck.launcher.input.InputLibrary?)
+    private var romEdit: RomEdit? = null
     @Volatile private var inputUsesLocalActions = false
     private var inputUsesPointer = false
     private var inputProfile = InputProfile.defaults(InputProfile.GAME)
@@ -5312,8 +5314,10 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         val game = if (rom.isEmpty()) inputGameKey()?.takeUnless { SessionState.inputForAllGames }
             else romTarget?.let { com.droiddeck.launcher.frontend.inputScopeKey(it) }
         val name = romTarget?.let(::romScopeName) ?: inputGameName()
+        var adopted: com.droiddeck.launcher.input.InputLibrary? = null
         val opened = runCatching {
-            val library = com.droiddeck.launcher.input.InputLibraries.read(this)
+            val library = if (romTarget == null) com.droiddeck.launcher.input.InputLibraries.read(this)
+                else com.droiddeck.launcher.frontend.adoptForEdit(this, rom.dropWhile { it != romTarget }).also { adopted = it.second }.first
             val part = library.activePart(desktop, role, game)
             val layout = part.layout?.let { id -> library.layouts.first { it.id == id } }
             if (role != InputRole.PHYSICAL && layout?.editable != true) null
@@ -5325,6 +5329,12 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
                 wasInherited = game != null && library.games[game]?.parts?.containsKey(role) != true,
             )
         }.onFailure { Toast.makeText(this, it.message ?: getString(R.string.input_save_failed), Toast.LENGTH_LONG).show() }.getOrNull()
+        if (romTarget != null) {
+            val wasInherited = opened?.wasInherited ?: false
+            if (opened != null) com.droiddeck.launcher.frontend.ScopeEditJournal.opened(this, romTarget, role, wasInherited, adopted)
+            else if (adopted != null) runCatching { com.droiddeck.launcher.frontend.closeScopeEdit(this, romTarget, role, false, adopted) }
+        }
+        romEdit = romTarget?.takeIf { opened != null }?.let { RomEdit(it, adopted) }
         leaveImmersiveForDialog(); releasePads(); drawerOpen = false
         inputEditor = opened
         inputSettingsOpen = true
@@ -5334,7 +5344,13 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         val target = inputEditor
         inputSettingsOpen = false
         inputEditor = null
-        val edit = target?.takeIf { it.wasInherited }?.gameEdit
+        val rom = romEdit
+        romEdit = null
+        if (rom != null && target != null) {
+            runCatching { com.droiddeck.launcher.frontend.closeScopeEdit(this, rom.scope, target.role, target.wasInherited, rom.adopted) }
+            com.droiddeck.launcher.frontend.ScopeEditJournal.closed(this, rom.scope, target.role)
+        }
+        val edit = target?.takeIf { rom == null && it.wasInherited }?.gameEdit
         if (edit != null) runCatching {
             val library = com.droiddeck.launcher.input.InputLibraries.read(this)
             if (library.games[edit.game]?.parts?.containsKey(edit.role) == true &&
