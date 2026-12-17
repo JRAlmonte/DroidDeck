@@ -67,8 +67,6 @@ RESOLUTION = [
      "[CoreEvents]\nVersion = 1\n\n[Video-Parallel]\nUpscaling = 2\n", ini("Video-Parallel", "Upscaling"), "4"),
     (RETROARCH + ["/usr/lib/libretro/mednafen_psx_libretro.so"], ".config/retroarch/config/Beetle PSX/Beetle PSX.opt",
      'beetle_psx_internal_resolution = "2x"\n', cfg("beetle_psx_internal_resolution"), "4x"),
-    (RETROARCH + ["/root/.config/retroarch/cores/mupen64plus_next_libretro.so"], ".config/retroarch/config/Mupen64Plus-Next/Mupen64Plus-Next.opt",
-     'mupen64plus-rdp-plugin = "parallel"\nmupen64plus-parallel-rdp-upscaling = "2x"\n', cfg("mupen64plus-parallel-rdp-upscaling"), "4x"),
 ]
 
 

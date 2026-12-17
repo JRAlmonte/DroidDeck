@@ -25,7 +25,7 @@ object EmulatorCatalog {
             covers = listOf("Nintendo_-_Nintendo_3DS")),
         Entry("flycast", "Flycast", "Dreamcast", listOf("dreamcast", "dc"), setOf("cdi", "chd", "cue", "gdi", "m3u"), "org.flycast.Flycast", Regex("(?i)flycast"),
             covers = listOf("Sega_-_Dreamcast")),
-        Entry("rmg", "Rosalie's Mupen GUI", "N64", listOf("n64"), setOf("z64", "n64", "v64", "ndd"), "com.github.Rosalie241.RMG",
+        Entry("rmg", "Rosalie's Mupen GUI", "N64", listOf("n64"), setOf("z64", "n64", "v64", "ndd", "zip", "7z"), "com.github.Rosalie241.RMG",
             Regex("(?i)\\bRMG\\b|rosalie"), listOf("--nogui", "-q"), covers = listOf("Nintendo_-_Nintendo_64")),
         Entry("simple64", "simple64", "N64", listOf("n64"), setOf("z64", "n64", "v64"), "io.github.simple64.simple64", Regex("(?i)simple64"), listOf("--nogui"),
             offered = false, covers = listOf("Nintendo_-_Nintendo_64")),

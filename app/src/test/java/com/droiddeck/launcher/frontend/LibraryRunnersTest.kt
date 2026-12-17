@@ -87,10 +87,20 @@ class LibraryRunnersTest {
         }
     }
 
-    @Test fun onlyAStandaloneDsEmulatorGetsAnOutputShapedForTwoScreens() {
-        val ds = listOf("rom:ds/Game.nds", RomPrefs.DS_SYSTEM)
-        RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, RomPrefs.DS_SYSTEM, "1")
-        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.dsPair(app, ds, "/opt/appimages/melonds.AppImage"))
-        assertEquals(null, RomPrefs.dsPair(app, ds, "/usr/bin/retroarch"))
+    @Test fun aSavedChoiceOfACoreNoLongerOfferedLeavesTheGamesToTheSystemsEmulator() {
+        put("n64/Mario.z64")
+        put("n64/Zelda.zip")
+        put("nds/Mario.nds")
+        Library.chooseForSystem(app, "n64", "retroarch:mupen64plus_next")
+        Library.chooseForSystem(app, "ds", "retroarch:melondsds")
+        val rmg = UserApps.App("flatpak:com.github.Rosalie241.RMG", UserApps.Kind.FLATPAK, "Rosalie's Mupen GUI", null, null,
+            "/usr/local/bin/droiddeck-flatpak-run", listOf("com.github.Rosalie241.RMG"))
+        val id = Library.appEmulatorId(rmg.key)
+        val found = scan(listOf(rmg))
+        assertEquals(listOf("/root/ROMs/n64/Mario.z64", "/root/ROMs/n64/Zelda.zip"), paths(found, id))
+        assertEquals(id, found.first { it.id == id }.plays.single().chosen)
+        assertEquals(listOf("/root/ROMs/nds/Mario.nds"), paths(found, "melonds"))
+        assertEquals("melonds", found.first { it.id == "melonds" }.plays.single().chosen)
+        assertEquals(emptyList<String>(), paths(found, "retroarch"))
     }
 }

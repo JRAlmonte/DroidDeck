@@ -94,50 +94,6 @@ class SwitchFilesTest(unittest.TestCase):
         qt = self.home / ".var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini"
         self.assertIn(f"Paths\\gamedirs\\3\\path={self.roms}/new-nintendo-3ds", qt.read_text().splitlines())
 
-    def test_retroarch_takes_the_5200_and_neo_geo_bios_from_their_systems(self):
-        (self.roms / "atari5200/bios").mkdir(parents=True)
-        (self.roms / "atari5200/bios/5200.rom").write_text("5200")
-        (self.roms / "neogeomvs/bios").mkdir(parents=True)
-        (self.roms / "neogeomvs/bios/neogeo.zip").write_text("neo")
-        (self.home / ".config/retroarch").mkdir(parents=True)
-        self.ns["retroarch_bios"]()
-        self.assertEqual("5200", (self.home / ".config/retroarch/system/5200.rom").read_text())
-        self.assertEqual("neo", (self.home / ".config/retroarch/system/neogeo.zip").read_text())
-
-    def test_retroarch_takes_the_msx_and_lynx_bios_from_their_systems(self):
-        (self.roms / "msx/bios").mkdir(parents=True)
-        for name in ("MSX2.ROM", "MSX2EXT.ROM", "DISK.ROM"):
-            (self.roms / "msx/bios" / name).write_text(name)
-        (self.roms / "lynx/bios").mkdir(parents=True)
-        (self.roms / "lynx/bios/lynxboot.img").write_text("boot")
-        (self.home / ".config/retroarch").mkdir(parents=True)
-        self.ns["retroarch_bios"]()
-        system = self.home / ".config/retroarch/system"
-        for name in ("MSX2.ROM", "MSX2EXT.ROM", "DISK.ROM"):
-            self.assertEqual(name, (system / name).read_text())
-        self.assertFalse((system / "MSX.ROM").exists())
-        self.assertEqual("boot", (system / "lynxboot.img").read_text())
-
-    def test_saturn_bios_files_are_named_for_the_cores_by_their_checksums(self):
-        held = self.roms / "saturn/bios"
-        held.mkdir(parents=True)
-        sums = self.ns["RETROARCH_BIOS_SUMS"][("saturn",)]
-        us, jp101 = sums[0][1][0], sums[1][1][0]
-        found = {}
-        for name, text in (("Sega Saturn BIOS (USA).bin", "us"), ("Sega Saturn BIOS v1.01 (JAP).bin", "jp101"), ("notes.txt", "x")):
-            (held / name).write_text(text)
-            found[self.ns["md5_of"](str(held / name))] = text
-        self.ns["RETROARCH_BIOS_SUMS"][("saturn",)] = (
-            ("mpr-17933.bin", (next(k for k, v in found.items() if v == "us"),)),
-            ("sega_101.bin", (next(k for k, v in found.items() if v == "jp101"),)))
-        (self.home / ".config/retroarch").mkdir(parents=True)
-        self.ns["retroarch_bios"]()
-        system = self.home / ".config/retroarch/system"
-        self.assertEqual({"mpr-17933.bin": "us", "sega_101.bin": "jp101"},
-                         {p.name: p.read_text() for p in system.iterdir()})
-        self.assertEqual(("3240872c70984b6cbfda1586cab68dbe", "85ec9ca47d8f6807718151cbcca8b964"), (us, jp101))
-
-
     def rpcs3(self, body):
         program = Path(self.tmp.name) / "rpcs3.AppImage"
         program.write_text("#!/bin/sh\necho \"$@\" >> \"$HOME/ran\"\n" + body)

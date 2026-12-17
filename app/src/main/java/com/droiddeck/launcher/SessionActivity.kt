@@ -3699,10 +3699,10 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     }
 
     private fun dsPair(scope: List<String>): com.droiddeck.launcher.session.SessionDisplay.DsPair? =
-        com.droiddeck.launcher.frontend.RomPrefs.sessionDsPair(this, scope, romProgram(), SessionState.running)
+        com.droiddeck.launcher.frontend.RomPrefs.sessionDsPair(this, scope, SessionState.running)
 
     private fun keptDsBox(): android.graphics.Rect? {
-        val kept = com.droiddeck.launcher.frontend.RomPrefs.keptDsPair(this, romScope(), romProgram(), SessionState.running) ?: return null
+        val kept = com.droiddeck.launcher.frontend.RomPrefs.keptDsPair(this, romScope(), SessionState.running) ?: return null
         val controls = onScreenControls?.takeIf { it.visibility == View.VISIBLE && !it.isPinnedOnly && it.width > 0 } ?: return null
         return controls.clear(kept.size.first.toFloat() / kept.size.second).takeIf { it.width() >= controls.width / 3 && it.height() >= controls.height / 4 }
     }

@@ -113,13 +113,11 @@ object CoverArt {
     }
 
     private fun findUrl(context: Context, rom: Library.Rom): String? {
-        val file = rom.hostPath.nameWithoutExtension.removeSuffix(".dec")
-        val arcade = rom.emulatorId == "retroarch" && retroArchSystem(rom.guestPath)?.arcadeNames == true
-        val name = if (arcade) arcadeTitles(context)[file.lowercase()] ?: file else file
+        val name = rom.hostPath.nameWithoutExtension.removeSuffix(".dec")
         for (collection in collectionsOf(rom)) {
             val exact = thumbnailUrl(collection, name)
             if (exists(exact)) return exact
-            if (rom.emulatorId == "retroarch" && !arcade && tags(name).isEmpty())
+            if (rom.emulatorId == "retroarch" && tags(name).isEmpty())
                 REGIONS.firstNotNullOfOrNull { thumbnailUrl(collection, "$name ($it)").takeIf(::exists) }?.let { return it }
             nearest(name, names(context, collection))?.let { return thumbnailUrl(collection, it) }
         }
@@ -186,68 +184,6 @@ object CoverArt {
     }
 
     private fun cachedOr(cache: File): List<String> = if (cache.isFile) cache.readLines() else emptyList()
-
-    // Arcade games are named by MAME's short set names; the thumbnails are named by FBNeo's game titles.
-    private const val FBNEO_DAT = "https://raw.githubusercontent.com/libretro/FBNeo/master/dats/" +
-        "FinalBurn%20Neo%20(ClrMame%20Pro%20XML%2C%20Arcade%20only).dat"
-    @Volatile private var arcadeTitleCache: Map<String, String>? = null
-    @Volatile private var keptArcadeTitles: Map<String, String>? = null
-    @Volatile private var arcadeTitlesMissedAt = 0L
-    private const val ARCADE_RETRY_MS = 10 * 60 * 1000L
-    private const val DAT_LIMIT = 96L shl 20
-    private val DAT_GAME = Regex("<game name=\"([^\"]+)\"")
-
-    private class Capped(input: java.io.InputStream, private var left: Long) : java.io.FilterInputStream(input) {
-        override fun read(): Int = if (left <= 0) -1 else super.read().also { if (it >= 0) left-- }
-
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
-            if (left <= 0) return -1
-            return super.read(b, off, minOf(len.toLong(), left).toInt()).also { if (it > 0) left -= it }
-        }
-    }
-    private val DAT_DESCRIPTION = Regex("<description>([^<]*)</description>")
-
-    private fun arcadeTitles(context: Context): Map<String, String> {
-        arcadeTitleCache?.let { return it }
-        val cache = File(root(context), "index-fbneo-titles.txt")
-        val now = System.currentTimeMillis()
-        val fresh = cache.isFile && now - cache.lastModified() < INDEX_TTL_MS || now - arcadeTitlesMissedAt < ARCADE_RETRY_MS
-        val titles = (if (fresh) null else through(FBNEO_DAT) { source, _ ->
-            try {
-                val c = open(source)
-                if (c.responseCode == 200) Capped(c.inputStream, DAT_LIMIT).bufferedReader().useLines(::arcadeTitles).takeIf { it.isNotEmpty() }
-                else { c.disconnect(); null }
-            } catch (e: Exception) { Log.w(TAG, "$source: $e"); null }
-        })?.also { map ->
-            cache.parentFile?.mkdirs()
-            val part = File(cache.path + ".part")
-            part.writeText(map.entries.joinToString("\n") { "${it.key}\t${it.value}" })
-            if (!part.renameTo(cache)) part.delete()
-        } ?: keptTitles(cache)
-        if (titles.isEmpty()) arcadeTitlesMissedAt = now else arcadeTitleCache = titles
-        return titles
-    }
-
-    fun knownArcadeTitles(context: Context): Map<String, String> =
-        arcadeTitleCache ?: keptArcadeTitles ?: keptTitles(File(root(context), "index-fbneo-titles.txt")).also { if (it.isNotEmpty()) keptArcadeTitles = it }
-
-    private fun keptTitles(cache: File): Map<String, String> =
-        cachedOr(cache).mapNotNull { line -> line.split('\t', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
-
-    internal fun arcadeTitles(dat: Sequence<String>): Map<String, String> {
-        val titles = HashMap<String, String>()
-        var game: String? = null
-        for (line in dat) {
-            DAT_GAME.find(line)?.let { game = it.groupValues[1].lowercase() }
-            val description = DAT_DESCRIPTION.find(line)?.groupValues?.get(1) ?: continue
-            game?.let { titles[it] = unescape(description) }
-            game = null
-        }
-        return titles
-    }
-
-    private fun unescape(text: String) = text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
-        .replace("&apos;", "'").replace("&amp;", "&")
 
 
     private fun isoFile(file: File, path: String, maxSize: Int): ByteArray? {

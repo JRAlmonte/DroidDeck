@@ -61,10 +61,6 @@ object RomPrefs {
     fun dsPair(context: Context, keys: List<String>): SessionDisplay.DsPair? =
         prefs(context).let { saved -> dsPair({ saved.getString(it, null) }, keys) { default(context, it, keys) } }
 
-    // RetroArch's DS core arranges its screens by its own options, so only a standalone emulator gets an output shaped for a pair.
-    fun dsPair(context: Context, keys: List<String>, program: String?): SessionDisplay.DsPair? =
-        if (Library.isRetroArch(program)) null else dsPair(context, keys)
-
     // The picture is as wide as the emulator playing the game was told to draw it: DuckStation by its aspect setting.
     fun wide(context: Context, keys: List<String>, program: String?, args: List<String>): Boolean =
         when (val emulator = Library.emulatorOfLaunch(program, args)) {
@@ -80,13 +76,13 @@ object RomPrefs {
         started = keys?.let { it to pair }
     }
 
-    fun sessionDsPair(context: Context, keys: List<String>, program: String?, running: Boolean): SessionDisplay.DsPair? {
+    fun sessionDsPair(context: Context, keys: List<String>, running: Boolean): SessionDisplay.DsPair? {
         started?.takeIf { running && it.first == keys }?.let { return it.second }
-        return dsPair(context, keys, program)
+        return dsPair(context, keys)
     }
 
-    fun keptDsPair(context: Context, keys: List<String>, program: String?, running: Boolean): SessionDisplay.DsPair? =
-        sessionDsPair(context, keys, program, running)?.takeIf { it != dsPair(context, keys, program) }
+    fun keptDsPair(context: Context, keys: List<String>, running: Boolean): SessionDisplay.DsPair? =
+        sessionDsPair(context, keys, running)?.takeIf { it != dsPair(context, keys) }
 
     private fun chosen(lookup: (String) -> String?, setting: Setting, keys: List<String>, default: (Setting) -> String?) =
         keys.firstNotNullOfOrNull { lookup(name(setting.key, it))?.takeIf(setting::accepts) } ?: default(setting)
@@ -101,7 +97,7 @@ object RomPrefs {
 
     private const val RETROARCH = "retroarch"
     // RetroArch has these only through the cores that have their option.
-    private val RETROARCH_SYSTEMS = mapOf(Setting.RESOLUTION to setOf("system:ps1", "system:n64"), Setting.WIDESCREEN to setOf("system:ps1"))
+    private val RETROARCH_SYSTEMS = mapOf(Setting.RESOLUTION to setOf("system:ps1"), Setting.WIDESCREEN to setOf("system:ps1"))
     private val DOUBLING = listOf("1", "2", "4")
 
     fun values(setting: Setting, emulator: String, keys: List<String>): List<String> = when {

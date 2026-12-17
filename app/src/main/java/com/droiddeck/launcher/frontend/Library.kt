@@ -413,12 +413,9 @@ object Library {
         val runners = runnersOf()
         val choice = RomPrefs.get(context, EMULATOR_CHOICE, RomScope.SYSTEM + key)
         val exts = runners.flatMap { it.exts }.toSet()
-        val cores = RetroArchCores.forFolder(top.name)
-        val hidden = cores?.hidden.orEmpty()
-        val titles = if (cores?.arcadeNames == true) CoverArt.knownArcadeTitles(context) else emptyMap()
         val found = below(top).flatMap { dir ->
             if (key == "ps3" && File(dir, "PS3_GAME").isDirectory) sequenceOf(dir) else gameFiles(dir, exts).asSequence()
-        }.filter { it.nameWithoutExtension.lowercase() !in hidden }.toList()
+        }.toList()
         val scope = systemKey(top.name)
         for ((emulatorId, own) in runners.groupBy { it.emulatorId }) {
             val runner = own.firstOrNull { it.key == choice } ?: own.first()
@@ -431,8 +428,7 @@ object Library {
             for (f in found) {
                 if (f.isDirectory) games.add(ps3Folder(f, romsRoot, emulatorId))
                 else if (f.extension.lowercase() in runner.exts) {
-                    val title = titles[f.nameWithoutExtension.lowercase()]?.let(::displayTitle) ?: gameTitle(f)
-                    games.add(Rom(title, f, ROMS + f.relativeTo(romsRoot).path, emulatorId, core = runner.core))
+                    games.add(Rom(gameTitle(f), f, ROMS + f.relativeTo(romsRoot).path, emulatorId, core = runner.core))
                 }
             }
         }
@@ -551,8 +547,6 @@ object Library {
     private const val WII = "wii"
 
     fun systemName(key: String): String? = if (key == WII) "Wii" else systemFor(key)?.name
-
-    fun isRetroArch(program: String?) = program != null && program == specs.firstOrNull { it.id == "retroarch" }?.program
 
     fun systemOfProgram(program: String?): String? = specs.firstOrNull { it.program == program }?.folders?.firstOrNull()
 

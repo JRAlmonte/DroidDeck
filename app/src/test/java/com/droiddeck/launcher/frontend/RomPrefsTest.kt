@@ -77,7 +77,7 @@ class RomPrefsTest {
     @Test fun retroArchOffersAResolutionOnlyForTheCoresThatHaveOneInTheirOwnSteps() {
         val resolution = RomPrefs.Setting.RESOLUTION
         assertEquals(listOf("1", "2", "4"), RomPrefs.values(resolution, "retroarch", listOf("rom:psx/Doom.chd", "system:ps1")))
-        assertEquals(listOf("1", "2", "4"), RomPrefs.values(resolution, "retroarch", listOf("system:n64")))
+        assertTrue(RomPrefs.values(resolution, "retroarch", listOf("system:n64")).isEmpty())
         assertTrue(RomPrefs.values(resolution, "retroarch", listOf("system:snes")).isEmpty())
         assertTrue(resolution !in RomPrefs.settings("retroarch", listOf("system:snes")))
         assertEquals(listOf("1", "2", "4"), RomPrefs.values(resolution, "simple64", listOf("system:n64")))
@@ -178,13 +178,13 @@ class RomPrefsTest {
         RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, "system:ds", "1")
         RomPrefs.startedWith(keys, RomPrefs.dsPair(app, keys))
         RomPrefs.set(app, RomPrefs.Setting.DS_LAYOUT, "system:ds", "2")
-        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.sessionDsPair(app, keys, null, running = true))
-        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.keptDsPair(app, keys, null, running = true))
+        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.sessionDsPair(app, keys, running = true))
+        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.STACKED, RomPrefs.keptDsPair(app, keys, running = true))
         RomPrefs.startedWith(null, null)
-        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.BESIDE, RomPrefs.sessionDsPair(app, keys, null, running = true))
-        assertNull(RomPrefs.keptDsPair(app, keys, null, running = true))
+        assertEquals(com.droiddeck.launcher.session.SessionDisplay.DsPair.BESIDE, RomPrefs.sessionDsPair(app, keys, running = true))
+        assertNull(RomPrefs.keptDsPair(app, keys, running = true))
         RomPrefs.startedWith(keys, RomPrefs.dsPair(app, keys))
-        assertNull(RomPrefs.keptDsPair(app, keys, null, running = true))
+        assertNull(RomPrefs.keptDsPair(app, keys, running = true))
     }
 
     // Sideways the stacked pair sits between the left and right controls; side by side it would run under them.

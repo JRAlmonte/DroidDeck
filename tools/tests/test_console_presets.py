@@ -14,7 +14,7 @@ ASSETS = REPO / "app/src/main/assets/console-presets"
 PAD_DEFAULTS = REPO / "tools/linuxfs/overlay/usr/local/bin/droiddeck-pad-defaults"
 
 F_KEYS = {59: 1, 60: 2, 61: 3, 62: 4, 63: 5, 64: 6, 65: 7, 66: 8, 67: 9, 68: 10, 87: 11, 88: 12}
-TAB, SPACE, SHIFT, INSERT, END, CTRL, P = 15, 57, 42, 110, 107, 29, 25
+TAB, SPACE, SHIFT, INSERT, CTRL, P = 15, 57, 42, 110, 29, 25
 
 
 def constants(path):
@@ -75,7 +75,7 @@ class ConsolePresetsTest(unittest.TestCase):
             self.assertEqual(b"\x89PNG", picture.read_bytes()[:4], picture.name)
 
     def test_every_preset_has_the_same_controls_sideways_and_upright(self):
-        self.assertEqual(29, len(self.layouts))
+        self.assertEqual(20, len(self.layouts))
         for id, layout in self.layouts.items():
             self.assertEqual([e["id"] for e in layout["elements"]], [e["id"] for e in layout["rotated"]], id)
             for e in layout["elements"] + layout["rotated"]:
@@ -121,39 +121,25 @@ class ConsolePresetsTest(unittest.TestCase):
             self.assertEqual(qt_name(code), stock[name], kind)
 
     def test_melonds_simple64_and_xemu_are_given_the_keys_their_presets_press(self):
-        self.assertEqual([SPACE], self.keys["ds"]["ff"])
+        self.assertEqual(([SHIFT, 59], [59], [SPACE]), tuple(self.keys["ds"][kind] for kind in ("save", "load", "ff")))
         self.assertEqual("32", self.pad["MELONDS_FAST_FORWARD"])
         wanted = {name: value for name, _, value in self.pad["SIMPLE64_KEYS"]}
         for kind, name in (("shot", "Kbd Mapping Screenshot"), ("ff", "Kbd Mapping Speed Limiter Toggle")):
             (code,) = self.keys["n64"][kind]
             self.assertEqual(str(sdl1_keysym(code)), wanted[name], kind)
-        retroarch = self.pad["RETROARCH_N64_KEYS"]
-        for kind, name in (("save", "input_save_state"), ("load", "input_load_state"), ("ff", "input_toggle_fast_forward"),
-                           ("shot", "input_screenshot")):
-            (code,) = self.keys["n64"][kind]
-            self.assertEqual(f"f{F_KEYS[code]}", retroarch[name], kind)
-        pressed = {f"f{F_KEYS[code]}" for (code,) in self.keys["n64"].values()}
-        self.assertEqual(4, sum(1 for key in retroarch.values() if key in pressed))
         self.assertEqual(([SHIFT, 63], [63]), (self.keys["xbox"]["save"], self.keys["xbox"]["load"]))
         self.assertNotIn("ff", self.keys["xbox"])
 
-    def test_retroarchs_ps1_and_ds_cores_are_given_the_keys_their_presets_press(self):
+    def test_retroarchs_ps1_core_is_given_the_keys_its_preset_presses(self):
         def name(code):
-            return {TAB: "tab", SPACE: "space", INSERT: "insert", END: "end"}.get(code) or f"f{F_KEYS[code]}"
+            return {TAB: "tab"}.get(code) or f"f{F_KEYS[code]}"
         ps1 = self.pad["RETROARCH_PS1_KEYS"]
         for kind, action in (("save", "input_save_state"), ("load", "input_load_state"), ("ff", "input_hold_fast_forward"),
                              ("shot", "input_screenshot")):
             (code,) = self.keys["playstation"][kind]
             self.assertEqual(name(code), ps1[action], kind)
-        ds = self.pad["RETROARCH_DS_KEYS"]
-        self.assertEqual([SHIFT, 59, INSERT], self.keys["ds"]["save"])
-        self.assertEqual([59, END], self.keys["ds"]["load"])
-        for kind, action in (("save", "input_save_state"), ("load", "input_load_state"), ("ff", "input_hold_fast_forward")):
-            self.assertEqual(name(self.keys["ds"][kind][-1]), ds[action], kind)
-        self.assertEqual("nul", ds["input_toggle_fast_forward"])
-        for keys in (ps1, ds):
-            self.assertEqual(len(keys), len(set(keys.values())))
-            self.assertNotIn("f1", (keys["input_menu_toggle"], keys["input_save_state"]))
+        self.assertEqual(len(ps1), len(set(ps1.values())))
+        self.assertNotIn("f1", (ps1["input_menu_toggle"], ps1["input_save_state"]))
 
     def test_azahar_is_given_the_keys_its_preset_presses(self):
         bound = dict(self.pad["AZAHAR_KEYS"])

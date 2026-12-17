@@ -3,49 +3,6 @@ set -u
 export FLATPAK_BWRAP=/usr/local/bin/droiddeck-bwrap
 cores="libretro-core-info libretro-beetle-pce-fast libretro-beetle-psx libretro-beetle-vb libretro-beetle-wswan
   libretro-gambatte libretro-genesisplusgx libretro-mgba libretro-nestopia libretro-sameboy libretro-snes9x"
-# Ubuntu packages no aarch64 build of these cores. The libretro buildbot does, but only as a nightly that changes
-# under its name, so these are that nightly's files of 2026-12-10 kept in a release, each with its SHA-256.
-pinned_cores="
-  fbneo=76ebe5796469ce2fb67db282ae8c44f4893db4111d7886acafa6453c3066baee
-  stella=ab00a17106fe34bc25294257b27776673ab9323d477a2607caf0eb17b8c4959e
-  prosystem=23af653d323db22f9bf846bb7dedfb08f204c4ff7ef1c913cc6d3f64b21dd6d7
-  atari800=6a4501c6bdad85ffc70f1ae245ba689f6c6a8209d67c67aacf82c791ac85e0ca
-  virtualjaguar=5a80e11e05068cb35e7fb9584a833d70b4300bacce06725a413cc4a01b6cb409
-  mednafen_saturn=5b4daa5e8675757e4d3a85cdfeb14b7caa3029bbd58898c62f616069378da58c
-  mupen64plus_next=c2175bbfee709b50222d9e5bb3305fd8319164e636a082287fd8b1c849595b9e
-  melondsds=e10755681a75a9e158ff2d682c7f1bcd572604ce2b5d63221a11bf0354541b96
-  picodrive=31d2e79963d48540542015d303f592fb29337556049fb16f28cea07ceb1eb887
-  handy=f13aa52ec63ad51417537b947dc93a9c560d74ca6cc12dfb5520e31abbb42b89
-  fmsx=994d8a76e9a5478f8ae007fd4eac875abb746d8dc8d1b51e9db89f3f7e07c4bb
-"
-cores_url=https://github.com/JRAlmonte/DroidDeck/releases/download/retroarch-cores-2026-12-10
-cores_dir=/usr/lib/aarch64-linux-gnu/libretro
-fetch_core='
-import hashlib, shutil, sys, tempfile, time, urllib.request, zipfile
-url, target, sha256 = sys.argv[1:]
-name = target.rsplit("/", 1)[1]
-limit, deadline = 512 << 20, time.monotonic() + 900
-digest = hashlib.sha256()
-with tempfile.TemporaryFile() as packed:
-    with urllib.request.urlopen(url, timeout=120) as r:
-        while chunk := r.read(1 << 20):
-            if packed.tell() + len(chunk) > limit or time.monotonic() > deadline:
-                sys.exit(f"{name} is too large or too slow to download")
-            packed.write(chunk)
-            digest.update(chunk)
-    if digest.hexdigest() != sha256:
-        sys.exit(f"{name} is not the file that was checked: SHA-256 {digest.hexdigest()}")
-    with zipfile.ZipFile(packed) as z:
-        if z.getinfo(name).file_size > limit:
-            sys.exit(f"{name} is too large")
-        with z.open(name) as so:
-            head = so.read(20)
-            if head[:4] != b"\x7fELF" or head[4] != 2 or int.from_bytes(head[18:20], "little") != 183:
-                sys.exit(f"{name} is not an aarch64 library")
-            with open(target, "wb") as f:
-                f.write(head)
-                shutil.copyfileobj(so, f)
-'
 case "${1:-}" in
 install)
   echo "== STEP RetroArch"
@@ -56,24 +13,6 @@ install)
   /usr/bin/python3 /usr/local/bin/droiddeck-flatpak install org.ppsspp.PPSSPP || { echo "== FAIL org.ppsspp.PPSSPP"; exit 1; }
   printf '#!/bin/sh\nexec /usr/local/bin/droiddeck-flatpak-run org.ppsspp.PPSSPP "$@"\n' > /usr/local/bin/PPSSPPSDL.new &&
     chmod 755 /usr/local/bin/PPSSPPSDL.new && mv -f /usr/local/bin/PPSSPPSDL.new /usr/local/bin/PPSSPPSDL || { echo "== FAIL PPSSPPSDL"; exit 1; }
-  echo "== STEP RetroArch cores"
-  work=$(mktemp -d) || { echo "== FAIL mktemp"; exit 1; }
-  trap 'rm -rf "$work"' EXIT
-  # A core that did not come leaves RetroArch and the other cores installed; the app fetches it again later. A core goes in
-  # under a temporary name and is renamed, so a cut-short install leaves the old file or none. Its pin is recorded after,
-  # and a core whose recorded pin matches is not fetched again.
-  for pin in $pinned_cores; do
-    core=${pin%%=*} sha=${pin#*=}
-    so=$cores_dir/${core}_libretro.so stamp=$cores_dir/.${core}_libretro.so.sha256
-    if [ -s "$so" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$sha" ]; then
-      continue
-    fi
-    /usr/bin/python3 -I -c "$fetch_core" "$cores_url/${core}_libretro.so.zip" "$work/${core}_libretro.so" "$sha" &&
-      echo "$sha" > "$work/${core}.sha256" &&
-      droiddeck-root /usr/bin/install -m 644 "$work/${core}_libretro.so" "$cores_dir/.${core}_libretro.so.new" &&
-      droiddeck-root /usr/bin/mv -f "$cores_dir/.${core}_libretro.so.new" "$so" &&
-      droiddeck-root /usr/bin/install -m 644 "$work/${core}.sha256" "$stamp" || echo "== MISSING $core"
-  done
   ;;
 *)
   echo "usage: droiddeck-emulators install" >&2

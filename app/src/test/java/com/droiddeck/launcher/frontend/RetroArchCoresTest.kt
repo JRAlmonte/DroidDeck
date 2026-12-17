@@ -12,17 +12,6 @@ class RetroArchCoresTest {
         for (folder in listOf("dc", "psx")) assertNull(folder, RetroArchCores.forFolder(folder))
     }
 
-    @Test fun arcadeAndAtariFoldersPickTheirBuildbotCores() {
-        for ((folder, core) in listOf("arcade" to "fbneo", "neogeomvs" to "fbneo", "neogeo" to "fbneo", "atari2600" to "stella",
-                "atari5200" to "atari800", "atari7800" to "prosystem", "jaguar" to "virtualjaguar", "saturn" to "mednafen_saturn", "n64" to "mupen64plus_next",
-                "sega32x" to "picodrive", "sega32" to "picodrive", "atarilynx" to "handy", "lynx" to "handy", "msx" to "fmsx"))
-            assertEquals(folder, core, RetroArchCores.forFolder(folder)?.core)
-        assertEquals("mednafen_saturn", RetroArchCores.chosen("saturn", "retroarch:mednafen_saturn")?.core)
-        assertNull(RetroArchCores.chosen("saturn", "retroarch:yabasanshiro"))
-        assertEquals(listOf("mpr-17933.bin", "sega_101.bin"), RetroArchCores.firmware(RetroArchCores.forFolder("saturn")!!))
-        assertEquals(listOf("5200.rom"), RetroArchCores.firmware(RetroArchCores.forFolder("atari5200")!!))
-    }
-
     @Test fun aSystemFolderPicksItsCore() {
         assertEquals("snes9x", RetroArchCores.forFolder("snes")?.core)
         assertEquals("mgba", RetroArchCores.forFolder("GBA")?.core)
@@ -41,6 +30,11 @@ class RetroArchCoresTest {
         assertEquals("mednafen_psx", RetroArchCores.chosen("PSX", "retroarch:mednafen_psx")?.core)
         assertNull(RetroArchCores.chosen("gba", "retroarch:sameboy"))
         assertNull(RetroArchCores.chosen("gb", "duckstation"))
+    }
+
+    @Test fun aCoreNoLongerOfferedIsNotChosen() {
+        assertNull(RetroArchCores.chosen("n64", "retroarch:mupen64plus_next"))
+        assertNull(RetroArchCores.chosen("nds", "retroarch:melondsds"))
     }
 
     @Test fun aSystemNamesTheBiosItsGamesNeed() {

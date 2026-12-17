@@ -1264,28 +1264,11 @@ def retroarch():
         print(f"droiddeck-pad-defaults: RetroArch: controller driver, packaged paths and BIOS folder ({cfg})")
 
 
-
-# Ubuntu's RetroArch is built for OpenGL ES; the buildbot's Mupen64Plus-Next asks for desktop GL and fails to load, so
-# it runs on its Vulkan renderer (paraLLEl RDP and RSP) instead.
-N64_PARALLEL = {"mupen64plus-rdp-plugin": "parallel", "mupen64plus-rsp-plugin": "parallel"}
-# The N64 preset presses the keys Rosalie's Mupen GUI reads, and RetroArch reads two of them as other actions: F4, the
-# preset's fast forward, loads a state there. This core takes the preset's keys, and RetroArch's own uses of them go.
-RETROARCH_N64_KEYS = {
-    "input_save_state": "f5", "input_load_state": "f7", "input_toggle_fast_forward": "f4", "input_screenshot": "f3",
-    "input_desktop_menu_toggle": "nul", "input_state_slot_increase": "nul", "input_fps_toggle": "nul",
-}
-
-
-# The PS1 and DS presets press DuckStation's and melonDS's keys, where F1 loads a state; in RetroArch it opens the menu,
-# which moves to F4. Their fast-forward buttons hold their key down.
+# The PS1 preset presses DuckStation's keys, where F1 loads a state; in RetroArch it opens the menu, which moves to F4.
+# Its fast-forward button holds its key down.
 RETROARCH_PS1_KEYS = {
     "input_save_state": "f2", "input_load_state": "f1", "input_hold_fast_forward": "tab", "input_screenshot": "f10",
     "input_menu_toggle": "f4",
-}
-# melonDS saves on Shift+F1, which RetroArch cannot tell from F1, so the DS preset's buttons also press Insert and End.
-RETROARCH_DS_KEYS = {
-    "input_save_state": "insert", "input_load_state": "end", "input_hold_fast_forward": "space",
-    "input_toggle_fast_forward": "nul", "input_menu_toggle": "f4",
 }
 
 
@@ -1309,46 +1292,6 @@ def retroarch_core_keys(core, keys):
 
 def retroarch_keys():
     retroarch_core_keys("Beetle PSX", RETROARCH_PS1_KEYS)
-    retroarch_core_keys("melonDS DS", RETROARCH_DS_KEYS)
-
-
-def retroarch_n64():
-    d = os.path.join(CONFIG, "retroarch/config/Mupen64Plus-Next")
-    cfg = os.path.join(d, "Mupen64Plus-Next.cfg")
-    if not seed(cfg, 'video_driver = "vulkan"\n', "RetroArch N64", "Vulkan, which the core needs here") and cfg_get(cfg, "video_driver") is None:
-        cfg_set(cfg, "video_driver", "vulkan")
-        print(f"droiddeck-pad-defaults: RetroArch N64: Vulkan, which the core needs here ({cfg})")
-    retroarch_core_keys("Mupen64Plus-Next", RETROARCH_N64_KEYS)
-    opt = os.path.join(d, "Mupen64Plus-Next.opt")
-    marker = os.path.join(d, ".droiddeck-parallel")
-    if os.path.exists(marker) or open_now("retroarch"):
-        return
-    text = "".join(f'{k} = "{v}"\n' for k, v in N64_PARALLEL.items())
-    if not seed(opt, text, "RetroArch N64", "paraLLEl renderer"):
-        lines = read_lines(opt)
-        seen = set()
-        for i, line in enumerate(lines):
-            key = cfg_value(line)[0]
-            if key in N64_PARALLEL:
-                seen.add(key)
-                lines[i] = f'{key} = "{N64_PARALLEL[key]}"'
-        lines += [f'{k} = "{v}"' for k, v in N64_PARALLEL.items() if k not in seen]
-        write_lines(opt, lines)
-        print(f"droiddeck-pad-defaults: RetroArch N64: paraLLEl renderer ({opt})")
-    mark(marker)
-
-# fMSX starts as an MSX2+ by default and shows nothing without an MSX2+ BIOS; an MSX2 plays MSX and MSX2 games from the
-# MSX2.ROM and MSX2EXT.ROM most BIOS sets hold. A model the user picked other than the default stays.
-def retroarch_msx():
-    d = os.path.join(CONFIG, "retroarch/config/fMSX")
-    opt = os.path.join(d, "fMSX.opt")
-    marker = os.path.join(d, ".droiddeck-msx2")
-    if os.path.exists(marker) or open_now("retroarch"):
-        return
-    if not seed(opt, 'fmsx_mode = "MSX2"\n', "RetroArch MSX", "MSX2 model") and cfg_get(opt, "fmsx_mode") in (None, "MSX2+"):
-        cfg_set(opt, "fmsx_mode", "MSX2")
-        print(f"droiddeck-pad-defaults: RetroArch MSX: MSX2 model ({opt})")
-    mark(marker)
 
 
 SWITCH_PAD = "engine:sdl,port:0,guid:030000005e0400008e02000010010000,"
@@ -2701,51 +2644,7 @@ RETROARCH_BIOS = {
     ("segacd", "megacd"): ("bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"),
     ("pcenginecd", "pcecd", "tgcd"): ("syscard3.pce",),
     ("ps1", "psx"): ("scph5501.bin", "scph5500.bin", "scph5502.bin"),
-    ("atari5200",): ("5200.rom",),
-    ("arcade", "fbneo", "neogeomvs", "neogeoaes", "neogeo"): ("neogeo.zip",),
-    ("atarilynx", "lynx"): ("lynxboot.img",),
-    ("msx", "msx1", "msx2"): ("MSX2.ROM", "MSX2EXT.ROM", "MSX.ROM", "MSX2P.ROM", "MSX2PEXT.ROM", "DISK.ROM", "FMPAC.ROM",
-                              "KANJI.ROM", "MSXDOS2.ROM", "PAINTER.ROM"),
 }
-# Saturn BIOS dumps go by many names, so they are told apart by MD5:
-# mpr-17933 is the US/EU BIOS and sega_101 the Japanese v1.01, the two Beetle Saturn reads.
-SATURN_US = "3240872c70984b6cbfda1586cab68dbe"
-RETROARCH_BIOS_SUMS = {
-    ("saturn",): (("mpr-17933.bin", (SATURN_US,)), ("sega_101.bin", ("85ec9ca47d8f6807718151cbcca8b964",))),
-}
-
-
-def md5_of(path):
-    h = hashlib.md5()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 16), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
-sums_seen = {}
-
-
-# The desktop's repeating run reads a file again only when it changed.
-def sum_of(path):
-    st = os.stat(path)
-    stamp = (st.st_size, st.st_mtime_ns)
-    if sums_seen.get(path, (None, None))[0] != stamp:
-        sums_seen[path] = (stamp, md5_of(path))
-    return sums_seen[path][1]
-
-
-def held_by_sum(held):
-    sums = {}
-    for d in held:
-        for name in sorted(os.listdir(d)):
-            p = os.path.join(d, name)
-            try:
-                if os.path.isfile(p) and os.path.getsize(p) <= 4 << 20:
-                    sums.setdefault(sum_of(p), p)
-            except OSError as e:
-                print(f"droiddeck-pad-defaults: RetroArch: {p} not read: {e}")
-    return sums
 
 
 def retroarch_bios():
@@ -2755,13 +2654,6 @@ def retroarch_bios():
     for folders, names in RETROARCH_BIOS.items():
         held = held_folders(folders)
         done = put_files(((n, held_file(held, n), os.path.join(system, n)) for n in names), "RetroArch")
-        if done:
-            print(f"droiddeck-pad-defaults: RetroArch: {', '.join(done)} from the BIOS folder ({system})")
-    for folders, wanted in RETROARCH_BIOS_SUMS.items():
-        held = held_folders(folders)
-        sums = held_by_sum(held) if held else {}
-        done = put_files(((target, next((sums[s] for s in accepted if s in sums), None) or held_file(held, target),
-                           os.path.join(system, target)) for target, accepted in wanted), "RetroArch")
         if done:
             print(f"droiddeck-pad-defaults: RetroArch: {', '.join(done)} from the BIOS folder ({system})")
 
@@ -3198,8 +3090,6 @@ def setting_rows(name):
              lambda v, _: doubled[v], "1", ("simple64",)),
             ("mednafen_psx", [retroarch_opt("Beetle PSX")], cfg_key("beetle_psx_internal_resolution"),
              lambda v, _: "1x(native)" if v == "1" else doubled[v] + "x", "1x(native)", ("retroarch",)),
-            ("mupen64plus_next", [retroarch_opt("Mupen64Plus-Next")], cfg_key("mupen64plus-parallel-rdp-upscaling"),
-             lambda v, _: doubled[v] + "x", "1x", ("retroarch",)),
         ]
     if name == "show-fps":
         return [
@@ -3368,8 +3258,8 @@ def leftover_emulators(started=None, wait=5.0):
 def run_all():
     global reported, reported_now
     reported_now = set()
-    run_steps(app_user_display, leftover_emulators, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_n64, retroarch_msx,
-              retroarch_keys, ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen,
+    run_steps(app_user_display, leftover_emulators, rpcs3, duckstation, pcsx2, armsx2, dolphin, cemu, melonds, ppsspp, retroarch, retroarch_keys,
+              ryujinx, rmg, tuning, hotkeys, switch_emulators, azahar_pad, emulator_files, game_controls, game_screen,
               game_settings)
     reported = reported_now
 

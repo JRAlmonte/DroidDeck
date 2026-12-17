@@ -69,8 +69,8 @@ class RomSettingsRowsTest {
     }
 
     @Test fun aCoreThatStepsByDoublingIsOfferedOnlyItsSteps() {
-        gamePage(emulator("retroarch", "/usr/bin/retroarch"), "/root/ROMs/n64/Mario.z64")
-        compose.onNodeWithTag("setting-rom-resolution-rom:n64/Mario.z64").performScrollTo().performClick()
+        gamePage(emulator("retroarch", "/usr/bin/retroarch"), "/root/ROMs/psx/Doom.chd")
+        compose.onNodeWithTag("setting-rom-resolution-rom:psx/Doom.chd").performScrollTo().performClick()
         compose.onNodeWithText(context.getString(R.string.rom_screen_times, 4), substring = false).assertExists()
         compose.onAllNodesWithText(context.getString(R.string.rom_screen_times, 3), substring = false).assertCountEquals(0)
     }

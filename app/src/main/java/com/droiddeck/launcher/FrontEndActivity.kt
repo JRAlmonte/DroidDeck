@@ -3005,7 +3005,6 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         val first = DesktopCatalog.interrupted(this).firstOrNull()
         if (first == null) {
             Thread({ DesktopCatalog.pruneDownloads(this) }, "prune-pkg").start()
-            completeEmulators()
             return
         }
         pkgId = first.id; pkgStage = getString(R.string.deskpkg_installing, first.name); pkgPercent = -1
@@ -3020,35 +3019,6 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                 refresh()
             }
         }, "resume-pkg").start()
-    }
-
-    // A core that keeps failing to download is not fetched, with its failure message, at every start of the app.
-    private fun completeEmulators() {
-        if (emulatorsChecked || busy || LinuxRuntimeInstaller.isBusy() || pkgStage != null || SessionState.running || OfflineMode.enabled(this)) return
-        emulatorsChecked = true
-        val repairs = getSharedPreferences(EMULATOR_REPAIRS, MODE_PRIVATE)
-        if (System.currentTimeMillis() - repairs.getLong(REPAIR_FAILED_AT, 0L) in 0 until REPAIR_RETRY_MS) return
-        Thread({
-            if (DesktopCatalog.emulatorsIncomplete(this)) ui.post { repairEmulators(repairs) }
-        }, "check-emulators").start()
-    }
-
-    private fun repairEmulators(repairs: android.content.SharedPreferences) {
-        if (busy || LinuxRuntimeInstaller.isBusy() || pkgStage != null || SessionState.running) { emulatorsChecked = false; return }
-        pkgId = DesktopCatalog.EMULATORS_ID; pkgStage = getString(R.string.store_starting); pkgPercent = -1
-        Thread({
-            val problem = runCatching {
-                DesktopCatalog.completeEmulators(this) { stage, percent -> ui.post { pkgStage = stage; pkgPercent = percent } }
-            }.getOrElse { it.message ?: it.toString() }
-            if (problem != null || DesktopCatalog.emulatorsIncomplete(this)) repairs.edit().putLong(REPAIR_FAILED_AT, System.currentTimeMillis()).apply()
-            else repairs.edit().remove(REPAIR_FAILED_AT).apply()
-            ui.post {
-                pkgStage = null; pkgId = null
-                if (problem != null) android.widget.Toast.makeText(this, getString(R.string.main_pkg_problem, "RetroArch", problem), android.widget.Toast.LENGTH_LONG).show()
-                refreshPackages()
-                rescanEmulators()
-            }
-        }, "complete-emulators").start()
     }
 
     private fun installPackage(id: String) {
@@ -4129,12 +4099,8 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         /** Frozen sessions whose picture is kept decoded (about 2 MiB each); older ones show the snowflake. */
         private const val MAX_FROZEN_PICTURES = 8
 
-        private const val EMULATOR_REPAIRS = "emulator-repairs"
-        private const val REPAIR_FAILED_AT = "failedAt"
-        private const val REPAIR_RETRY_MS = 24L * 3600 * 1000
 
         private val PROCESS = java.util.UUID.randomUUID().toString()
-        private var emulatorsChecked = false
         private const val STATE_PROCESS = "process"
         private const val REQUEST_NOTIFICATIONS = 7103
         private const val EXTRA_RESTARTED = "com.droiddeck.launcher.extra.RESTARTED"

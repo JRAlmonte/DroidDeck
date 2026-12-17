@@ -234,37 +234,12 @@ class RetroArchDefaults(unittest.TestCase):
         self.assertEqual("/mnt/cache", self.run_script()["cache_directory"])
 
 
-class RetroArchN64(unittest.TestCase):
+class RetroArchCoreKeys(unittest.TestCase):
     setUp = RetroArchDefaults.setUp
     run_script = RetroArchDefaults.run_script
 
-    def n64(self, name):
-        return self.config_home / "retroarch/config/Mupen64Plus-Next" / name
-
-    def test_mupen64plus_next_runs_on_vulkan_and_parallel(self):
-        self.run_script()
-        self.assertEqual('video_driver = "vulkan"', self.n64("Mupen64Plus-Next.cfg").read_text().splitlines()[0])
-        opt = self.n64("Mupen64Plus-Next.opt").read_text()
-        self.assertIn('mupen64plus-rdp-plugin = "parallel"', opt)
-        self.assertIn('mupen64plus-rsp-plugin = "parallel"', opt)
-
-    def test_the_core_takes_the_keys_the_n64_preset_presses_once(self):
-        cfg = self.n64("Mupen64Plus-Next.cfg")
-        cfg.parent.mkdir(parents=True)
-        cfg.write_text('video_driver = "vulkan"\ninput_screenshot = "f11"\n')
-        self.run_script()
-        lines = cfg.read_text().splitlines()
-        self.assertIn('input_screenshot = "f11"', lines)
-        self.assertNotIn('input_screenshot = "f3"', lines)
-        for line in ('input_save_state = "f5"', 'input_load_state = "f7"', 'input_toggle_fast_forward = "f4"', 'input_fps_toggle = "nul"'):
-            self.assertIn(line, lines)
-        cfg.write_text('video_driver = "vulkan"\n')
-        self.run_script()
-        self.assertEqual('video_driver = "vulkan"\n', cfg.read_text())
-
-    def test_the_ps1_and_ds_cores_take_the_keys_their_presets_press_once(self):
+    def test_the_ps1_core_takes_the_keys_its_preset_presses_once(self):
         ps1 = self.config_home / "retroarch/config/Beetle PSX/Beetle PSX.cfg"
-        ds = self.config_home / "retroarch/config/melonDS DS/melonDS DS.cfg"
         ps1.parent.mkdir(parents=True)
         ps1.write_text('input_screenshot = "f11"\n')
         self.run_script()
@@ -273,44 +248,9 @@ class RetroArchN64(unittest.TestCase):
         self.assertNotIn('input_screenshot = "f10"', lines)
         for line in ('input_load_state = "f1"', 'input_menu_toggle = "f4"', 'input_hold_fast_forward = "tab"'):
             self.assertIn(line, lines)
-        for line in ('input_save_state = "insert"', 'input_load_state = "end"', 'input_menu_toggle = "f4"',
-                     'input_hold_fast_forward = "space"', 'input_toggle_fast_forward = "nul"'):
-            self.assertIn(line, ds.read_text().splitlines())
-        ds.write_text("")
+        ps1.write_text("")
         self.run_script()
-        self.assertEqual("", ds.read_text())
-
-    def test_an_existing_option_file_switches_once_and_then_keeps_the_users_choice(self):
-        opt = self.n64("Mupen64Plus-Next.opt")
-        opt.parent.mkdir(parents=True)
-        opt.write_text('mupen64plus-cpucore = "dynamic_recompiler"\nmupen64plus-rdp-plugin = "gliden64"\nmupen64plus-rsp-plugin = "hle"\n')
-        self.run_script()
-        text = opt.read_text()
-        self.assertIn('mupen64plus-cpucore = "dynamic_recompiler"', text)
-        self.assertIn('mupen64plus-rdp-plugin = "parallel"', text)
-        self.assertIn('mupen64plus-rsp-plugin = "parallel"', text)
-        opt.write_text('mupen64plus-rdp-plugin = "angrylion"\n')
-        self.run_script()
-        self.assertEqual('mupen64plus-rdp-plugin = "angrylion"\n', opt.read_text())
-
-    def test_fmsx_starts_as_an_msx2(self):
-        self.run_script()
-        opt = self.config_home / "retroarch/config/fMSX/fMSX.opt"
-        self.assertEqual('fmsx_mode = "MSX2"\n', opt.read_text())
-
-    def test_fmsx_leaves_its_default_once_and_keeps_a_model_the_user_picked(self):
-        opt = self.config_home / "retroarch/config/fMSX/fMSX.opt"
-        opt.parent.mkdir(parents=True)
-        opt.write_text('fmsx_mode = "MSX2+"\nfmsx_hires = "Off"\n')
-        self.run_script()
-        self.assertEqual(['fmsx_mode = "MSX2"', 'fmsx_hires = "Off"'], opt.read_text().splitlines())
-        opt.write_text('fmsx_mode = "MSX2+"\n')
-        self.run_script()
-        self.assertEqual('fmsx_mode = "MSX2+"\n', opt.read_text())
-        (opt.parent / ".droiddeck-msx2").unlink()
-        opt.write_text('fmsx_mode = "MSX1"\n')
-        self.run_script()
-        self.assertEqual('fmsx_mode = "MSX1"\n', opt.read_text())
+        self.assertEqual("", ps1.read_text())
 
 
 class RetroArchCache(unittest.TestCase):

@@ -55,8 +55,7 @@ system's `bios` or `firmware` folder (in any capitals):
   renamed into place once whole. Firmware installed from inside the emulator is never replaced. A Run launch unpacks
   it only when that emulator is the program being started.
 - `keys.txt` from `ROMs/wiiu/bios` into `~/.local/share/Cemu`.
-- The Sega CD, PC Engine CD, PS1, Saturn and Atari 5200 BIOS and the Neo Geo's `neogeo.zip` into RetroArch's system
-  folder (`RETROARCH_BIOS`; a Saturn BIOS is known by its MD5 under any name).
+- The Sega CD, PC Engine CD and PS1 BIOS into RetroArch's system folder (`RETROARCH_BIOS`).
 - xemu's flash ROM, MCPX boot ROM and hard disk are not copied: `xemu.toml` is pointed at them in `ROMs/xbox/bios`.
 - `PS3UPDAT.PUP` from `ROMs/ps3/bios` into DroidDeck's RPCS3 while it has no firmware, with RPCS3's own
   `--headless --installfw` (about 15 seconds). A Run launch does this only when RPCS3 is the program being started
@@ -71,9 +70,9 @@ the others. A name xemu's settings cannot hold on one line is passed over, and t
 
 An emulator's page lists what it needs (`EmulatorFiles`): in the emulator, found in the BIOS folder, or where to put it.
 DuckStation and ARMSX2 read their BIOS straight from `ROMs/psx/bios` and `ROMs/ps2/bios` and count any file of a BIOS's
-size; FBNeo looks for `neogeo.zip` beside the games. A missing file has **Find on phone**, which copies the picked file
+size. A missing file has **Find on phone**, which copies the picked file
 into that folder, renamed to the first name the emulator reads unless it already has one of them. A file too large for the need, of the wrong size for a BIOS
-known by its size, or of another kind (keys are text, firmware and `neogeo.zip` are zips, a PS3 update starts with
+known by its size, or of another kind (keys are text, firmware is a zip, a PS3 update starts with
 `SCEUF`, xemu's disk is a qcow2) is refused. One copy runs at a time, and a part file a cut-off copy left goes with the next. DroidDeck ships none of these files, and
 the page says so. A game's page shows only what its own system is missing.
 An RPCS3 from the Linux store installs its firmware from inside RPCS3.
@@ -103,7 +102,7 @@ all settings" clears with the game profiles.
 
 **Resolution** (1x to 4x the console's picture) is offered by each emulator that has a key for it, and is written only
 when that emulator is the one starting; a game's value goes before the tier tuning and the tuned value comes back after.
-simple64 and the RetroArch cores step 1x, 2x, 4x (a 3x becomes 2x). RetroArch offers it for PS1 and N64 only. A RetroArch
+simple64 and RetroArch's PS1 core step 1x, 2x, 4x (a 3x becomes 2x). RetroArch offers it for PS1 only. A RetroArch
 core's own `.opt` is written, because a game's `.opt` would replace every option of the core's; Ryujinx's
 `games/<id>/Config.json` files are written beside `Config.json`, because a game with one plays with it in its place. An
 Eden-family `custom/<title id>.ini` is written beside `qt-config.ini` where it carries `<key>\use_global=false`, because
@@ -130,7 +129,6 @@ only root. The launch step runs `xhost +local:` first.
 | yuzu, Suyu, Sudachi, Citron | `qt-config.ini` `[Renderer] resolution_setup` (2, 4, 5, 6: yuzu's `ResolutionSetup`) |
 | simple64 | `mupen64plus.cfg` `[Video-Parallel] Upscaling` |
 | RetroArch PS1 | `Beetle PSX.opt` `beetle_psx_internal_resolution` |
-| RetroArch N64 | `Mupen64Plus-Next.opt` `mupen64plus-parallel-rdp-upscaling` |
 
 RMG has no resolution row: GLideN64's `UseNativeResolutionFactor` 0 draws at the window's size, which steps 1x to 4x of
 320 lines never beat. A value written for a game before is still put back.
@@ -153,7 +151,7 @@ file sets, so they do not offer it. Of the yuzu forks only Eden has the overlay.
 
 **Widescreen** turns on the emulator's widescreen hack together with a 16:9 picture for it to draw into; Off turns the
 hack off and gives the console's own shape back. DuckStation has it as a third **Aspect ratio**, "16:9 widescreen hack".
-PPSSPP, xemu, melonDS, Azahar, Cemu, Beetle Saturn and simple64 (whose paraLLEl renderer only stretches) have no such key.
+PPSSPP, xemu, melonDS, Azahar, Cemu and simple64 (whose paraLLEl renderer only stretches) have no such key.
 
 | Emulator | Widescreen keys |
 |---|---|
@@ -179,8 +177,7 @@ A game of a one-screen system gets an output of its picture's shape, 1080 lines 
 a resolution was chosen: 16:9 for Switch, PS3, Wii, Wii U and PSP, 4:3 for the other home consoles, 3:2 for the GBA,
 10:9 for the Game Boy and Game Gear, 14:9 for the WonderSwan and 12:7 for the Virtual Boy (`GAME_ASPECTS`). A 4:3 game
 the emulator draws wide (DuckStation's 16:9 aspect ratios, or Widescreen on an emulator that has it) gets a 16:9 output
-(`RomPrefs.wide`). Arcade games
-keep the session's own shape. The emulator's window keeps that shape when the phone folds, and the picture position can place
+(`RomPrefs.wide`). The emulator's window keeps that shape when the phone folds, and the picture position can place
 it. The session follows the orientation setting like any other: sideways until one is chosen, and with Portrait or
 Follow rotation the picture is full width at the top of an upright phone, above the preset's upright controls.
 
@@ -218,12 +215,6 @@ wrote them, and only a preset or picture that still matches its fingerprint is r
 the user edited, and anything the app did not write, stays as it is. A saved library the app cannot read is not touched;
 once `InputLibraries` has replaced it (it keeps a recovery copy), the presets are offered again.
 
-The arcade, Neo Geo and Atari presets follow their cores' RetroPad mapping: FBNeo's classic panel (buttons 1 to 6 in
-two rows of three, coin on Select), the Neo Geo's A, B, C and D on the RetroPad's B, A, Y and X, Stella's single Fire
-with Select and Reset, atari800's two fire buttons with keypad `*` and `#`, ProSystem's two buttons with Reset and
-Pause, Virtual Jaguar's C, B and A with keypad 1, 2 and 0, Pause and Option, and Beetle Saturn's six Saturn buttons
-with L and R on the triggers. The 32X shares the Genesis preset: PicoDrive puts the six buttons where Genesis Plus GX does. The Lynx preset has Handy's A and B, Option 1 and 2 on the shoulders and Pause on Start; the MSX preset has fMSX's fire A and B, Space, and F1 and F2 on Start and Select. They press RetroArch's own state, fast-forward and screenshot keys.
-
 The extra buttons press keys, and `droiddeck-pad-defaults` (`hotkeys`) binds those keys in each emulator's settings
 file, once per file, only where the action has no key and the key has no other action:
 
@@ -233,9 +224,7 @@ file, once per file, only where the action has no key and the key has no other a
 | ARMSX2 | `PCSX2.ini` `[Hotkeys]` | F1 save, F3 load, Tab turbo, F8 screenshot |
 | melonDS | `melonDS.toml` `[Instance0.Keyboard]` | `HK_FastForward` Space |
 | simple64 (installed copies) | `mupen64plus.cfg` `[CoreEvents]` | F3 screenshot, F4 speed limiter, as Rosalie's Mupen GUI has them |
-| RetroArch, N64 core | `config/Mupen64Plus-Next/Mupen64Plus-Next.cfg` | F5 save, F7 load, F4 fast-forward, F3 screenshot; RetroArch's own uses of F3, F5 and F7 are cleared for this core |
 | RetroArch, PS1 core | `config/Beetle PSX/Beetle PSX.cfg` | F2 save, F1 load, Tab held for fast-forward, F10 screenshot; RetroArch's menu moves from F1 to F4 for this core |
-| RetroArch, DS core | `config/melonDS DS/melonDS DS.cfg` | Insert save, End load, Space held for fast-forward; RetroArch's menu moves from F1 to F4 for this core |
 | PPSSPP (Linux store) | `controls.ini` `[ControlMapping]` | F2 save, F4 load, Tab fast-forward, F8 screenshot |
 | Flycast | `mappings/SDL_Keyboard.cfg`; the Flatpak's `config/user-dirs.dirs` | F2 save, F4 load; `XDG_PICTURES_DIR` set to `data/flycast/screenshots`, because Flycast saves a screenshot where `xdg-user-dir PICTURES` points and the Flatpak's home goes with the sandbox; an `xdg-pictures` filesystem override for when a desktop session has made the host's `user-dirs.dirs`, which Flatpak binds over the app's, and the Flatpak's `host:ro` would leave that folder read-only (`persistent` does nothing for an app that sees home) |
 | Dolphin | `Hotkeys.ini` | Insert added to save state slot 1 |
@@ -245,11 +234,9 @@ file, once per file, only where the action has no key and the key has no other a
 `tools/tests/test_console_presets.py` checks that the keys a preset presses are the keys the script binds.
 
 A preset belongs to a system, and its keys to the emulator the system usually plays in. The N64 preset presses the
-keys Rosalie's Mupen GUI reads by default (F5, F7, F4, F3); RetroArch's N64 core is given the same keys, because F4 is
-RetroArch's load-state key. The PS1 preset presses DuckStation's keys, and RetroArch's second PS1 core is given them;
+keys Rosalie's Mupen GUI reads by default (F5, F7, F4, F3). The PS1 preset presses DuckStation's keys, and RetroArch's second PS1 core is given them;
 F1, DuckStation's load key, is RetroArch's menu key, so the menu moves to F4 for that core. melonDS's state keys are
-fixed at Shift+F1 and F1, and RetroArch cannot tell the two apart, so the DS preset's save button presses Shift, F1 and
-Insert and its load button F1 and End: melonDS acts on the first keys and RetroArch's second DS core on the last.
+fixed at Shift+F1 and F1.
 
 ## First settings for the chip
 

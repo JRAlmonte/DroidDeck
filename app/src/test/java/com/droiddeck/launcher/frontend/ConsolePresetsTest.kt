@@ -62,7 +62,7 @@ class ConsolePresetsTest {
         assertFalse(ConsolePresets.ready)
         ConsolePresets.ensure(app)
         assertTrue(ConsolePresets.ready)
-        assertEquals(29, InputLibraries.read(app).profiles.count { it.id.startsWith("console.") })
+        assertEquals(20, InputLibraries.read(app).profiles.count { it.id.startsWith("console.") })
 
         restart()
         tries = 0
@@ -106,7 +106,7 @@ class ConsolePresetsTest {
         ConsolePresets.ensure(app)
         val library = InputLibraries.read(app)
 
-        assertEquals(29, presets.size)
+        assertEquals(20, presets.size)
         assertEquals(listOf("game", "desktop") + presets.map { it.id }, library.profiles.map { it.id })
         assertEquals(before.layouts, library.layouts.take(before.layouts.size))
         assertEquals(before.bindings, library.bindings.take(before.bindings.size))
@@ -123,11 +123,6 @@ class ConsolePresetsTest {
         assertEquals("console.gameboy", library.activeId(false, library.governing(listOf("system:gbc"))))
         assertEquals("console.3ds", library.activeId(false, library.governing(listOf("system:3ds"))))
         assertEquals("console.nintendopad", library.activeId(false, library.governing(listOf("system:switch"))))
-        for ((folder, preset) in listOf("arcade" to "arcade", "neogeomvs" to "neogeo", "atari2600" to "atari2600",
-                "atari5200" to "atari5200", "atari7800" to "atari7800", "jaguar" to "jaguar", "saturn" to "saturn",
-                "sega32x" to "genesis", "lynx" to "lynx", "msx" to "msx")) {
-            assertEquals(folder, "console.$preset", library.activeId(false, library.governing(listOfNotNull(RomScope.system(folder)))))
-        }
         assertEquals(InputProfile.GAME, library.activeId(false))
         assertEquals(library, InputLibraries.decode(prefs.getString("library", null)!!))
     }
@@ -135,17 +130,15 @@ class ConsolePresetsTest {
     @Test fun everyConsoleButTheVirtualBoyHasAPreset() {
         val systems = shipped.games.keys
         for (system in listOf("nes", "snes", "gb", "gbc", "gba", "genesis", "segacd", "mastersystem", "gamegear", "sg1000", "pcengine",
-            "pcenginecd", "n64", "ps1", "ps2", "ps3", "psp", "dreamcast", "gc", "xbox", "switch", "wiiu", "ds", "3ds", "arcade",
-            "neogeomvs", "atari2600", "atari5200", "atari7800", "jaguar", "saturn", "wii", "wonderswan", "wonderswancolor",
-            "sega32x", "atarilynx", "msx")) {
+            "pcenginecd", "n64", "ps1", "ps2", "ps3", "psp", "dreamcast", "gc", "xbox", "switch", "wiiu", "ds", "3ds",
+            "wii", "wonderswan", "wonderswancolor")) {
             assertTrue(system, "system:$system" in systems)
             assertNotNull(system, Library.systemFor(system))
             assertEquals(system, Library.systemKey(system))
         }
         for (key in systems) assertTrue(key, RomScope.valid(key))
-        val ownShape = setOf("system:ds", "system:3ds", "system:arcade")
+        val ownShape = setOf("system:ds", "system:3ds")
         assertTrue(systems.filter { it !in ownShape }.all { SessionDisplay.gameSize(listOf(it)) != null })
-        assertNull(SessionDisplay.gameSize(listOf("system:arcade")))
         assertNotNull(SessionDisplay.gameSize(listOf("system:virtualboy")))
         assertFalse("system:virtualboy" in systems)
     }
@@ -372,21 +365,21 @@ class ConsolePresetsTest {
 
     @Test fun aPresetAndPictureLeftAsAnEarlierAppWroteThemTakeTheNewRevision() {
         ConsolePresets.ensure(app)
-        shippedEarlier("console.saturn", "cp_nes_a.png")
-        InputLibraries.update(app) { it.withScopeProfile("system:sg1000", "console.saturn") }
+        shippedEarlier("console.wonderswan", "cp_nes_a.png")
+        InputLibraries.update(app) { it.withScopeProfile("system:sg1000", "console.wonderswan") }
         val chosen = InputLibraries.read(app).games
 
         newRevision()
         ConsolePresets.ensure(app)
         val library = InputLibraries.read(app)
 
-        assertEquals(shipped.layout("console.saturn", InputRole.PRIMARY)!!.elements, library.layout("console.saturn", InputRole.PRIMARY)!!.elements)
-        assertEquals(shipped.preset("console.saturn.buttons"), library.preset("console.saturn.buttons"))
+        assertEquals(shipped.layout("console.wonderswan", InputRole.PRIMARY)!!.elements, library.layout("console.wonderswan", InputRole.PRIMARY)!!.elements)
+        assertEquals(shipped.preset("console.wonderswan.buttons"), library.preset("console.wonderswan.buttons"))
         assertEquals(chosen, library.games)
         val asShipped = app.assets.open("console-presets/keys/cp_nes_a.png").use { it.readBytes() }
         assertTrue(asShipped.contentEquals(File(pictures, "cp_nes_a.png").readBytes()))
 
-        InputLibraries.update(app) { it.withPreset(it.preset("console.saturn.buttons").copy(name = "Mine")) }
+        InputLibraries.update(app) { it.withPreset(it.preset("console.wonderswan.buttons").copy(name = "Mine")) }
         val edited = InputLibraries.read(app)
         newRevision()
         ConsolePresets.ensure(app)
@@ -416,9 +409,9 @@ class ConsolePresetsTest {
 
     @Test fun anEarlierPresetTheUserThenChangedStaysTheirs() {
         ConsolePresets.ensure(app)
-        shippedEarlier("console.saturn", "cp_nes_a.png")
+        shippedEarlier("console.wonderswan", "cp_nes_a.png")
         InputLibraries.update(app) { library ->
-            val layout = library.layout("console.saturn", InputRole.PRIMARY)!!
+            val layout = library.layout("console.wonderswan", InputRole.PRIMARY)!!
             library.withLayout(layout.copy(elements = layout.elements.drop(1)))
         }
         File(pictures, "cp_nes_a.png").writeText("mine")
@@ -450,7 +443,7 @@ class ConsolePresetsTest {
         assertEquals(5, library.layout("console.nes", InputRole.PRIMARY)!!.elements.size)
         assertEquals("console.nes", library.games.getValue("system:nes").profile)
         assertEquals("mine", File(pictures, "cp_nes_a.png").readText())
-        assertEquals(29, library.profiles.count { it.id.startsWith("console.") })
+        assertEquals(20, library.profiles.count { it.id.startsWith("console.") })
     }
 
     @Test fun aFullLibraryIsLeftAloneAndReadsAsBefore() {

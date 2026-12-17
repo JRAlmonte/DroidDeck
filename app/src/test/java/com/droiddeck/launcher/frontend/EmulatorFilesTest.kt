@@ -4,7 +4,6 @@ import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -71,18 +70,6 @@ class EmulatorFilesTest {
         assertEquals("megacd/bios", EmulatorFiles.status(rootfs, roms, e).single().folder)
     }
 
-    @Test fun aSaturnBiosUnderAnyNameIsFoundByItsChecksum() {
-        fun saturn(core: String) = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(
-            Library.SystemPlay("saturn", "Saturn", listOf(Library.Runner("retroarch:$core", "retroarch", setOf("cue"), core)), "retroarch:$core")))
-        File(roms, "saturn/bios").mkdirs()
-        File(roms, "saturn/bios/Sega Saturn BIOS (EUR).bin").writeBytes(ByteArray(512))
-        assertEquals(listOf(Triple("Saturn", false, false)), states(saturn("mednafen_saturn")))
-        assertEquals(listOf("mpr-17933.bin", "sega_101.bin"), EmulatorFiles.status(rootfs, roms, saturn("mednafen_saturn")).single().need.files)
-        val zeros = "bf619eac0cdf3f68d496ea9344137e8b"
-        assertTrue(RetroArchCores.heldAs(File(roms, "saturn/bios"), "mpr-17933.bin", mapOf("mpr-17933.bin" to setOf(zeros))))
-        assertFalse(RetroArchCores.heldAs(File(roms, "saturn/bios"), "sega_101.bin", mapOf("mpr-17933.bin" to setOf(zeros))))
-    }
-
     @Test fun duckStationAndArmsx2FindTheirBiosByItsSizeInTheBiosFolder() {
         val duck = Library.Emulator("duckstation", "DuckStation", "PS1", "", true, emptyList())
         val armsx2 = Library.Emulator("armsx2", "ARMSX2", "PS2", "", true, emptyList())
@@ -98,49 +85,18 @@ class EmulatorFilesTest {
         assertEquals(listOf(Triple("PS2", true, false)), states(armsx2))
     }
 
-    @Test fun fmsxNeedsEachOfItsTwoFilesAndAPickedOneTakesItsName() {
-        val msx = Library.SystemPlay("msx", "MSX", listOf(Library.Runner("retroarch:fmsx", "retroarch", setOf("rom"), "fmsx")), "retroarch:fmsx")
-        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(msx))
-        assertEquals(listOf(listOf("MSX2.ROM"), listOf("MSX2EXT.ROM")), EmulatorFiles.needs(e).map { it.files })
-        put(roms, "msx/bios/MSX2.ROM")
-        assertEquals(listOf(Triple("MSX", true, false), Triple("MSX", false, false)), states(e))
-        val ext = EmulatorFiles.status(rootfs, roms, e)[1]
-        val picked = File(Files.createTempDirectory("pick").toFile(), "8235-20ext.rom").apply { writeBytes(ByteArray(16 shl 10)) }
-        assertEquals("MSX2EXT.ROM", EmulatorFiles.place(roms, ext, picked).name)
-        assertEquals(listOf(true, true), EmulatorFiles.status(rootfs, roms, e).map { it.found })
-    }
-
-    @Test fun fbneoLooksForNeoGeoZipBesideTheGames() {
-        val neo = Library.SystemPlay("neogeomvs", "Neo Geo", listOf(Library.Runner("retroarch:fbneo", "retroarch", setOf("zip"), "fbneo")), "retroarch:fbneo")
-        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(neo))
-        File(roms, "neogeomvs").mkdirs()
-        val st = EmulatorFiles.status(rootfs, roms, e).single()
-        assertEquals(listOf("neogeomvs", "false"), listOf(st.folder, st.found.toString()))
-        put(roms, "neogeomvs/NeoGeo.zip")
-        assertTrue(EmulatorFiles.status(rootfs, roms, e).single().found)
-    }
-
-    @Test fun neoGeoZipCountsInWhicheverOfTheSystemsFoldersHoldsIt() {
-        val arcade = Library.SystemPlay("arcade", "Arcade", listOf(Library.Runner("retroarch:fbneo", "retroarch", setOf("zip"), "fbneo")), "retroarch:fbneo")
-        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(arcade))
-        File(roms, "arcade").mkdirs()
-        put(roms, "fbneo/neogeo.zip")
-        val st = EmulatorFiles.status(rootfs, roms, e).single()
-        assertEquals(listOf("fbneo", "true"), listOf(st.folder, st.found.toString()))
-    }
-
     @Test fun aFolderPickedForSeveralFilesGivesEachMissingOneItsOwnByName() {
         val play = Library.SystemPlay("segacd", "Sega CD", listOf(Library.Runner("retroarch:genesis_plus_gx", "retroarch", setOf("cue"), "genesis_plus_gx")), "retroarch:genesis_plus_gx")
-        val msx = Library.SystemPlay("msx", "MSX", listOf(Library.Runner("retroarch:fmsx", "retroarch", setOf("rom"), "fmsx")), "retroarch:fmsx")
-        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(play, msx))
+        val pce = Library.SystemPlay("pcenginecd", "PC Engine CD", listOf(Library.Runner("retroarch:mednafen_pce_fast", "retroarch", setOf("cue"), "mednafen_pce_fast")), "retroarch:mednafen_pce_fast")
+        val e = Library.Emulator("retroarch", "RetroArch", "many systems", "", true, emptyList(), plays = listOf(play, pce))
         val pack = Files.createTempDirectory("pack").toFile()
         File(pack, "Sega/bios_CD_U.bin").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(64)) }
-        File(pack, "MSX2.ROM").writeBytes(ByteArray(32))
+        File(pack, "syscard3.pce").writeBytes(ByteArray(32))
         File(pack, "unrelated.bin").writeBytes(ByteArray(32))
         assertEquals(2, EmulatorFiles.placeFrom(roms, EmulatorFiles.status(rootfs, roms, e), pack))
         assertTrue(File(roms, "segacd/bios/bios_CD_U.bin").isFile)
-        assertTrue(File(roms, "msx/bios/MSX2.ROM").isFile)
-        assertEquals(listOf(true, true, false), EmulatorFiles.status(rootfs, roms, e).map { it.found })
+        assertTrue(File(roms, "pcenginecd/bios/syscard3.pce").isFile)
+        assertEquals(listOf(true, true), EmulatorFiles.status(rootfs, roms, e).map { it.found })
     }
 
     @Test fun aPickedFileLandsWhereTheEmulatorLooksUnderTheNameItWants() {
@@ -186,13 +142,6 @@ class EmulatorFilesTest {
         assertTrue(File(roms, "segacd/bios").list().isNullOrEmpty())
         val copy = File(downloads, "BIOS_CD_E (1).bin").apply { writeBytes(ByteArray(64)) }
         assertEquals(File(roms, "segacd/bios/bios_CD_E.bin"), EmulatorFiles.place(roms, status(), copy))
-    }
-
-    @Test fun aDumpWhoseChecksumIsNotKnownIsGivenNoRegionsName() {
-        val downloads = Files.createTempDirectory("dl").toFile()
-        val dump = File(downloads, "Sega Saturn BIOS (USA).bin").apply { writeBytes(ByteArray(16)) }
-        assertNull(RetroArchCores.namedBySum(dump, listOf("mpr-17933.bin", "sega_101.bin")))
-        assertNull(RetroArchCores.namedBySum(File(downloads, "none.bin"), listOf("mpr-17933.bin")))
     }
 
     @Test fun aPickedFileOfAnotherKindIsRefusedForKeysFirmwareAndDisks() {

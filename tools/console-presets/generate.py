@@ -57,7 +57,7 @@ def art(name, fill, glyph, ink="#FFFFFF"):
 
 def text_art(text, colour):
     INKS.setdefault(colour, len(INKS))
-    plain = "".join(ch if ch.isalnum() else {"+": "plus", "−": "minus", "*": "star", "#": "hash"}.get(ch, "_") for ch in text.lower())
+    plain = "".join(ch if ch.isalnum() else {"+": "plus", "−": "minus"}.get(ch, "_") for ch in text.lower())
     name = "t%d_%s.png" % (INKS[colour], plain)
     assert ART.get(name, ("text", text, colour)) == ("text", text, colour), (name, text)
     ART[name] = ("text", text, colour)
@@ -155,17 +155,7 @@ DREAMCAST_FACE = {"e": ("b", "B", "#2B62C9", "#FFFFFF", None), "s": ("a", "A", "
                   "n": ("y", "Y", "#2E9F55", "#FFFFFF", None), "w": ("x", "X", "#E7B822", "#FFFFFF", None)}
 XBOX_FACE = {"e": ("b", "B", "#D8362F", "#FFFFFF", None), "s": ("a", "A", "#3FA535", "#FFFFFF", None),
              "n": ("y", "Y", "#E9B81F", "#FFFFFF", None), "w": ("x", "X", "#2D62C8", "#FFFFFF", None)}
-
-
-ATARI_RED = "#C8202A"
-ARCADE_PANEL = (("a", "1", -0.105, 0.085), ("b", "2", 0, 0.05), ("rb", "5", 0.105, 0.03),
-                ("x", "3", -0.12, -0.04), ("y", "4", -0.015, -0.075), ("lb", "6", 0.09, -0.095))
-ARCADE_FILL = {"1": "#D8303A", "2": "#E8B923", "5": "#2E9C4B", "3": "#2B55C4", "4": "#ECECEC", "6": BLACK}
-JAGUAR_FACE = (("x", "C"), ("a", "B"), ("b", "A"))
-SATURN_FACE = (("a", "A", -0.105, 0.085, 0.1), ("b", "B", 0, 0.05, 0.1), ("rb", "C", 0.105, 0.03, 0.1),
-               ("x", "X", -0.12, -0.035, 0.08), ("y", "Y", -0.025, -0.07, 0.08), ("lb", "Z", 0.075, -0.09, 0.08))
 WS_Y = (("rt", "Y1", 0, -1), ("rb", "Y2", 1, 0), ("lt", "Y3", 0, 1), ("lb", "Y4", -1, 0))
-NEOGEO_FACE = (("a", "A", "#D8303A"), ("b", "B", "#E8B923"), ("x", "C", "#2E9C4B"), ("y", "D", "#2B55C4"))
 
 
 def grey(control, label):
@@ -229,8 +219,7 @@ def upright():
     p.pill("rb", 0.865, 0.045, "R", 0.24, 0.083)
     start_select(p, 0.645, gap=0.095)
 
-    # PicoDrive (retro_pico_map) and Genesis Plus GX put the six buttons on the same RetroPad buttons.
-    p = preset("genesis", "Genesis", ["genesis", "segacd", "sega32x"], "#D8DADF")
+    p = preset("genesis", "Genesis", ["genesis", "segacd"], "#D8DADF")
     p.qam()
     p.dpad(0.16, 0.205, 0.08)
     for control, label, x, y, d in (("x", "A", -0.105, 0.085, 0.1), ("a", "B", 0, 0.05, 0.1), ("b", "C", 0.105, 0.03, 0.1),
@@ -328,72 +317,6 @@ def upright():
     # The New 3DS has the SNES's face colours.
     dual(preset("3ds", "3DS", ["3ds"], "#D12C3A"), "snes", SNES_FACE, "L", "ZL", "R", "ZR", "SELECT", "START")
 
-    # FBNeo's classic RetroPad (src/burner/libretro/retro_input.cpp, RETRO_DEVICE_ID_FIRE01..06): its first two columns
-    # are the face buttons, bottom then top, and the third is R under L. Select drops a coin.
-    p = preset("arcade", "Arcade", ["arcade"], "#3A6FD8")
-    p.qam()
-    p.dpad(0.16, 0.205, 0.08)
-    for control, label, x, y in ARCADE_PANEL:
-        whole(0.84 + x, 0.84)
-        p.add(control, 0.84 + x, 0.205 + y, 0.095, name=label, image=art(f"cp_arc_{label}.png", ARCADE_FILL[label], label))
-    start_select(p, 0.47, select="COIN")
-
-    # FBNeo puts the Neo Geo's A, B, C and D on the RetroPad's B, A, Y and X.
-    p = preset("neogeo", "Neo Geo", ["neogeomvs"], "#C9A23A")
-    p.qam()
-    p.dpad(INNER_LEFT, 0.26, 0.094)
-    for (control, label, fill), x, y in zip(NEOGEO_FACE, (-0.12, -0.04, 0.04, 0.12), (0.32, 0.27, 0.235, 0.215)):
-        whole(0.81 + x, 0.81)
-        p.add(control, 0.81 + x, y, 0.075, name=label, image=art(f"cp_neo_{label.lower()}.png", fill, label))
-    start_select(p, 0.46, select="COIN")
-
-    # Stella: Fire on the RetroPad's B, the console's Select and Reset switches on Select and Start.
-    p = preset("atari2600", "Atari 2600", ["atari2600"], "#A0522D")
-    p.qam()
-    p.dpad(INNER_LEFT, 0.26, 0.094)
-    p.add("a", INNER_RIGHT, 0.26, 0.16, name="Fire", image=art("cp_a26_fire.png", ATARI_RED, "FIRE"))
-    start_select(p, 0.46, start="RESET")
-
-    # atari800 in 5200 mode: the two fire buttons on B and A, keypad * and # on X and Y, Pause on Select.
-    p = preset("atari5200", "Atari 5200", ["atari5200"], "#4A4B55")
-    p.qam()
-    p.dpad(INNER_LEFT, 0.26, 0.094)
-    two(p, "a52", "b", "a", ATARI_RED, label_a="2", label_b="1")
-    p.pill("y", 0.44, 0.13, "*", 0.08, 0.05)
-    p.pill("x", 0.56, 0.13, "#", 0.08, 0.05)
-    start_select(p, 0.46, select="PAUSE")
-
-    # ProSystem: buttons 1 and 2 on B and A, the console's Reset on Y, Select on Select and Pause on Start.
-    p = preset("atari7800", "Atari 7800", ["atari7800"], "#7A7F8A")
-    p.qam()
-    p.dpad(INNER_LEFT, 0.26, 0.094)
-    two(p, "a78", "b", "a", ATARI_RED, label_a="2", label_b="1")
-    p.pill("x", 0.5, 0.13, "RESET", 0.11, 0.044)
-    start_select(p, 0.46, start="PAUSE")
-
-    # Virtual Jaguar: C, B and A on the RetroPad's Y, B and A, keypad 1, 2 and 0 on L1, R1 and X, Pause on Select and
-    # Option on Start.
-    p = preset("jaguar", "Jaguar", ["jaguar"], "#C0392B")
-    p.qam()
-    p.dpad(INNER_LEFT, 0.26, 0.094)
-    for (control, label), x, y in zip(JAGUAR_FACE, (0.69, 0.8, 0.91), (0.3, 0.27, 0.24)):
-        p.add(control, x, y, 0.1, name=label, image=art(f"cp_jag_{label.lower()}.png", BLACK, label))
-    whole(0.69, 0.91)
-    for control, label, x in (("lb", "1", 0.41), ("rb", "2", 0.5), ("y", "0", 0.59)):
-        p.pill(control, x, 0.13, label, 0.07, 0.05)
-    start_select(p, 0.46, select="PAUSE", start="OPTION")
-
-    # Beetle Saturn (input.c): A, B and X, Y on the RetroPad's face buttons, C on R1, Z on L1, L and R on the triggers.
-    p = preset("saturn", "Saturn", ["saturn"], "#5E6270")
-    p.qam()
-    p.dpad(0.16, 0.205, 0.08)
-    for control, label, x, y, d in SATURN_FACE:
-        whole(0.84 + x, 0.84)
-        p.add(control, 0.84 + x, 0.205 + y, d, name=label, image=art(f"cp_sat_{label.lower()}.png", "#3A3C44" if d > 0.09 else "#6A6E7A", label))
-    p.pill("lt", 0.09, 0.045, "L", 0.15)
-    p.pill("rt", 0.91, 0.045, "R", 0.15)
-    p.pill("start", 0.5, 0.47, "START", 0.11, 0.044)
-
     # Beetle WonderSwan (libretro.c): X1 to X4 on the d-pad, Y1 to Y4 (up, right, down, left) on R2, R1, L2 and L1.
     p = preset("wonderswan", "WonderSwan", ["wonderswan", "wonderswancolor"], "#5B7FC0")
     p.qam()
@@ -420,29 +343,12 @@ def upright():
     start_select(p, 0.3, select="−", start="+", gap=0.075, w=0.1)
     p.pill("rb", 0.5, 0.38, "HOME", 0.1, 0.044)
 
-    # Handy (libretro.cpp btn_map): A and B on the RetroPad's A and B, Option 1 and 2 on L1 and R1, Pause on Start.
-    p = preset("lynx", "Lynx", ["atarilynx"], "#3B3D44")
-    p.qam()
-    p.dpad(INNER_LEFT, 0.26, 0.094)
-    two(p, "lynx", "b", "a", "#5A5D66", diagonal=True)
-    p.pill("lb", 0.09, 0.045, "OPT 1", 0.15)
-    p.pill("rb", 0.91, 0.045, "OPT 2", 0.15)
-    start_select(p, 0.46, select=None, start="PAUSE")
-
-    # fMSX (libretro.c, joystick mode): fire A and B on the RetroPad's A and B, Space on Y, F1 on Start and F2 on Select.
-    p = preset("msx", "MSX", ["msx"], "#3E4A5C")
-    p.qam()
-    p.dpad(INNER_LEFT, 0.26, 0.094)
-    two(p, "msx", "b", "a", "#2B2D33")
-    p.pill("x", 0.5, 0.13, "SPACE", 0.13, 0.044)
-    start_select(p, 0.46, select="F2", start="F1")
-
 
 # evdev key codes of each emulator's save state, load state, fast forward and screenshot keys. droiddeck-pad-defaults
 # binds the ones an emulator does not have by itself (its hotkeys step); tools/tests/test_console_presets.py compares
 # the two. Every fast-forward button stays lit while on. "latch" marks a key the emulator wants held: the button holds it
 # until tapped again. Other emulators switch fast forward at each press, so their button sends a whole press each tap.
-KEY = {"insert": 110, "end": 107, "tab": 15, "space": 57, "shift": 42, "ctrl": 29, "p": 25, "f1": 59, "f2": 60, "f3": 61, "f4": 62, "f5": 63, "f7": 65,
+KEY = {"insert": 110, "tab": 15, "space": 57, "shift": 42, "ctrl": 29, "p": 25, "f1": 59, "f2": 60, "f3": 61, "f4": 62, "f5": 63, "f7": 65,
        "f8": 66, "f9": 67, "f10": 68, "f12": 88}
 
 
@@ -452,16 +358,14 @@ def keys(*names):
 
 RETROARCH = {"save": keys("f2"), "load": keys("f4"), "ff": keys("space"), "shot": keys("f8")}
 HOTKEYS = {
-    **{k: RETROARCH for k in ("nes", "gameboy", "gba", "snes", "genesis", "mastersystem", "pcengine", "arcade", "neogeo",
-                              "atari2600", "atari5200", "atari7800", "jaguar", "saturn", "wonderswan", "lynx", "msx")},
+    **{k: RETROARCH for k in ("nes", "gameboy", "gba", "snes", "genesis", "mastersystem", "pcengine", "wonderswan")},
     "playstation": {"save": keys("f2"), "load": keys("f1"), "ff": keys("tab"), "shot": keys("f10"), "latch": True},
     "playstation2": {"save": keys("f1"), "load": keys("f3"), "ff": keys("tab"), "shot": keys("f8")},
     "psp": {"save": keys("f2"), "load": keys("f4"), "ff": keys("tab"), "shot": keys("f8"), "latch": True},
     **{k: {"save": keys("insert"), "load": keys("f1"), "ff": keys("tab"), "shot": keys("f9"), "latch": True} for k in ("gamecube", "wii")},
     "dreamcast": {"save": keys("f2"), "load": keys("f4"), "ff": keys("space"), "shot": keys("f12")},
-    # melonDS has no screenshot key. Its state keys cannot be changed, and RetroArch's DS core cannot tell Shift+F1 from
-    # F1, so each button ends on a key of its own for that core.
-    "ds": {"save": keys("shift", "f1", "insert"), "load": keys("f1", "end"), "ff": keys("space"), "latch": True},
+    # melonDS has no screenshot key, and its state keys cannot be changed.
+    "ds": {"save": keys("shift", "f1"), "load": keys("f1"), "ff": keys("space"), "latch": True},
     "n64": {"save": keys("f5"), "load": keys("f7"), "ff": keys("f4"), "shot": keys("f3")},
     # xemu has no fast forward.
     "xbox": {"save": keys("shift", "f5"), "load": keys("f5"), "shot": keys("f12")},
@@ -635,36 +539,10 @@ def sideways_all():
         "legacy:lb": ("E", 0.418, 0.675, 0.065, 0.065), "legacy:rb": ("E", 0.418, 0.835, 0.065, 0.065),
         **without(LOW_ROW, "x.ff"),
     })
-    sideways("arcade", {
-        **QAM, **SIDE_DPAD, **START_SELECT, **ROW,
-        "legacy:a": ("E", 0.394, 0.64, 0.11, 0.11), "legacy:b": ("E", 0.282, 0.62, 0.11, 0.11), "legacy:rb": ("E", 0.17, 0.6, 0.11, 0.11),
-        "legacy:x": ("E", 0.4, 0.475, 0.1, 0.1), "legacy:y": ("E", 0.29, 0.455, 0.1, 0.1), "legacy:lb": ("E", 0.18, 0.435, 0.1, 0.1),
-    })
-    sideways("neogeo", {
-        **QAM, **SIDE_DPAD, **START_SELECT, **ROW,
-        **{f"legacy:{c}": ("E", v, cy, 0.09, 0.09) for (c, _, _), v, cy in zip(NEOGEO_FACE, (0.4, 0.32, 0.24, 0.16), (0.62, 0.57, 0.535, 0.515))},
-    })
-    sideways("atari2600", {**QAM, **SIDE_DPAD, "legacy:a": ("E", 0.28, 0.55, 0.18, 0.18), **START_SELECT, **ROW})
-    sideways("atari5200", {**QAM, **SIDE_DPAD, **side_two(), **START_SELECT, **ROW,
-                           "legacy:y": ("E", 0.365, 0.76, 0.12, 0.075), "legacy:x": ("E", 0.195, 0.76, 0.12, 0.075)})
-    sideways("atari7800", {**QAM, **SIDE_DPAD, **side_two(), **START_SELECT, **ROW, "legacy:x": side_pill("R", 0, 0.34)})
-    sideways("jaguar", {
-        **QAM, **SIDE_DPAD, **START_SELECT, **ROW,
-        **{f"legacy:{c}": ("E", v, cy, 0.1, 0.1) for (c, _), v, cy in zip(JAGUAR_FACE, (0.39, 0.28, 0.17), (0.6, 0.56, 0.52))},
-        **{f"legacy:{c}": ("E", v, 0.76, 0.09, 0.075) for c, v in (("lb", 0.38), ("rb", 0.28), ("y", 0.18))},
-    })
-    sideways("saturn", {
-        **QAM, **SIDE_DPAD, **shoulders("lt", "rt"), "legacy:start": side_pill("R", 0, 0.235), **ROW,
-        "legacy:a": ("E", 0.394, 0.64, 0.11, 0.11), "legacy:b": ("E", 0.282, 0.62, 0.11, 0.11), "legacy:lb": ("E", 0.17, 0.6, 0.11, 0.11),
-        "legacy:x": ("E", 0.4, 0.475, 0.1, 0.1), "legacy:y": ("E", 0.29, 0.455, 0.1, 0.1), "legacy:rb": ("E", 0.18, 0.435, 0.1, 0.1),
-    })
     sideways("wonderswan", {
         **QAM, **SIDE_DPAD, **side_two(0.045), "legacy:start": side_pill("R", 0, 0.235), **ROW,
         **{f"legacy:{c}": ("L", dx * 0.065, 0.2 + dy * 0.065, 0.065, 0.065) for c, _, dx, dy in WS_Y},
     })
-    sideways("lynx", {**QAM, **SIDE_DPAD, **side_two(0.045), **shoulders("lb", "rb"), "legacy:start": side_pill("R", 0, 0.235),
-                      **ROW})
-    sideways("msx", {**QAM, **SIDE_DPAD, **side_two(), **START_SELECT, **ROW, "legacy:x": side_pill("R", 0, 0.34)})
     bar = 0.4537
     for key, elements in SIDEWAYS.items():
         left = min(e["x"] for e in elements) * SIDEWAYS_ASPECT
