@@ -204,14 +204,14 @@ object InputScopes {
     private var keys: Set<String> = emptySet()
 
     @Synchronized
-    fun sessionKey(context: Context, chain: List<String>): String? {
+    fun sessionKey(context: Context, chain: List<String>, saved: String? = null): String? {
         if (chain.isEmpty()) return null
         val prefs = context.getSharedPreferences("input-profiles", Context.MODE_PRIVATE)
         if (stored == null || prefs.getString("library", null) !== stored) {
             stored = prefs.getString("library", null)
             keys = InputLibraries.read(context).games.keys
         }
-        return chain.map(::inputScopeKey).firstOrNull { it in keys }
+        return chain.map(::inputScopeKey).firstOrNull { it in keys } ?: saved?.takeIf { it in keys }
     }
 }
 

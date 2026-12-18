@@ -5300,7 +5300,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         else gestureGame
 
     private fun inputGameKey(): String? = romScope().let { rom ->
-        if (rom.isEmpty()) bottomGameKey()?.let(::boundedInputGameKey) else com.droiddeck.launcher.frontend.InputScopes.sessionKey(this, rom)
+        val program = bottomGameKey()?.let(::boundedInputGameKey)
+        if (rom.isEmpty()) program else com.droiddeck.launcher.frontend.InputScopes.sessionKey(this, rom, saved = program)
     }
 
     /**

@@ -212,4 +212,15 @@ class InputScopesTest {
         assertNull(InputScopes.sessionKey(context, chain))
         assertNull(InputScopes.sessionKey(context, emptyList()))
     }
+
+    @Test fun aRomWithoutControlsOfItsOwnKeepsControlsSavedForItsEmulator() {
+        val chain = listOf(doom, psx)
+        val emulator = "program:/usr/bin/duckstation"
+        assertNull(InputScopes.sessionKey(context, chain, saved = emulator))
+        InputLibraries.update(context) { it.withGameDeadZone(emulator, "DuckStation", 20) }
+        assertEquals(emulator, InputScopes.sessionKey(context, chain, saved = emulator))
+        InputLibraries.update(context) { it.withScopeProfile(psx, "desktop") }
+        assertEquals(psx, InputScopes.sessionKey(context, chain, saved = emulator))
+        assertNull(InputScopes.sessionKey(context, emptyList(), saved = emulator))
+    }
 }
