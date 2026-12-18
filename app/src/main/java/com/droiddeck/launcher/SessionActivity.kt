@@ -7610,7 +7610,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         val screenOff = screenIsOff()
         if (!screenOff) {
             gestureSettingsOpen = false
-            inputSettingsOpen = false
+            if (romEdit != null) closeInputEditor() else inputSettingsOpen = false
         }
         releasePads()
         heldKeys.clear()
