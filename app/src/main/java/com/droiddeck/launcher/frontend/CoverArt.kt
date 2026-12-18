@@ -16,6 +16,8 @@ object CoverArt {
     private const val TAG = "CoverArt"
     private const val MISS_RETRY_MS = 3L * 24 * 3600 * 1000
     private const val INDEX_TTL_MS = 14L * 24 * 3600 * 1000
+    // GitHub's API allows an unsigned client 60 requests an hour, shared with app update checks.
+    private const val INDEX_RETRY_MS = 3600L * 1000
     private const val BATCH = 40
     // Each try costs up to eight requests; the rest wait for the next library refresh.
     private const val MAX_PER_PASS = 400
@@ -158,6 +160,7 @@ object CoverArt {
     }
 
     private val nameLists = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<String>>>()
+    private val indexFailed = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     private fun names(context: Context, collection: String): List<String> {
         val cache = File(root(context), "index-$collection.txt")
@@ -165,17 +168,20 @@ object CoverArt {
             nameLists[collection]?.takeIf { it.first == cache.lastModified() }?.let { return it.second }
             return cache.readLines().also { nameLists[collection] = cache.lastModified() to it }
         }
+        indexFailed[collection]?.let { if (System.currentTimeMillis() - it < INDEX_RETRY_MS) return cachedOr(cache) }
+        fun failed(): List<String> { indexFailed[collection] = System.currentTimeMillis(); return cachedOr(cache) }
         val list = try {
-            val top = JSONArray(get("https://api.github.com/repos/libretro-thumbnails/$collection/contents/") ?: return cachedOr(cache))
+            val top = JSONArray(get("https://api.github.com/repos/libretro-thumbnails/$collection/contents/") ?: return failed())
             val sha = (0 until top.length()).map { top.getJSONObject(it) }.firstOrNull { it.optString("name") == "Named_Boxarts" }
-                ?.optString("sha") ?: return cachedOr(cache)
-            val tree = JSONObject(get("https://api.github.com/repos/libretro-thumbnails/$collection/git/trees/$sha") ?: return cachedOr(cache))
+                ?.optString("sha") ?: return failed()
+            val tree = JSONObject(get("https://api.github.com/repos/libretro-thumbnails/$collection/git/trees/$sha") ?: return failed())
                 .getJSONArray("tree")
             (0 until tree.length()).map { tree.getJSONObject(it).optString("path") }
                 .filter { it.endsWith(".png") }.map { it.removeSuffix(".png") }
         } catch (e: Exception) {
-            Log.w(TAG, "index $collection: $e"); return cachedOr(cache)
+            Log.w(TAG, "index $collection: $e"); return failed()
         }
+        indexFailed.remove(collection)
         cache.parentFile?.mkdirs()
         val part = File(cache.path + ".part")
         part.writeText(list.joinToString("\n"))

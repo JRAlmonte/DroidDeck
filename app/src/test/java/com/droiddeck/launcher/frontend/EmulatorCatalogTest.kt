@@ -44,6 +44,13 @@ class EmulatorCatalogTest {
         assertEquals(listOf("appimage:citron"), found.map { it.app.key })
     }
 
+    @Test fun anAppSetToPlayItsOwnSystemKeepsItsSettingsWhenAnotherTookTheEntry() {
+        val found = Library.appEmulators(listOf(app("flatpak:dev.eden_emu.eden", "Eden"), app("flatpak:org.citron_emu.Citron", "Citron", plays = "switch")))
+        val citron = found.single { it.app.key == "flatpak:org.citron_emu.Citron" }
+        assertEquals("eden", citron.catalogId)
+        assertEquals(found.single { it.app.key == "flatpak:dev.eden_emu.eden" }.romArgs, citron.romArgs)
+    }
+
     @Test fun everyCatalogFolderLeadsToItsSystemKey() {
         for (entry in EmulatorCatalog.all) assertEquals(entry.folders.first(), RomScope.system(entry.folders.last())?.removePrefix("system:"))
     }

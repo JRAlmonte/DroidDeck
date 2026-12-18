@@ -504,7 +504,7 @@ object Library {
                 com.droiddeck.launcher.runtime.UserApps.PLAYS_NONE -> null
                 null -> entry?.takeIf { matched.add(it.id) }?.let { AppEmulator(app, RomSystem(it.system, it.folders, it.exts), it.romArgs, it.id) }
                 else -> systemFor(plays)?.let { s ->
-                    val own = entry?.takeIf { plays in it.folders && matched.add(it.id) }
+                    val own = entry?.takeIf { plays in it.folders }?.also { matched.add(it.id) }
                     AppEmulator(app, s, own?.romArgs.orEmpty(), own?.id)
                 }
             }

@@ -1,6 +1,7 @@
 package com.droiddeck.launcher.frontend
 
 import android.content.Context
+import android.util.Log
 import com.droiddeck.launcher.input.GameInput
 import com.droiddeck.launcher.input.InputAction
 import com.droiddeck.launcher.input.InputLibraries
@@ -154,14 +155,17 @@ internal object ScopeEditJournal {
     private fun file(context: Context, scope: String, role: InputRole) =
         File(dir(context), UUID.nameUUIDFromBytes("$scope\n${role.name}".toByteArray(Charsets.UTF_8)).toString() + ".json")
 
+    // Without the entry only a killed editor misses its close, so an editor still opens when it cannot be written.
     fun opened(context: Context, scope: String, role: InputRole, wasInherited: Boolean, adopted: InputLibrary?) {
         val doc = JSONObject().put("process", process).put("scope", scope).put("role", role.name).put("wasInherited", wasInherited)
         adopted?.let { doc.put("adopted", InputLibraries.encode(it)) }
         val target = file(context, scope, role)
-        target.parentFile?.mkdirs()
         val temp = File(target.path + ".tmp")
-        temp.writeText(doc.toString())
-        if (!temp.renameTo(target)) temp.delete()
+        runCatching {
+            target.parentFile?.mkdirs()
+            temp.writeText(doc.toString())
+            if (!temp.renameTo(target)) temp.delete()
+        }.onFailure { Log.w("ScopeEditJournal", "$scope: not written: $it"); temp.delete() }
     }
 
     fun closed(context: Context, scope: String, role: InputRole) {

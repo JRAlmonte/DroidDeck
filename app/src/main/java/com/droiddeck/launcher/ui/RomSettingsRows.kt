@@ -223,12 +223,17 @@ private fun openScopeEdit(context: Context, chain: List<String>, role: InputRole
     val scope = chain.first()
     val key = inputScopeKey(scope)
     val (library, adopted) = adoptForEdit(context, chain)
-    val part = library.activePart(false, role, key)
-    val name = inputScopeName(scope)
-    val edit = ScopeEdit(scope, InputEditorTarget(role, library.activeId(false, key), part.bindings, part.layout, name,
-        GameInputEdit(false, key, name, role), wasInherited = library.games[key]?.parts?.containsKey(role) != true), adopted)
-    ScopeEditJournal.opened(context, scope, role, edit.target.wasInherited, adopted)
-    if (role == InputRole.PHYSICAL || library.layouts.firstOrNull { it.id == part.layout }?.editable == true) edit else null.also { edit.close(context) }
+    try {
+        val part = library.activePart(false, role, key)
+        val name = inputScopeName(scope)
+        val edit = ScopeEdit(scope, InputEditorTarget(role, library.activeId(false, key), part.bindings, part.layout, name,
+            GameInputEdit(false, key, name, role), wasInherited = library.games[key]?.parts?.containsKey(role) != true), adopted)
+        ScopeEditJournal.opened(context, scope, role, edit.target.wasInherited, adopted)
+        if (role == InputRole.PHYSICAL || library.layouts.firstOrNull { it.id == part.layout }?.editable == true) edit else null.also { edit.close(context) }
+    } catch (e: Exception) {
+        if (adopted != null) runCatching { closeScopeEdit(context, scope, role, false, adopted) }
+        throw e
+    }
 }
 
 private fun ScopeEdit.close(context: Context) {
